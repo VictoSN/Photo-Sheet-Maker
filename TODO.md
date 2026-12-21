@@ -124,3 +124,7 @@
 - [x] Other section holds the language selector, the on-device note, and the GitHub link (page footer removed)
 - [x] Sheet sits above the navbar so nothing is covered, button rows scroll horizontally on mobile, crop slider goes full width with buttons below it
 - [x] E2E covers section filtering, language visibility, GitHub link, and flip button bounds (82 checks green)
+
+## Phase 14 - Remove README screenshots
+- [x] Remove the screenshots section from the README (back to ending at Privacy)
+- [x] Delete the screenshot image files from the repo

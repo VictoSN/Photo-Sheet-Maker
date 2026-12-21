@@ -89,6 +89,12 @@ the language selector is never covered. Button rows in the sizes and
 presets sections scroll sideways on mobile, and the crop zoom slider
 takes the full width with Reset and Flip below it so Flip cannot overflow.
 
+## Update - Phase 14: screenshots removed from README
+
+Per request the screenshots section was removed from the README and the
+image files under `docs/screenshots/` were deleted from the repo. The
+README ends at the Privacy section again.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +
