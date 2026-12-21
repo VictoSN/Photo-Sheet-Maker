@@ -1,0 +1,29 @@
+{
+  "name": "photo-sheet-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static, client-side photo sheet composer (React + TypeScript + Vite). No backend.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node tests/layout.test.js && node tests/pdf.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test": "npm run test:unit && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

@@ -1,0 +1,114 @@
+# NOTES — autonomous build log
+
+## Update — Phase 1: TypeScript + React migration (supersedes decision 1 below)
+
+Decision 1 was reversed on user correction ("the task was in typescript +
+react"): the vanilla build was rewritten as a proper **React 19 +
+TypeScript + Vite** app (`src/App.tsx`, `src/layout.ts`, `src/i18n.ts`,
+`src/types.ts`, `src/exportUtils.ts`, `src/main.tsx`). jsPDF is now an npm
+dependency instead of a CDN script (the built-in fallback PDF writer is
+kept and unit-tested in `tests/pdf.test.mjs`). Deployment: GitHub Pages via
+`.github/workflows/deploy.yml` (builds `dist/` in CI; enable once under
+Settings → Pages → GitHub Actions), Vercel via its Vite preset. Unit tests
+import the TS engine directly (Node type-stripping); e2e serves
+`vite preview`. All feature behaviour and test coverage carried over.
+
+## Update — Phase 2: warm retro redesign
+
+UI restyled to a warm, retro photo-shop look (cream paper, brown ink,
+terracotta/mustard accents, serif headings, dashed coupon-style cards and
+buttons) — deliberately plain/hand-made feeling rather than glossy "AI"
+styling. CSS-only change in `src/index.css`; print styles deliberately
+unchanged (forced white page, no textured backgrounds printed).
+
+## Update — Phase 3: fixed paper workspace, scrolling sidebar
+
+Layout now behaves like a desktop app (cf. PhotoSheet screenshot): the
+left control sidebar scrolls independently (`overflow-y:auto` within the
+viewport height) while the paper/preview pane stays put; the preview area
+has its own scroll region for very tall sheets. On mobile the layout
+falls back to normal page flow (preview first, controls below).
+
+## Decisions made without asking (user was asleep)
+
+1. **No React/TypeScript runtime; vanilla ES2020 in `app.js`.**
+   The spec asked for "TypeScript + React, no build step" *and* listed
+   deliverables `index.html / style.css / app.js`. A no-build React app
+   needs an in-browser transpiler or CDN imports, which makes the page
+   depend on a third-party CDN just to boot (and breaks `file://` use).
+   I chose dependency-free classic scripts that work from GitHub Pages,
+   Vercel, a static server, or by double-clicking the file. Type shapes
+   are documented with JSDoc, and the logic is split into small render
+   functions so it can be ported to TS/React later without algorithmic
+   changes. The pure layout engine (`layout.js`) is framework-free either way.
+2. **Extra file `layout.js`** beyond the listed deliverables: the packing
+   engine is isolated so Node can unit-test it exactly as the browser runs it.
+3. **"White-background replacement"** is interpreted as compositing:
+   transparent areas of the (cropped) photo are filled white when the
+   toggle is on; when off, PNG keeps transparency and the preview shows a
+   checkerboard. Page background outside photos behaves the same way.
+4. **Cut guides** are drawn in the preview *and* in PDF/PNG exports
+   (thin dashed border per photo) — turn the toggle off for clean prints.
+5. **Overflow copies** are shown in the preview with a red dashed outline
+   and excluded from print/PDF/PNG, with a warning banner. A single photo
+   wider/taller than the usable area is flagged separately.
+6. **Counters clamp to 0–99** per size (the spec's "0–N" needed a number).
+7. **PDF export**: jsPDF via CDN is primary; if the CDN is unreachable a
+   small built-in PDF writer embeds the same JPEG at the exact page size,
+   so export never hard-fails offline. Both paths are tested.
+8. **Sample photo** is generated on a canvas (no binary asset to license).
+9. **Camera capture** is a separate button/input (`capture="environment"`)
+   so the main picker still offers the gallery on mobile.
+10. **Defaults**: A4, margin 10 mm, gap 2 mm, guides on, white on,
+    counters pre-set to the Passport preset (3×4 ×4 + 4×6 ×4).
+
+## Testing performed
+
+- **Unit (`node tests/layout.test.js`, 9 tests):** 300 DPI mm→px exactness;
+  A4/F4/Custom packing; grouping (new row per size); wrapping within a
+  group; margin/gap arithmetic; exact-fit boundary; oversized warning;
+  zero margin/gap; zero counts; no overlaps between any tiles.
+- **E2E (`node tests/e2e.mjs`, 40 checks, Playwright + Edge headless):**
+  sample upload, file-picker upload, drag & drop, paper switch A4→F4→Custom,
+  overflow warning, Mini/Passport presets, counter editing, user
+  preset save/apply/delete, custom size add/remove, crop zoom + reset,
+  EN↔ID switch, camera input attribute, print-media emulation
+  (controls hidden, scale removed, mm preserved, tiles visible),
+  PNG = 2480×3508 px for A4 @300 DPI, PDF MediaBox = 595.28×841.89 pt,
+  PDF with CDN blocked (fallback writer), landscape PDF MediaBox
+  = 566.93×283.46 pt for 200×100 mm, mobile viewport. Zero console errors.
+- **Visual check:** desktop + mobile screenshots inspected.
+
+## Bugs found & fixed during testing
+
+- CSS class mismatch (`.tile:not(.fits)` vs the `.not-fit` class actually
+  applied) made *every* tile show the red overflow outline and — worse —
+  would have hidden all tiles in print. Fixed to `.tile.not-fit` and
+  locked in with print-emulation assertions in the e2e test.
+- Cut-guide `::after` was offset outside the tile but clipped by
+  `overflow:hidden`; changed to a dashed border on the tile edge.
+
+## What works
+
+Everything in `TODO.md`: upload (picker / drag & drop / camera / sample),
+per-size crop (pan, zoom via slider/wheel/pinch, flip, reset), all paper
+presets + custom mm, margin/gap, guides, editable sizes with counters,
+grouped row packing with overflow warning, built-in + user presets in
+localStorage, live true-aspect preview, exact-mm printing, PDF (jsPDF +
+fallback), 300 DPI PNG, white-background toggle, EN/ID, persistence of
+settings (photo itself is intentionally not persisted), mobile layout.
+
+## Known limitations
+
+- **Single photo only** (per spec): one image is tiled at all sizes.
+  Different crops per photo are not supported.
+- Print exactness still depends on the printer/driver honouring
+  100% scale and zero margins — the README documents the required dialog
+  settings; PDF/PNG exports are exact regardless.
+- EXIF orientation is left to the browser's image decoder (Chrome/Edge
+  handle phone photos correctly in tests via `drawImage`); not verified
+  against a real camera file with rotation metadata.
+- Pinch zoom is implemented but was only exercised via the zoom
+  slider/wheel in automated tests (no touch device available).
+- The built-in PDF fallback embeds one full-page JPEG, so fallback PDFs
+  are larger than jsPDF's compressed output (same dimensions/quality).

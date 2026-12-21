@@ -1,0 +1,98 @@
+# Photo Sheet Maker
+
+A static, client-side web app that composes **one printable page** of your
+photo in multiple sizes (passport 3×4, 4×6, 2×3, …), packed in rows.
+No backend, no build step, no uploads — every photo is processed locally
+in your browser.
+
+**Features**
+
+- Upload by file picker, drag & drop, or camera capture (mobile);
+  a generated sample photo is included for trying things out.
+- Per-size crop tool: drag to pan, slider/scroll/pinch to zoom, flip,
+  reset — the crop aspect ratio is locked to the selected photo size.
+- Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
+  and gap controls and optional thin cut guides.
+- Editable photo sizes (cm) with counters (+/− and number input).
+- One-click presets — *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* —
+  plus your own presets saved in `localStorage`.
+- Live preview at true aspect ratio/multiple sizes, with a warning when
+  copies don't fit the page.
+- Print at exact millimetre size (`@page` = paper size, zero margins),
+  download PDF (jsPDF, with a built-in fallback writer), or
+  download PNG at exactly 300 DPI.
+- English / Bahasa Indonesia UI. Settings persist in `localStorage`.
+
+## Run locally
+
+React + TypeScript + Vite app (all processing still client-side):
+
+```sh
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build into dist/
+npm run preview    # serve the build locally
+```
+
+## Deploy
+
+### GitHub Pages
+
+`.github/workflows/deploy.yml` builds the app (`npm ci && npm run build`)
+and publishes `dist/` on every push to `main`. Just enable it once:
+repo **Settings → Pages → Source: GitHub Actions**. The site goes live
+at `https://<user>.github.io/<repo>/` (`vite.config.ts` uses a relative
+base so asset paths work under the project subpath).
+
+### Vercel
+
+1. Push the repo to GitHub, then go to
+   [vercel.com/new](https://vercel.com/new) and import it.
+2. Framework preset: **Vite** (auto-detected; build `npm run build`,
+   output `dist`).
+3. Deploy. Every push to the default branch redeploys automatically.
+
+Alternatively with the CLI: `npm i -g vercel && vercel --prod` in this folder.
+
+## Printing tips (exact sizes)
+
+- In the print dialog choose the **same paper size** as selected here
+  (e.g. A4), scale **100% / "Actual size"** (not "Fit to page"), and
+  margins **None**. The app already emits `@page { size: <paper>; margin: 0 }`.
+- Millimetre math is exact: CSS `mm` units, PDF `MediaBox` in points
+  (mm × 72 / 25.4), and PNG at 300 DPI (mm × 300 / 25.4 px; A4 ⇒ 2480 × 3508 px).
+- Cut guides, when enabled, are drawn on the sheet (and in PDF/PNG exports).
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Vite entry page |
+| `src/main.tsx` / `src/App.tsx` | React app (UI, state, crop, export) |
+| `src/layout.ts` | Pure layout engine (shared by app and Node tests) |
+| `src/i18n.ts` / `src/types.ts` | EN/ID strings and shared types |
+| `src/exportUtils.ts` | Download + fallback PDF writer |
+| `src/index.css` | UI + preview + print styles |
+| `tests/layout.test.js` / `tests/pdf.test.mjs` | Unit tests (packing math, PDF fallback) |
+| `tests/e2e.mjs` | Headless-browser end-to-end test |
+
+## Tests
+
+```sh
+npm test            # unit tests + tsc/build + e2e
+# or individually:
+npm run test:unit
+node tests/e2e.mjs  # needs a system Edge/Chrome (playwright-core is a devDependency)
+```
+
+The e2e test drives a real browser: upload (picker + drag & drop),
+paper changes incl. Custom overflow warning, counters, presets
+(save/apply/delete), crop zoom, language switch, print-media CSS,
+PNG dimensions at 300 DPI, PDF page size (jsPDF *and* the offline
+fallback), and mobile viewport — asserting zero console errors.
+
+## Privacy
+
+Photos never leave your device: there are no upload requests and no
+network calls with photo data at all. Settings are stored only in your
+browser's `localStorage`; the photo itself is not persisted.

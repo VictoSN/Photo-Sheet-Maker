@@ -1,0 +1,1213 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { jsPDF } from 'jspdf';
+import { computeLayout, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
+import type { LayoutResult } from './layout';
+import { translate } from './i18n';
+import { downloadBlob, makePdfBlob } from './exportUtils';
+import type { StringKey } from './i18n';
+import type {
+  CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, Settings, UserPreset,
+} from './types';
+
+const STORAGE_KEY = 'photoSheetMaker.v1';
+const DPI = 300;
+const MAX_COUNT = 99;
+
+let idCounter = 0;
+function uid(): string {
+  idCounter += 1;
+  return `s${Date.now().toString(36)}${idCounter}`;
+}
+function clampNum(v: number, lo: number, hi: number, fallback: number): number {
+  return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+}
+function clampInt(v: number, lo: number, hi: number, fallback: number): number {
+  const n = Math.round(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+}
+function fmtCm(v: number): string {
+  return String(Math.round(v * 10) / 10);
+}
+function trimNum(v: number): string {
+  return String(Math.round(v * 10) / 10);
+}
+function labelOf(size: { wCm: number; hCm: number }): string {
+  return `${fmtCm(size.wCm)}×${fmtCm(size.hCm)}`;
+}
+const DEFAULT_CROP: CropState = { zoom: 1, fx: 0.5, fy: 0.5, flip: false };
+
+function defaultSizes(): PhotoSize[] {
+  return [
+    { id: uid(), wCm: 2, hCm: 3, count: 0 },
+    { id: uid(), wCm: 3, hCm: 4, count: 4 },
+    { id: uid(), wCm: 4, hCm: 6, count: 4 },
+    { id: uid(), wCm: 3, hCm: 5, count: 0 },
+    { id: uid(), wCm: 2, hCm: 1, count: 0 },
+  ];
+}
+
+function defaultSettings(): Settings {
+  return {
+    lang: 'en',
+    paperPreset: 'A4',
+    customWMM: 100,
+    customHMM: 150,
+    marginMM: 10,
+    gapMM: 2,
+    guides: true,
+    whiteBg: true,
+    sizes: defaultSizes(),
+    userPresets: [],
+    crops: {},
+    activeCropSizeId: null,
+  };
+}
+
+function loadInitialSettings(): Settings {
+  const base = defaultSettings();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const saved = JSON.parse(raw) as Partial<Settings>;
+    const merged: Settings = { ...base, ...saved };
+    if (Array.isArray(saved.sizes) && saved.sizes.length) {
+      merged.sizes = saved.sizes
+        .filter((s): s is PhotoSize => !!s && typeof s.id === 'string')
+        .map((s) => ({
+          id: String(s.id),
+          wCm: clampNum(Number(s.wCm), 0.5, 100, 3),
+          hCm: clampNum(Number(s.hCm), 0.5, 100, 4),
+          count: clampInt(Number(s.count), 0, MAX_COUNT, 0),
+        }));
+      if (!merged.sizes.length) merged.sizes = base.sizes;
+    }
+    if (merged.lang !== 'en' && merged.lang !== 'id') merged.lang = 'en';
+    if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
+    if (!merged.crops || typeof merged.crops !== 'object') merged.crops = {};
+    return merged;
+  } catch {
+    return base;
+  }
+}
+
+interface BuiltinPreset {
+  key: StringKey;
+  parts: Array<{ label: string; wCm: number; hCm: number; count: number }>;
+}
+const BUILTIN_PRESETS: BuiltinPreset[] = [
+  { key: 'builtinPassport', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 4 }, { label: '4×6', wCm: 4, hCm: 6, count: 4 }] },
+  { key: 'builtinIdMix', parts: [{ label: '2×3', wCm: 2, hCm: 3, count: 6 }, { label: '3×4', wCm: 3, hCm: 4, count: 4 }, { label: '4×6', wCm: 4, hCm: 6, count: 2 }] },
+  { key: 'builtinMini', parts: [{ label: '2×1', wCm: 2, hCm: 1, count: 8 }] },
+];
+
+/**
+ * Draw the source rectangle implied by a size's crop into a tw×th canvas.
+ * Cover-fit at zoom=1, panned by fx/fy (0..1 over the overflow), optional flip.
+ */
+function drawCropToCanvas(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  crop: CropState,
+  whiteBg: boolean,
+  tw: number,
+  th: number,
+): void {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const s0 = Math.max(tw / iw, th / ih);
+  const s = s0 * crop.zoom;
+  const dw = iw * s;
+  const dh = ih * s;
+  const srcX = clampNum((crop.fx * (dw - tw)) / s, 0, iw, 0);
+  const srcY = clampNum((crop.fy * (dh - th)) / s, 0, ih, 0);
+  const srcW = Math.min(iw - srcX, tw / s);
+  const srcH = Math.min(ih - srcY, th / s);
+  ctx.clearRect(0, 0, tw, th);
+  if (whiteBg) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, tw, th);
+  }
+  if (!crop.flip) {
+    ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, tw, th);
+  } else {
+    const tmp = document.createElement('canvas');
+    tmp.width = tw;
+    tmp.height = th;
+    const tctx = tmp.getContext('2d');
+    if (!tctx) return;
+    if (whiteBg) {
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0, 0, tw, th);
+    }
+    tctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, tw, th);
+    ctx.save();
+    ctx.translate(tw, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(tmp, 0, 0);
+    ctx.restore();
+  }
+}
+
+/* ---------------- NumberField: text while editing, commits clamped ---------------- */
+
+interface NumberFieldProps {
+  id?: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  className?: string;
+  ariaLabel?: string;
+  onCommit: (value: number) => void;
+}
+
+function NumberField({ id, value, min, max, step = 1, className, ariaLabel, onCommit }: NumberFieldProps) {
+  const [text, setText] = useState(() => String(value));
+  const focusedRef = useRef(false);
+  useEffect(() => {
+    if (!focusedRef.current) setText(String(value));
+  }, [value]);
+  const commit = (raw: string, clamp: boolean) => {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    onCommit(clamp ? Math.min(max, Math.max(min, n)) : n);
+  };
+  return (
+    <input
+      id={id}
+      type="number"
+      className={className}
+      aria-label={ariaLabel}
+      min={min}
+      max={max}
+      step={step}
+      value={text}
+      onFocus={() => { focusedRef.current = true; }}
+      onChange={(e) => {
+        setText(e.target.value);
+        commit(e.target.value, false);
+      }}
+      onBlur={(e) => {
+        focusedRef.current = false;
+        const n = Number(e.target.value);
+        if (Number.isFinite(n)) {
+          const clamped = Math.min(max, Math.max(min, n));
+          setText(String(clamped));
+          onCommit(clamped);
+        } else {
+          setText(String(value));
+        }
+      }}
+    />
+  );
+}
+
+/* ---------------------------------- App ---------------------------------- */
+
+export default function App() {
+  const [settings, setSettings] = useState<Settings>(loadInitialSettings);
+  const [loadedImage, setLoadedImage] = useState<LoadedImage | null>(null);
+  const [notice, setNotice] = useState<string>('');
+  const [presetName, setPresetName] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const [previewScale, setPreviewScale] = useState(1);
+  const [vpSize, setVpSize] = useState({ w: 0, h: 0 });
+
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const loadedRef = useRef(loadedImage);
+  loadedRef.current = loadedImage;
+  const imageUrlRef = useRef<string | null>(null);
+
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const cropViewportRef = useRef<HTMLDivElement>(null);
+  const previewScrollRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const {
+    lang, paperPreset, customWMM, customHMM, marginMM, gapMM,
+    guides, whiteBg, sizes, userPresets, crops, activeCropSizeId,
+  } = settings;
+
+  const t = useCallback((key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
+
+  const update = useCallback((partial: Partial<Settings>) => {
+    setSettings((s) => ({ ...s, ...partial }));
+  }, []);
+
+  /* persistence (debounced) + document lang/title */
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* unavailable */ }
+    }, 150);
+    return () => window.clearTimeout(id);
+  }, [settings]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = `${t('appTitle')} — Photo Sheet Maker`;
+  }, [lang, t]);
+
+  /* derived paper dims + layout */
+  const dims = useMemo(() => {
+    if (paperPreset === 'Custom') {
+      return {
+        wMM: clampNum(customWMM, 30, 1000, 100),
+        hMM: clampNum(customHMM, 30, 1000, 150),
+      };
+    }
+    return PAPER_PRESETS[paperPreset] ?? PAPER_PRESETS.A4;
+  }, [paperPreset, customWMM, customHMM]);
+
+  const layout: LayoutResult = useMemo(
+    () =>
+      computeLayout({
+        paperWMM: dims.wMM,
+        paperHMM: dims.hMM,
+        marginMM,
+        gapMM,
+        sizes: sizes.map((s) => ({ id: s.id, wMM: s.wCm * 10, hMM: s.hCm * 10, count: s.count })),
+      }),
+    [dims, marginMM, gapMM, sizes],
+  );
+
+  const sizeById = useMemo(() => {
+    const m = new Map<string, PhotoSize>();
+    sizes.forEach((s) => m.set(s.id, s));
+    return m;
+  }, [sizes]);
+
+  const activeSize: PhotoSize | null =
+    sizes.find((s) => s.id === activeCropSizeId) ?? sizes[0] ?? null;
+  const activeCrop: CropState = (activeSize && crops[activeSize.id]) || DEFAULT_CROP;
+
+  const updateCrop = useCallback((sizeId: string, partial: Partial<CropState>) => {
+    setSettings((s) => ({
+      ...s,
+      crops: {
+        ...s.crops,
+        [sizeId]: { ...(s.crops[sizeId] ?? DEFAULT_CROP), ...partial },
+      },
+    }));
+  }, []);
+
+  /* preview crops per size (data URLs for <img> tiles) */
+  const previewUrls = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!loadedImage) return map;
+    for (const size of sizes) {
+      const crop = crops[size.id] ?? DEFAULT_CROP;
+      const pxW = 600;
+      const pxH = Math.max(1, Math.round((pxW * size.hCm) / size.wCm));
+      const canvas = document.createElement('canvas');
+      canvas.width = pxW;
+      canvas.height = pxH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) continue;
+      drawCropToCanvas(ctx, loadedImage.img, crop, whiteBg, pxW, pxH);
+      map.set(size.id, canvas.toDataURL('image/jpeg', 0.88));
+    }
+    return map;
+  }, [loadedImage, sizes, crops, whiteBg]);
+
+  /* dynamic @page size for exact-mm printing */
+  useEffect(() => {
+    let styleEl = document.getElementById('dynPageStyle') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'dynPageStyle';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@page { size: ${dims.wMM}mm ${dims.hMM}mm; margin: 0; }`;
+  }, [dims]);
+
+  /* preview scaling: page stays in real mm, wrapper scales it to fit width */
+  useLayoutEffect(() => {
+    const scroll = previewScrollRef.current;
+    const page = pageRef.current;
+    if (!scroll || !page) return;
+    const pageW = page.offsetWidth;
+    const availW = scroll.clientWidth - 4;
+    if (!pageW || availW <= 0) return;
+    const next = availW / pageW;
+    setPreviewScale((prev) => (Math.abs(prev - next) > 0.001 ? next : prev));
+  });
+
+  useEffect(() => {
+    const scroll = previewScrollRef.current;
+    if (!scroll) return;
+    const ro = new ResizeObserver(() => {
+      const page = pageRef.current;
+      if (!page) return;
+      const pageW = page.offsetWidth;
+      const availW = scroll.clientWidth - 4;
+      if (pageW && availW > 0) setPreviewScale(availW / pageW);
+    });
+    ro.observe(scroll);
+    return () => ro.disconnect();
+  }, []);
+
+  /* crop viewport measurement */
+  useEffect(() => {
+    const vp = cropViewportRef.current;
+    if (!vp) return;
+    const ro = new ResizeObserver(() => {
+      setVpSize({ w: vp.clientWidth, h: vp.clientHeight });
+    });
+    ro.observe(vp);
+    return () => ro.disconnect();
+  }, []);
+
+  /* wheel zoom on crop viewport (needs non-passive listener) */
+  useEffect(() => {
+    const vp = cropViewportRef.current;
+    if (!vp) return;
+    const onWheel = (e: WheelEvent) => {
+      const s = settingsRef.current;
+      const size = s.sizes.find((x) => x.id === s.activeCropSizeId) ?? s.sizes[0];
+      if (!loadedRef.current || !size) return;
+      e.preventDefault();
+      const cur = s.crops[size.id] ?? DEFAULT_CROP;
+      updateCrop(size.id, { zoom: clampNum(cur.zoom * Math.exp(-e.deltaY * 0.0012), 1, 4, 1) });
+    };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+  }, [updateCrop]);
+
+  /* ---------------- image loading ---------------- */
+
+  const loadImageFile = useCallback((file: Blob | null, name?: string) => {
+    if (!file) return;
+    const displayName = name ?? (file instanceof File ? file.name : '');
+    if (!/^image\//.test(file.type || '')) {
+      setNotice(translate(settingsRef.current.lang, 'notAnImage'));
+      return;
+    }
+    if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current);
+    const url = URL.createObjectURL(file);
+    imageUrlRef.current = url;
+    const img = new Image();
+    img.onload = () => {
+      setLoadedImage({ img, url, name: displayName });
+      setNotice(
+        translate(settingsRef.current.lang, 'photoLoaded', {
+          name: displayName || 'image',
+          w: img.naturalWidth,
+          h: img.naturalHeight,
+        }),
+      );
+    };
+    img.onerror = () => setNotice(translate(settingsRef.current.lang, 'notAnImage'));
+    img.src = url;
+  }, []);
+
+  const loadRef = useRef(loadImageFile);
+  loadRef.current = loadImageFile;
+
+  /* drop anywhere on the window too */
+  useEffect(() => {
+    const prevent = (e: DragEvent) => e.preventDefault();
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      const target = e.target as HTMLElement | null;
+      if (target && cropViewportRef.current?.contains(target)) return;
+      const f = e.dataTransfer?.files?.[0];
+      if (f) loadRef.current(f);
+    };
+    window.addEventListener('dragover', prevent);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', prevent);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
+  const makeSamplePhoto = useCallback(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 1600;
+    const x = c.getContext('2d');
+    if (!x) return;
+    const sky = x.createLinearGradient(0, 0, 0, 1600);
+    sky.addColorStop(0, '#7db3f2');
+    sky.addColorStop(0.55, '#cfe8ff');
+    sky.addColorStop(1, '#ffe9c9');
+    x.fillStyle = sky;
+    x.fillRect(0, 0, 1200, 1600);
+    x.fillStyle = '#ffd94d';
+    x.beginPath(); x.arc(880, 360, 130, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,217,77,.35)';
+    x.beginPath(); x.arc(880, 360, 190, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.9)';
+    const clouds: Array<[number, number, number]> = [[260, 300, 150], [380, 260, 110], [180, 250, 90], [700, 560, 120], [820, 520, 85]];
+    clouds.forEach(([cx, cy, r]) => {
+      x.beginPath(); x.arc(cx, cy, r * 0.55, 0, Math.PI * 2); x.fill();
+    });
+    x.fillStyle = '#5b7fa6';
+    x.beginPath();
+    x.moveTo(0, 1050); x.lineTo(300, 700); x.lineTo(560, 980); x.lineTo(820, 760); x.lineTo(1200, 1080);
+    x.lineTo(1200, 1600); x.lineTo(0, 1600); x.closePath(); x.fill();
+    x.fillStyle = '#3f7d4e';
+    x.beginPath();
+    x.moveTo(0, 1250);
+    x.quadraticCurveTo(400, 1080, 800, 1240);
+    x.quadraticCurveTo(1050, 1340, 1200, 1280);
+    x.lineTo(1200, 1600); x.lineTo(0, 1600); x.closePath(); x.fill();
+    x.fillStyle = '#f2c29b';
+    x.beginPath(); x.arc(600, 880, 150, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#26436b';
+    x.beginPath(); x.ellipse(600, 1220, 260, 240, 0, Math.PI, Math.PI * 2); x.fill();
+    x.fillStyle = '#16213a';
+    x.beginPath(); x.arc(548, 865, 14, 0, Math.PI * 2); x.arc(652, 865, 14, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#16213a';
+    x.lineWidth = 9;
+    x.beginPath(); x.arc(600, 905, 62, 0.25 * Math.PI, 0.75 * Math.PI); x.stroke();
+    c.toBlob((blob) => {
+      if (blob) loadRef.current(blob, translate(settingsRef.current.lang, 'sampleName'));
+    }, 'image/jpeg', 0.92);
+  }, []);
+
+  const onFileInput = (e: ChangeEvent<HTMLInputElement>) => {
+    loadImageFile(e.target.files?.[0] ?? null);
+    e.target.value = '';
+  };
+
+  const onDropZoneDrop = (e: ReactDragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(false);
+    loadImageFile(e.dataTransfer.files?.[0] ?? null);
+  };
+
+  /* ---------------- crop pointer interactions ---------------- */
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!loadedImage || !activeSize) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      const pts = [...pointersRef.current.values()];
+      pinchRef.current = {
+        dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        zoom: activeCrop.zoom,
+      };
+    }
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId) || !loadedImage || !activeSize) return;
+    const prev = pointersRef.current.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const vw = cropViewportRef.current?.clientWidth ?? 0;
+    const vh = cropViewportRef.current?.clientHeight ?? 0;
+    const iw = loadedImage.img.naturalWidth;
+    const ih = loadedImage.img.naturalHeight;
+    const s = Math.max(vw / iw, vh / ih) * activeCrop.zoom;
+    const ox = Math.max(0, iw * s - vw);
+    const oy = Math.max(0, ih * s - vh);
+    if (pointersRef.current.size === 2 && pinchRef.current) {
+      const pts = [...pointersRef.current.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (pinchRef.current.dist > 0) {
+        updateCrop(activeSize.id, { zoom: clampNum((pinchRef.current.zoom * dist) / pinchRef.current.dist, 1, 4, 1) });
+      }
+    } else if (pointersRef.current.size === 1) {
+      const partial: Partial<CropState> = {};
+      if (ox > 1) partial.fx = clampNum(activeCrop.fx - dx / ox, 0, 1, 0.5);
+      if (oy > 1) partial.fy = clampNum(activeCrop.fy - dy / oy, 0, 1, 0.5);
+      if (Object.keys(partial).length) updateCrop(activeSize.id, partial);
+    }
+  };
+
+  const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+  };
+
+  /* crop editor <img> geometry */
+  let cropImgStyle: React.CSSProperties | undefined;
+  if (loadedImage && vpSize.w > 0 && activeSize) {
+    const iw = loadedImage.img.naturalWidth;
+    const ih = loadedImage.img.naturalHeight;
+    const s = Math.max(vpSize.w / iw, vpSize.h / ih) * activeCrop.zoom;
+    const dw = iw * s;
+    const dh = ih * s;
+    cropImgStyle = {
+      width: dw,
+      height: dh,
+      left: -activeCrop.fx * Math.max(0, dw - vpSize.w),
+      top: -activeCrop.fy * Math.max(0, dh - vpSize.h),
+    };
+  }
+
+  /* ---------------- sizes ---------------- */
+
+  const updateSize = (id: string, partial: Partial<PhotoSize>) => {
+    setSettings((s) => ({
+      ...s,
+      sizes: s.sizes.map((x) => (x.id === id ? { ...x, ...partial } : x)),
+    }));
+  };
+
+  const removeSize = (id: string) => {
+    setSettings((s) => {
+      const sizes = s.sizes.filter((x) => x.id !== id);
+      const crops = { ...s.crops };
+      delete crops[id];
+      return {
+        ...s,
+        sizes,
+        crops,
+        activeCropSizeId: s.activeCropSizeId === id ? (sizes[0]?.id ?? null) : s.activeCropSizeId,
+      };
+    });
+  };
+
+  const addCustomSize = () => {
+    const s: PhotoSize = { id: uid(), wCm: 3.5, hCm: 4.5, count: 1 };
+    setSettings((prev) => ({ ...prev, sizes: [...prev.sizes, s], activeCropSizeId: s.id }));
+    window.setTimeout(() => {
+      document.querySelector<HTMLInputElement>(`.size-row[data-size-id="${s.id}"] .dim-w`)?.focus();
+    }, 0);
+  };
+
+  /* ---------------- presets ---------------- */
+
+  const applyPresetParts = (parts: BuiltinPreset['parts']) => {
+    setSettings((s) => {
+      const sizes = s.sizes.map((x) => ({ ...x, count: 0 }));
+      for (const p of parts) {
+        const existing = sizes.find((x) => labelOf(x) === p.label);
+        if (existing) existing.count = clampInt(p.count, 0, MAX_COUNT, 0);
+        else sizes.push({ id: uid(), wCm: p.wCm, hCm: p.hCm, count: clampInt(p.count, 0, MAX_COUNT, 0) });
+      }
+      return { ...s, sizes };
+    });
+  };
+
+  const describeParts = (parts: BuiltinPreset['parts']) =>
+    parts.map((p) => `${p.label} ×${p.count}`).join(' + ');
+
+  const saveUserPreset = () => {
+    const name = presetName.trim();
+    if (!name) return;
+    const snapshot = sizes.map((s) => ({ wCm: s.wCm, hCm: s.hCm, count: s.count }));
+    setSettings((s) => {
+      const existing = s.userPresets.find((p) => p.name === name);
+      const userPresets = existing
+        ? s.userPresets.map((p) => (p.name === name ? { ...p, sizes: snapshot } : p))
+        : [...s.userPresets, { name, sizes: snapshot }];
+      return { ...s, userPresets };
+    });
+    setPresetName('');
+    setNotice(t('presetSaved', { name }));
+  };
+
+  const applyUserPreset = (preset: UserPreset) => {
+    setSettings((s) => ({
+      ...s,
+      crops: {},
+      sizes: preset.sizes.map((x) => ({ id: uid(), wCm: x.wCm, hCm: x.hCm, count: x.count })),
+      activeCropSizeId: preset.sizes[0] ? uid() : null,
+    }));
+    // activeCropSizeId must reference a new size: fix up with the new first id
+    setSettings((s) => ({ ...s, activeCropSizeId: s.sizes[0]?.id ?? null }));
+  };
+
+  const deleteUserPreset = (idx: number) => {
+    setSettings((s) => ({ ...s, userPresets: s.userPresets.filter((_, i) => i !== idx) }));
+  };
+
+  /* ---------------- export ---------------- */
+
+  const sheetBaseName = (ext: string) =>
+    `photo-sheet_${paperPreset}_${trimNum(dims.wMM)}x${trimNum(dims.hMM)}mm_300dpi.${ext}`;
+
+  const buildExportCanvas = useCallback((): HTMLCanvasElement => {
+    const pxPerMm = pxPerMmAtDpi(DPI);
+    const W = Math.round(mmToPxAtDpi(dims.wMM, DPI));
+    const H = Math.round(mmToPxAtDpi(dims.hMM, DPI));
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return canvas;
+    if (whiteBg) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+    }
+    for (const item of layout.items) {
+      if (!item.fitsOnPage) continue; // overflow copies are warned about, never exported
+      const size = sizeById.get(item.sizeId);
+      if (!size) continue;
+      const x = Math.round(item.xMM * pxPerMm);
+      const y = Math.round(item.yMM * pxPerMm);
+      const w = Math.round(item.wMM * pxPerMm);
+      const h = Math.round(item.hMM * pxPerMm);
+      if (loadedImage) {
+        const tileCanvas = document.createElement('canvas');
+        tileCanvas.width = w;
+        tileCanvas.height = h;
+        const tctx = tileCanvas.getContext('2d');
+        if (tctx) {
+          drawCropToCanvas(tctx, loadedImage.img, crops[size.id] ?? DEFAULT_CROP, whiteBg, w, h);
+          ctx.drawImage(tileCanvas, x, y);
+        }
+      } else {
+        ctx.fillStyle = '#e6ebf4';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#7c8aa5';
+        ctx.font = `700 ${Math.max(24, Math.round(w * 0.09))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelOf(size), x + w / 2, y + h / 2);
+      }
+      if (guides) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(120,135,160,0.9)';
+        ctx.lineWidth = Math.max(2, pxPerMm * 0.18);
+        ctx.setLineDash([pxPerMm * 0.9, pxPerMm * 0.7]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+    }
+    return canvas;
+  }, [dims, layout, sizeById, loadedImage, crops, whiteBg, guides]);
+
+  const onDownloadPng = () => {
+    const canvas = buildExportCanvas();
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, sheetBaseName('png'));
+      setNotice(t('exportedPng'));
+    }, 'image/png');
+  };
+
+  const onDownloadPdf = () => {
+    const canvas = buildExportCanvas();
+    const done = () => setNotice(t('exportedPdf'));
+    try {
+      const portrait = dims.wMM <= dims.hMM;
+      const doc = new jsPDF({
+        orientation: portrait ? 'portrait' : 'landscape',
+        unit: 'mm',
+        format: [dims.wMM, dims.hMM],
+        compress: true,
+      });
+      doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, dims.wMM, dims.hMM, undefined, 'FAST');
+      doc.save(sheetBaseName('pdf'));
+      done();
+    } catch {
+      downloadBlob(
+        makePdfBlob(canvas.toDataURL('image/jpeg', 0.92), canvas.width, canvas.height, dims.wMM, dims.hMM),
+        sheetBaseName('pdf'),
+      );
+      done();
+    }
+  };
+
+  /* ---------------- warnings / summary ---------------- */
+
+  const warningMessages: string[] = [];
+  if (layout.totalCopies === 0) warningMessages.push(t('warningNoCopies'));
+  const badCount = layout.items.filter((i) => !i.fitsOnPage).length;
+  if (badCount > 0) warningMessages.push(t('warningOverflow', { count: badCount }));
+  for (const w of layout.warnings) {
+    if (w.startsWith('oversized-width:') || w.startsWith('oversized-height:')) {
+      const sid = w.split(':')[1];
+      const size = sid ? sizeById.get(sid) : undefined;
+      if (size) warningMessages.push(t('warningOversized', { label: labelOf(size) }));
+    }
+  }
+  const dedupWarnings = warningMessages.filter((m, i) => warningMessages.indexOf(m) === i);
+
+  const paperOptions: Array<{ value: PaperPresetKey; label: string }> = [
+    { value: 'A4', label: 'A4 — 210 × 297 mm' },
+    { value: 'F4', label: 'F4 — 215 × 330 mm' },
+    { value: 'A5', label: 'A5 — 148 × 210 mm' },
+    { value: 'Letter', label: 'Letter — 216 × 279 mm' },
+    { value: 'Legal', label: 'Legal — 216 × 356 mm' },
+    { value: '4R', label: '4R — 102 × 152 mm' },
+    { value: '5R', label: '5R — 127 × 178 mm' },
+    { value: 'Custom', label: t('custom') },
+  ];
+
+  /* --------------------------------- render --------------------------------- */
+
+  return (
+    <>
+      <header className="app-header no-print">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <div>
+            <h1>{t('appTitle')}</h1>
+            <p>{t('tagline')}</p>
+          </div>
+        </div>
+        <div className="header-ctrl">
+          <label htmlFor="langSelect">{t('language')}</label>
+          <select
+            id="langSelect"
+            aria-label={t('language')}
+            value={lang}
+            onChange={(e) => {
+              const next = (e.target.value === 'id' ? 'id' : 'en') as Lang;
+              update({ lang: next });
+            }}
+          >
+            <option value="en">English</option>
+            <option value="id">Bahasa Indonesia</option>
+          </select>
+        </div>
+      </header>
+
+      <main className="layout">
+        <aside className="panel no-print" id="controlsPanel">
+          <section className="card" id="uploadCard">
+            <h2>{t('photo')}</h2>
+            <div
+              id="dropZone"
+              className={dragOver ? 'dropzone drag-over' : 'dropzone'}
+              tabIndex={0}
+              role="button"
+              aria-label={t('choosePhoto')}
+              onClick={() => photoInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  photoInputRef.current?.click();
+                }
+              }}
+              onDragEnter={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={onDropZoneDrop}
+            >
+              <p className="dz-icon" aria-hidden="true">🖼️</p>
+              <p>{t('dropHint')}</p>
+              <div className="btn-row">
+                <button type="button" id="pickPhotoBtn" className="btn btn-primary" onClick={(e) => { e.stopPropagation(); photoInputRef.current?.click(); }}>
+                  {t('choosePhoto')}
+                </button>
+                <button type="button" id="cameraBtn" className="btn" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
+                  {t('takePhoto')}
+                </button>
+              </div>
+              <p className="hint">{t('orSample')}</p>
+              <button type="button" id="sampleBtn" className="btn btn-ghost" onClick={(e) => { e.stopPropagation(); makeSamplePhoto(); }}>
+                {t('useSample')}
+              </button>
+              <input
+                type="file"
+                id="photoInput"
+                ref={photoInputRef}
+                accept="image/*"
+                hidden
+                onChange={onFileInput}
+              />
+              <input
+                type="file"
+                id="cameraInput"
+                ref={cameraInputRef}
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={onFileInput}
+              />
+            </div>
+            <p id="photoInfo" className="hint" role="status">{notice || t('noPhoto')}</p>
+            <p className="hint privacy">{t('privacyNote')}</p>
+          </section>
+
+          <section className="card" id="cropCard">
+            <h2>{t('crop')}</h2>
+            <p className="hint">{t('cropHint')}</p>
+            <div className="chips" role="tablist" aria-label={t('crop')}>
+              {sizes.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="chip"
+                  role="tab"
+                  aria-selected={activeSize?.id === s.id}
+                  onClick={() => update({ activeCropSizeId: s.id })}
+                >
+                  {labelOf(s)}
+                </button>
+              ))}
+            </div>
+            <div
+              id="cropViewport"
+              className="crop-viewport"
+              ref={cropViewportRef}
+              style={activeSize ? { aspectRatio: `${activeSize.wCm} / ${activeSize.hCm}` } : undefined}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endPointer}
+              onPointerCancel={endPointer}
+            >
+              {loadedImage && (
+                <img
+                  id="cropImg"
+                  alt=""
+                  draggable={false}
+                  src={loadedImage.url}
+                  className={activeCrop.flip ? 'flip' : undefined}
+                  style={cropImgStyle}
+                />
+              )}
+              {!loadedImage && <div className="crop-empty">{t('cropEmpty')}</div>}
+            </div>
+            <div className="crop-ctrls">
+              <label htmlFor="cropZoom">{t('zoom')}</label>
+              <input
+                type="range"
+                id="cropZoom"
+                min={1}
+                max={4}
+                step={0.01}
+                value={activeCrop.zoom}
+                disabled={!loadedImage || !activeSize}
+                onChange={(e) => {
+                  if (activeSize) updateCrop(activeSize.id, { zoom: clampNum(Number(e.target.value), 1, 4, 1) });
+                }}
+              />
+              <button
+                type="button"
+                id="cropResetBtn"
+                className="btn btn-small"
+                disabled={!loadedImage || !activeSize}
+                onClick={() => {
+                  if (!activeSize) return;
+                  setSettings((s) => ({ ...s, crops: { ...s.crops, [activeSize.id]: { ...DEFAULT_CROP } } }));
+                }}
+              >
+                {t('resetCrop')}
+              </button>
+              <button
+                type="button"
+                id="cropFlipBtn"
+                className="btn btn-small"
+                disabled={!loadedImage || !activeSize}
+                onClick={() => {
+                  if (activeSize) updateCrop(activeSize.id, { flip: !activeCrop.flip });
+                }}
+              >
+                {t('flip')}
+              </button>
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>{t('paper')}</h2>
+            <label htmlFor="paperSelect">{t('paperSize')}</label>
+            <select
+              id="paperSelect"
+              value={paperPreset}
+              onChange={(e) => update({ paperPreset: e.target.value as PaperPresetKey })}
+            >
+              {paperOptions.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            {paperPreset === 'Custom' && (
+              <div id="customPaperRow" className="grid2">
+                <div>
+                  <label htmlFor="customW">{t('widthMM')}</label>
+                  <NumberField
+                    id="customW"
+                    value={customWMM}
+                    min={30}
+                    max={1000}
+                    step={1}
+                    onCommit={(v) => update({ customWMM: clampNum(v, 30, 1000, customWMM) })}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="customH">{t('heightMM')}</label>
+                  <NumberField
+                    id="customH"
+                    value={customHMM}
+                    min={30}
+                    max={1000}
+                    step={1}
+                    onCommit={(v) => update({ customHMM: clampNum(v, 30, 1000, customHMM) })}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="grid2">
+              <div>
+                <label htmlFor="marginInput">{t('marginMM')}</label>
+                <NumberField
+                  id="marginInput"
+                  value={marginMM}
+                  min={0}
+                  max={50}
+                  step={0.5}
+                  onCommit={(v) => update({ marginMM: clampNum(v, 0, 50, marginMM) })}
+                />
+              </div>
+              <div>
+                <label htmlFor="gapInput">{t('gapMM')}</label>
+                <NumberField
+                  id="gapInput"
+                  value={gapMM}
+                  min={0}
+                  max={50}
+                  step={0.5}
+                  onCommit={(v) => update({ gapMM: clampNum(v, 0, 50, gapMM) })}
+                />
+              </div>
+            </div>
+            <label className="check">
+              <input type="checkbox" id="guidesToggle" checked={guides} onChange={(e) => update({ guides: e.target.checked })} />
+              <span>{t('cutGuides')}</span>
+            </label>
+            <label className="check">
+              <input type="checkbox" id="whiteBgToggle" checked={whiteBg} onChange={(e) => update({ whiteBg: e.target.checked })} />
+              <span>{t('whiteBg')}</span>
+            </label>
+          </section>
+
+          <section className="card">
+            <h2>{t('photoSizes')}</h2>
+            <div id="sizeList">
+              {sizes.map((s) => (
+                <div key={s.id} className="size-row" data-size-id={s.id}>
+                  <div className="size-row-head">
+                    <span className="size-label">{labelOf(s)}</span>
+                    <button
+                      type="button"
+                      className="remove-size"
+                      aria-label={t('removeSize')}
+                      title={t('removeSize')}
+                      onClick={() => removeSize(s.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="size-dims">
+                    <div>
+                      <label>{t('widthCm')}</label>
+                      <NumberField
+                        className="dim-w"
+                        value={s.wCm}
+                        min={0.5}
+                        max={100}
+                        step={0.5}
+                        onCommit={(v) => updateSize(s.id, { wCm: clampNum(v, 0.5, 100, s.wCm) })}
+                      />
+                    </div>
+                    <div>
+                      <label>{t('heightCm')}</label>
+                      <NumberField
+                        className="dim-h"
+                        value={s.hCm}
+                        min={0.5}
+                        max={100}
+                        step={0.5}
+                        onCommit={(v) => updateSize(s.id, { hCm: clampNum(v, 0.5, 100, s.hCm) })}
+                      />
+                    </div>
+                    <div>
+                      <label>{t('copies')}</label>
+                      <div className="counter">
+                        <button
+                          type="button"
+                          aria-label="−"
+                          onClick={() => updateSize(s.id, { count: clampInt(s.count - 1, 0, MAX_COUNT, 0) })}
+                        >
+                          −
+                        </button>
+                        <NumberField
+                          className="count-input"
+                          value={s.count}
+                          min={0}
+                          max={MAX_COUNT}
+                          step={1}
+                          onCommit={(v) => updateSize(s.id, { count: clampInt(v, 0, MAX_COUNT, 0) })}
+                        />
+                        <button
+                          type="button"
+                          aria-label="+"
+                          onClick={() => updateSize(s.id, { count: clampInt(s.count + 1, 0, MAX_COUNT, 0) })}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button type="button" id="addSizeBtn" className="btn btn-ghost" onClick={addCustomSize}>
+              {t('addCustomSize')}
+            </button>
+          </section>
+
+          <section className="card">
+            <h2>{t('presets')}</h2>
+            <div id="builtinPresets" className="btn-row wrap">
+              {BUILTIN_PRESETS.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  className="btn btn-small"
+                  title={describeParts(p.parts)}
+                  onClick={() => applyPresetParts(p.parts)}
+                >
+                  {t(p.key)}
+                </button>
+              ))}
+            </div>
+            <h3>{t('myPresets')}</h3>
+            <div id="userPresets" className="preset-list">
+              {userPresets.length === 0 ? (
+                <p className="hint" id="noUserPresets">{t('noUserPresets')}</p>
+              ) : (
+                userPresets.map((preset, idx) => (
+                  <div key={`${preset.name}-${idx}`} className="preset-item">
+                    <span className="preset-name">
+                      {preset.name}{' '}
+                      <span className="preset-desc">
+                        {preset.sizes.map((x) => `${labelOf(x)} ×${x.count}`).join(' + ')}
+                      </span>
+                    </span>
+                    <button type="button" className="btn btn-small" onClick={() => applyUserPreset(preset)}>
+                      {t('apply')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-small"
+                      aria-label={`${t('delete')} ${preset.name}`}
+                      onClick={() => deleteUserPreset(idx)}
+                    >
+                      {t('delete')}
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="btn-row">
+              <input
+                type="text"
+                id="presetNameInput"
+                maxLength={40}
+                placeholder={t('presetNamePh')}
+                value={presetName}
+                onChange={(e) => setPresetName(e.target.value)}
+              />
+              <button type="button" id="savePresetBtn" className="btn btn-small" onClick={saveUserPreset}>
+                {t('savePreset')}
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <section className="preview-pane">
+          <div className="toolbar no-print">
+            <div className="toolbar-info">
+              <strong id="layoutSummary" role="status">
+                {t('summary', { copies: layout.totalCopies, rows: layout.rows })}
+              </strong>
+              <span id="paperInfo" className="hint">
+                {t('paperInfo', {
+                  preset: paperPreset === 'Custom' ? t('paperCustomName') : paperPreset,
+                  w: trimNum(dims.wMM),
+                  h: trimNum(dims.hMM),
+                  uw: trimNum(layout.usableWMM),
+                  uh: trimNum(layout.usableHMM),
+                })}
+              </span>
+            </div>
+            <div className="btn-row">
+              <button type="button" id="printBtn" className="btn" onClick={() => window.print()}>
+                🖨️ <span>{t('print')}</span>
+              </button>
+              <button type="button" id="pdfBtn" className="btn" onClick={onDownloadPdf}>
+                ⬇️ <span>{t('downloadPdf')}</span>
+              </button>
+              <button type="button" id="pngBtn" className="btn btn-primary" onClick={onDownloadPng}>
+                ⬇️ <span>{t('downloadPng')}</span>
+              </button>
+            </div>
+          </div>
+
+          {dedupWarnings.length > 0 && (
+            <div id="warningBar" className="warning no-print" role="alert">
+              {dedupWarnings.join(' ')}
+            </div>
+          )}
+
+          <div id="previewScroll" ref={previewScrollRef}>
+            <div
+              id="previewScaler"
+              ref={(node) => {
+                // scaler size is set imperatively from measured page size below
+                if (node && pageRef.current) {
+                  node.style.width = `${pageRef.current.offsetWidth * previewScale}px`;
+                  node.style.height = `${pageRef.current.offsetHeight * previewScale}px`;
+                }
+              }}
+            >
+              <div
+                id="page"
+                ref={pageRef}
+                style={{
+                  width: `${dims.wMM}mm`,
+                  height: `${dims.hMM}mm`,
+                  transform: `scale(${previewScale})`,
+                }}
+              >
+                {layout.items.map((item) => {
+                  const size = sizeById.get(item.sizeId);
+                  if (!size) return null;
+                  const cls = [
+                    'tile',
+                    item.fitsOnPage ? '' : 'not-fit',
+                    guides ? 'guides' : '',
+                    !whiteBg && loadedImage ? 'transparent-bg' : '',
+                    loadedImage ? '' : 'placeholder',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  return (
+                    <div
+                      key={`${item.sizeId}-${item.index}`}
+                      className={cls}
+                      title={`${labelOf(size)} cm`}
+                      style={{
+                        left: `${item.xMM}mm`,
+                        top: `${item.yMM}mm`,
+                        width: `${item.wMM}mm`,
+                        height: `${item.hMM}mm`,
+                      }}
+                    >
+                      {loadedImage ? (
+                        <img alt="" src={previewUrls.get(item.sizeId)} />
+                      ) : (
+                        <span>{labelOf(size)}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          <p className="hint no-print preview-note">{t('printTip')}</p>
+        </section>
+      </main>
+
+      <footer className="no-print">
+        <p>{t('footerNote')}</p>
+      </footer>
+    </>
+  );
+}

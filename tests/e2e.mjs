@@ -1,0 +1,259 @@
+// Headless end-to-end test (Playwright + system Edge/Chrome, no browser download).
+// Serves the production Vite build via `vite preview` on 127.0.0.1:4173.
+// Run:  npm run test:e2e     (builds first if dist/ is missing)
+import { chromium } from 'playwright-core';
+import { spawn, execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const url = 'http://127.0.0.1:4173/';
+
+if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) {
+  console.log('dist/ missing — running npm run build first…');
+  execSync('npm run build', { cwd: root, stdio: 'inherit' });
+}
+const server = spawn('npm run preview -- --port 4173 --host 127.0.0.1', {
+  cwd: root, shell: true, stdio: 'ignore',
+});
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(url); if (r.ok) return; } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('vite preview did not start on ' + url);
+}
+await waitForServer();
+const downloadsDir = path.join(root, 'tests', '_downloads');
+fs.mkdirSync(downloadsDir, { recursive: true });
+
+// tiny valid PNG (2x2) for the file-picker upload test
+const tinyPngB64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP8//8/AwAI/AL+J9JxrgAAAABJRU5ErkJggg==';
+const tinyPngPath = path.join(downloadsDir, 'tiny.png');
+fs.writeFileSync(tinyPngPath, Buffer.from(tinyPngB64, 'base64'));
+
+const edgePath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const executablePath = fs.existsSync(edgePath) ? edgePath : (fs.existsSync(chromePath) ? chromePath : undefined);
+
+let passed = 0;
+function ok(name, cond, extra = '') {
+  if (!cond) throw new Error(`FAIL: ${name} ${extra}`);
+  passed++; console.log('ok -', name);
+}
+
+const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+const page = await context.newPage();
+const consoleErrors = [];
+page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + e.message));
+
+try {
+  await page.goto(url);
+  await page.waitForSelector('.size-row');
+  ok('title', (await page.title()).includes('Photo Sheet Maker'));
+  ok('5 default size rows', (await page.locator('.size-row').count()) === 5);
+  ok('default tiles 3x4x4 + 4x6x4 = 8', (await page.locator('.tile').count()) === 8);
+  ok('page priced in mm (A4)', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
+
+  // sample photo -> tiles become images
+  await page.click('#sampleBtn');
+  await page.waitForSelector('#photoInfo:not(:empty)');
+  await page.waitForSelector('.tile img');
+  ok('sample photo loads into tiles', (await page.locator('.tile img').count()) === 8);
+
+  // drag & drop via dispatched drop event with a real File
+  const dropOk = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'dropped.png', { type: 'image/png' });
+    const dt = new DataTransfer(); dt.items.add(file);
+    const dz = document.getElementById('dropZone');
+    dz.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    return true;
+  });
+  await page.waitForTimeout(400);
+  ok('drag & drop handler runs', dropOk && (await page.locator('#photoInfo').innerText()).includes('dropped.png'));
+
+  // file picker upload
+  await page.setInputFiles('#photoInput', tinyPngPath);
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('tiny.png'));
+  ok('file picker upload loads', true);
+
+  // re-load sample for crop/export steps (nicer pixels)
+  await page.click('#sampleBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+
+  // paper change to F4
+  await page.selectOption('#paperSelect', 'F4');
+  ok('F4 page size 215mm', (await page.locator('#page').evaluate(e => e.style.width)) === '215mm');
+  ok('print @page follows F4', (await page.evaluate(() => document.getElementById('dynPageStyle').textContent)).includes('215mm 330mm'));
+
+  // custom paper + overflow warning
+  await page.selectOption('#paperSelect', 'Custom');
+  await page.fill('#customW', '100'); await page.dispatchEvent('#customW', 'change');
+  await page.fill('#customH', '150'); await page.dispatchEvent('#customH', 'change');
+  await page.fill('#marginInput', '5'); await page.dispatchEvent('#marginInput', 'change');
+  await page.fill('#gapInput', '0'); await page.dispatchEvent('#gapInput', 'change');
+  await page.waitForTimeout(150);
+  ok('custom page 100mm', (await page.locator('#page').evaluate(e => e.style.width)) === '100mm');
+  ok('overflow warning visible on small custom paper', await page.locator('#warningBar').isVisible());
+
+  // back to A4, apply Mini preset
+  await page.selectOption('#paperSelect', 'A4');
+  await page.fill('#marginInput', '10'); await page.dispatchEvent('#marginInput', 'change');
+  await page.fill('#gapInput', '2'); await page.dispatchEvent('#gapInput', 'change');
+  await page.getByRole('button', { name: 'Mini' }).click();
+  await page.waitForTimeout(100);
+  ok('Mini preset -> 8 tiles', (await page.locator('.tile').count()) === 8);
+  ok('Mini preset counters (2x1=8)', await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.size-row')];
+    const r = rows.find(x => x.querySelector('.size-label').textContent === '2×1');
+    return r && r.querySelector('.count-input').value === '8';
+  }));
+
+  // apply Passport preset
+  await page.getByRole('button', { name: 'Passport' }).click();
+  await page.waitForTimeout(100);
+  ok('Passport preset -> 8 tiles', (await page.locator('.tile').count()) === 8);
+
+  // counter edit via number input on 3x4 row (React controlled input:
+  // set through the prototype setter so React's value tracker sees it)
+  await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.size-row')];
+    const r = rows.find(x => x.querySelector('.size-label').textContent === '3×4');
+    const inp = r.querySelector('.count-input');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(inp, '2');
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForTimeout(100);
+  ok('counter edit 3x4=2 -> 6 tiles', (await page.locator('.tile').count()) === 6);
+
+  // save + apply + delete a user preset
+  await page.fill('#presetNameInput', 'Uji Preset');
+  await page.click('#savePresetBtn');
+  await page.waitForSelector('.preset-item');
+  ok('user preset saved', (await page.locator('.preset-item').innerText()).includes('Uji Preset'));
+  await page.getByRole('button', { name: 'Apply' }).first().click();
+  await page.waitForTimeout(100);
+  ok('user preset applied (6 tiles)', (await page.locator('.tile').count()) === 6);
+  await page.getByRole('button', { name: /Hapus|Delete Uji/ }).first().click().catch(async () => {
+    await page.locator('.preset-item .btn').last().click();
+  });
+  await page.waitForTimeout(100);
+  ok('user preset deleted', (await page.locator('.preset-item').count()) === 0);
+
+  // add + remove custom size
+  await page.click('#addSizeBtn');
+  ok('custom size added (-> 6 rows)', (await page.locator('.size-row').count()) === 6);
+  await page.locator('.size-row').last().locator('.remove-size').click();
+  ok('custom size removed (-> 5 rows)', (await page.locator('.size-row').count()) === 5);
+
+  // crop zoom slider (React controlled range input)
+  await page.evaluate(() => {
+    const z = document.getElementById('cropZoom');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(z, '2');
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForTimeout(200);
+  ok('tiles still render after crop zoom', (await page.locator('.tile img').count()) === 6);
+  await page.click('#cropResetBtn');
+
+  // language switch to Indonesian
+  await page.selectOption('#langSelect', 'id');
+  await page.waitForTimeout(100);
+  ok('Indonesian UI', (await page.locator('h1').innerText()).includes('Pembuat'));
+  ok('html lang=id', (await page.evaluate(() => document.documentElement.lang)) === 'id');
+  await page.selectOption('#langSelect', 'en');
+
+  // PNG export at 300 DPI: A4 = 2480 x 3508 px
+  const [pngDownload] = await Promise.all([
+    page.waitForEvent('download', { timeout: 15000 }),
+    page.click('#pngBtn'),
+  ]);
+  const pngPath = path.join(downloadsDir, 'sheet.png');
+  await pngDownload.saveAs(pngPath);
+  const pngBuf = fs.readFileSync(pngPath);
+  const pngW = pngBuf.readUInt32BE(16), pngH = pngBuf.readUInt32BE(20);
+  ok('PNG is A4 @300DPI (2480x3508)', pngW === 2480 && pngH === 3508, `got ${pngW}x${pngH}`);
+  ok('PNG non-trivial size', pngBuf.length > 50000, `${pngBuf.length} bytes`);
+
+  // PDF export: page MediaBox must be 595.28 x 841.89 pt (210x297mm)
+  const [pdfDownload] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20000 }),
+    page.click('#pdfBtn'),
+  ]);
+  const pdfPath = path.join(downloadsDir, 'sheet.pdf');
+  await pdfDownload.saveAs(pdfPath);
+  const pdfText = fs.readFileSync(pdfPath).toString('latin1');
+  ok('PDF header', pdfText.startsWith('%PDF'));
+  ok('PDF MediaBox = A4 points', /MediaBox\s*\[\s*0\s+0\s+595\.2[0-9]*\s+841\.8[0-9]*\s*\]/.test(pdfText),
+    (pdfText.match(/MediaBox[^]]*\]/) || ['<none>'])[0]);
+
+  // guides toggle off/on doesn't break preview
+  await page.uncheck('#guidesToggle');
+  ok('guides off', (await page.locator('.tile.guides').count()) === 0);
+  await page.check('#guidesToggle');
+
+  // camera capture input exists for mobile
+  ok('camera capture input', await page.evaluate(() => document.getElementById('cameraInput').getAttribute('capture') === 'environment'));
+
+  // print emulation: chrome hidden, page unscaled at true mm size
+  await page.emulateMedia({ media: 'print' });
+  await page.waitForTimeout(100);
+  const printState = await page.evaluate(() => ({
+    toolbarVisible: getComputedStyle(document.querySelector('.toolbar')).display !== 'none',
+    transform: getComputedStyle(document.getElementById('page')).transform,
+    pageWmm: document.getElementById('page').style.width,
+  }));
+  ok('print media hides controls', printState.toolbarVisible === false);
+  ok('print media removes preview scale', printState.transform === 'none');
+  ok('print page still in mm', printState.pageWmm === '210mm');
+  ok('print media keeps fitting tiles visible', await page.evaluate(() =>
+    [...document.querySelectorAll('.tile')].every(t => getComputedStyle(t).display !== 'none')));
+  ok('fitting tiles have no red overflow outline', await page.evaluate(() =>
+    [...document.querySelectorAll('.tile')].every(t => !t.classList.contains('not-fit') || getComputedStyle(t).display === 'none') &&
+    document.querySelectorAll('.tile.not-fit').length === 0));
+  await page.emulateMedia({ media: 'screen' });
+
+  // (offline fallback PDF writer is unit-tested in tests/pdf.test.mjs;
+  //  jsPDF is now bundled by Vite instead of loaded from a CDN)
+
+  // jsPDF landscape page: MediaBox must stay 200x100mm (566.93 x 283.46 pt)
+  await page.goto(url);
+  await page.waitForSelector('.size-row');
+  await page.selectOption('#paperSelect', 'Custom');
+  await page.fill('#customW', '200'); await page.dispatchEvent('#customW', 'change');
+  await page.fill('#customH', '100'); await page.dispatchEvent('#customH', 'change');
+  const [pdf3] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20000 }),
+    page.click('#pdfBtn'),
+  ]);
+  const pdf3Path = path.join(downloadsDir, 'sheet-landscape.pdf');
+  await pdf3.saveAs(pdf3Path);
+  const pdf3Text = fs.readFileSync(pdf3Path).toString('latin1');
+  ok('landscape PDF MediaBox = 200x100mm', /MediaBox\s*\[\s*0\s+0\s+566\.9[0-9]*\s+283\.4[0-9]*\s*\]/.test(pdf3Text),
+    (pdf3Text.match(/MediaBox[^]]*\]/) || ['<none>'])[0]);
+  await page.selectOption('#paperSelect', 'A4');
+
+  // mobile viewport smoke test
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  ok('mobile: toolbar visible', await page.locator('#pngBtn').isVisible());
+  ok('mobile: controls visible', await page.locator('#dropZone').isVisible());
+
+  const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
+  ok('no console errors', fatal.length === 0, fatal.join(' | '));
+
+  console.log(`\n${passed} e2e checks passed. Downloads in ${downloadsDir}`);
+} finally {
+  await browser.close();
+  try {
+    if (process.platform === 'win32') execSync(`taskkill /pid ${server.pid} /T /F`, { stdio: 'ignore' });
+    else server.kill();
+  } catch { /* already gone */ }
+}

@@ -1,0 +1,52 @@
+export type Lang = 'en' | 'id';
+
+export type PaperPresetKey =
+  | 'A4' | 'F4' | 'A5' | 'Letter' | 'Legal' | '4R' | '5R' | 'Custom';
+
+export interface PhotoSize {
+  id: string;
+  /** centimetres */
+  wCm: number;
+  hCm: number;
+  count: number;
+}
+
+export interface CropState {
+  zoom: number;
+  /** 0..1 fraction of the overflow the image is panned across */
+  fx: number;
+  fy: number;
+  flip: boolean;
+}
+
+export interface UserPresetSize {
+  wCm: number;
+  hCm: number;
+  count: number;
+}
+
+export interface UserPreset {
+  name: string;
+  sizes: UserPresetSize[];
+}
+
+export interface Settings {
+  lang: Lang;
+  paperPreset: PaperPresetKey;
+  customWMM: number;
+  customHMM: number;
+  marginMM: number;
+  gapMM: number;
+  guides: boolean;
+  whiteBg: boolean;
+  sizes: PhotoSize[];
+  userPresets: UserPreset[];
+  crops: Record<string, CropState>;
+  activeCropSizeId: string | null;
+}
+
+export interface LoadedImage {
+  img: HTMLImageElement;
+  url: string;
+  name: string;
+}

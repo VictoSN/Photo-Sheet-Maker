@@ -1,0 +1,65 @@
+# Photo Sheet Maker — TODO
+
+## Core
+- [x] Upload photo via file picker
+- [x] Drag & drop upload
+- [x] Camera capture input (mobile, `capture="environment"`)
+- [x] Crop tool: per-size aspect-locked crop box, zoom (slider/wheel/pinch), pan (drag), reset, flip
+- [x] Compose one printable page of the photo in multiple sizes, packed in rows
+- [x] Sample photo generator (for users/tests without a file handy)
+
+## Paper
+- [x] Presets: A4 210×297, F4 215×330, A5 148×210, Letter 216×279, Legal 216×356, 4R 102×152, 5R 127×178 mm
+- [x] Custom paper (w × h mm inputs)
+- [x] Margin (mm) and gap (mm) inputs
+- [x] Optional thin cut guides toggle (preview + exports)
+
+## Photo sizes & layout engine
+- [x] Presets 2×3, 3×4, 4×6, 3×5, 2×1 cm, all editable (cm inputs)
+- [x] "Custom size" add button; remove-size button
+- [x] Per-size counter (+/− buttons + number input, clamped 0–99)
+- [x] Layout: group by size, one size per row group, wrap within group when width exceeded, new row for each size
+- [x] Warning when items don't fit on the page (and when a single photo is wider than the usable width)
+
+## Presets (localStorage)
+- [x] Built-ins: "Passport" (3×4 ×4 + 4×6 ×4), "ID Mix" (2×3 ×6 + 3×4 ×4 + 4×6 ×2), "Mini" (2×1 ×8)
+- [x] Applying a preset sets all counters (others to 0)
+- [x] Save own preset (name + current sizes/counters) and delete own presets, persisted in localStorage
+
+## Preview & output
+- [x] Live preview at true aspect ratio (CSS mm units, scaled to fit container)
+- [x] Print: print CSS with exact mm sizing, @page size = paper, no browser margins
+- [x] Download PDF (jsPDF via CDN, exact mm page, with built-in fallback PDF writer if CDN unreachable)
+- [x] Download PNG at 300 DPI
+- [x] Optional white-background replacement toggle (transparent/auto-cropped areas composited on white)
+
+## UX / platform
+- [x] Mobile-responsive layout
+- [x] All processing local; photos never uploaded (no network calls with photo data)
+- [x] Persist last settings (paper, margin, gap, sizes, counters, guides, white bg, language, crop, user presets) in localStorage
+- [x] Language support: English + Bahasa Indonesia (selector persisted)
+
+## Deliverables
+- [x] `index.html`, `style.css`, `app.js` (+ `layout.js` pure engine, loaded as classic script so it works from file:// and Node tests)
+- [x] `README.md` with GitHub Pages + Vercel deploy steps
+- [x] `NOTES.md` with autonomous decisions and status summary
+
+## Testing
+- [x] Unit test layout engine (Node): row wrapping, one row group per size, margins/gaps exact, no overflow past usable area, warning flags — for A4, F4, Custom, plus 4R/gap-0/margin-0 edge cases
+- [x] Verify mm→px conversion exact at 300 DPI (25.4 mm/in ⇒ 11.811023622 px/mm)
+- [x] Headless browser (Playwright if available): upload sample image, change paper, change counters, apply preset, save/delete user preset, switch language, crop zoom/pan, export PDF/PNG, print CSS present, zero console errors
+- [x] Final full test pass; update README/TODO/NOTES
+
+## Phase 1 — TypeScript + React migration
+- [x] Rewrite as React + TypeScript + Vite (`src/*.tsx/ts`, typed layout engine, i18n, types)
+- [x] jsPDF as npm dependency (fallback writer kept + unit-tested); GitHub Pages Actions deploy; Vercel Vite preset
+- [x] Tests against the built React app (unit + e2e via vite preview), tsc clean
+
+## Phase 2 — Retro warm redesign
+- [ ] Warm retro visual redesign (cream/terracotta/mustard, serif headings, hand-made photo-shop feel, not glossy/AI-like)
+- [ ] Visual check (desktop + mobile screenshots) and e2e still green
+
+## Phase 3 — Fixed paper workspace + scrolling sidebar
+- [ ] Sidebar scrolls independently; paper stays fixed in viewport (desktop app-like shell, cf. reference screenshot)
+- [ ] Mobile fallback keeps normal flow; print output unchanged
+- [ ] E2E asserts sidebar scrolls while page/paper position is unchanged
