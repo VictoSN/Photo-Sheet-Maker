@@ -112,3 +112,8 @@
 - [x] Mobile toolbar is more compact and the PNG button drops the 300 DPI wording on mobile
 - [x] Smaller gap under the workspace so the paper area can be taller
 - [x] E2E covers underline width, short labels, mobile PNG wording, and compact zoom buttons (73 checks green)
+
+## Phase 12 - More presets
+- [x] Add common-size presets (School 3x4 x6, Wallet 2x3 x8, 4R 4x6 x6) in all 15 languages
+- [x] Add three full-page presets calculated for A4 (3x4 x36, 4x6 x16, mixed ID x36)
+- [x] E2E covers Wallet and both full-page presets filling A4 with no warning (76 checks green)

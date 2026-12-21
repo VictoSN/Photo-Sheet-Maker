@@ -91,7 +91,13 @@ const BASE_STRINGS = {
     "resizeSidebar": "Resize sidebar",
     "addPresetSize": "Add a preset size",
     "controls": "Controls",
-    "close": "Close"
+    "close": "Close",
+    "builtinSchool": "School",
+    "builtinWallet": "Wallet",
+    "builtin4R": "4R",
+    "builtinFull34": "3x4 Full Page",
+    "builtinFull46": "4x6 Full Page",
+    "builtinFullId": "ID Full Page"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -164,7 +170,13 @@ const BASE_STRINGS = {
     "resizeSidebar": "Ubah lebar bilah sisi",
     "addPresetSize": "Tambah ukuran prasetel",
     "controls": "Kontrol",
-    "close": "Tutup"
+    "close": "Tutup",
+    "builtinSchool": "Sekolah",
+    "builtinWallet": "Dompet",
+    "builtin4R": "4R",
+    "builtinFull34": "3x4 Satu Halaman",
+    "builtinFull46": "4x6 Satu Halaman",
+    "builtinFullId": "ID Satu Halaman"
   }
 } as const;
 

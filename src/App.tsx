@@ -106,6 +106,16 @@ const BUILTIN_PRESETS: BuiltinPreset[] = [
   { key: 'builtinPassport', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 4 }, { label: '4×6', wCm: 4, hCm: 6, count: 4 }] },
   { key: 'builtinIdMix', parts: [{ label: '2×3', wCm: 2, hCm: 3, count: 6 }, { label: '3×4', wCm: 3, hCm: 4, count: 4 }, { label: '4×6', wCm: 4, hCm: 6, count: 2 }] },
   { key: 'builtinMini', parts: [{ label: '2×1', wCm: 2, hCm: 1, count: 8 }] },
+  { key: 'builtinSchool', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 6 }] },
+  { key: 'builtinWallet', parts: [{ label: '2×3', wCm: 2, hCm: 3, count: 8 }] },
+  { key: 'builtin4R', parts: [{ label: '4×6', wCm: 4, hCm: 6, count: 6 }] },
+  // Full-page presets are sized for A4 with 10 mm margins and 2 mm gaps.
+  // 3x4: 6 per row (6x30 + 5x2 = 190 mm) by 6 rows (6x40 + 5x2 = 250 mm).
+  { key: 'builtinFull34', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 36 }] },
+  // 4x6: 4 per row by 4 rows (4x60 + 3x2 = 246 mm of 277 mm usable).
+  { key: 'builtinFull46', parts: [{ label: '4×6', wCm: 4, hCm: 6, count: 16 }] },
+  // Mixed: 4x6 x8 (122 mm) + 3x4 x12 (82 mm) + 2x3 x16 (62 mm) + gaps = 270 mm.
+  { key: 'builtinFullId', parts: [{ label: '4×6', wCm: 4, hCm: 6, count: 8 }, { label: '3×4', wCm: 3, hCm: 4, count: 12 }, { label: '2×3', wCm: 2, hCm: 3, count: 16 }] },
 ];
 
 /**

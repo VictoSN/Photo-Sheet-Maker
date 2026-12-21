@@ -36,6 +36,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Tersuai', paperCustomName: 'Tersuai', orientation: 'Orientasi',
     portrait: 'Potret', landscape: 'Landskap', fitPage: 'Padan', zoomIn: 'Zum masuk', zoomOut: 'Zum keluar',
     resizeSidebar: 'Ubah lebar bar sisi', addPresetSize: 'Tambah saiz praset',
+    builtinSchool: 'Sekolah', builtinWallet: 'Dompet', builtin4R: '4R', builtinFull34: '3x4 Satu Halaman', builtinFull46: '4x6 Satu Halaman', builtinFullId: 'ID Satu Halaman',
     controls: 'Kawalan', close: 'Tutup',
   },
   es: {
@@ -66,6 +67,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personalizado', paperCustomName: 'Personalizado', orientation: 'Orientación',
     portrait: 'Vertical', landscape: 'Horizontal', fitPage: 'Ajustar', zoomIn: 'Acercar', zoomOut: 'Alejar',
     resizeSidebar: 'Cambiar ancho del panel', addPresetSize: 'Añadir tamaño predefinido',
+    builtinSchool: 'Escolar', builtinWallet: 'Cartera', builtin4R: '4R', builtinFull34: '3x4 Página completa', builtinFull46: '4x6 Página completa', builtinFullId: 'ID Página completa',
     controls: 'Controles', close: 'Cerrar',
   },
   fr: {
@@ -96,6 +98,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personnalisé', paperCustomName: 'Personnalisé', orientation: 'Orientation',
     portrait: 'Portrait', landscape: 'Paysage', fitPage: 'Ajuster', zoomIn: 'Zoomer', zoomOut: 'Dézoomer',
     resizeSidebar: 'Redimensionner le panneau', addPresetSize: 'Ajouter une taille prédéfinie',
+    builtinSchool: 'Scolaire', builtinWallet: 'Portefeuille', builtin4R: '4R', builtinFull34: '3x4 Page pleine', builtinFull46: '4x6 Page pleine', builtinFullId: 'ID Page pleine',
     controls: 'Contrôles', close: 'Fermer',
   },
   de: {
@@ -126,6 +129,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Benutzerdefiniert', paperCustomName: 'Benutzerdefiniert', orientation: 'Ausrichtung',
     portrait: 'Hochformat', landscape: 'Querformat', fitPage: 'Einpassen', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern',
     resizeSidebar: 'Breite der Seitenleiste ändern', addPresetSize: 'Voreingestellte Größe hinzufügen',
+    builtinSchool: 'Schule', builtinWallet: 'Geldbörse', builtin4R: '4R', builtinFull34: '3x4 Volle Seite', builtinFull46: '4x6 Volle Seite', builtinFullId: 'ID Volle Seite',
     controls: 'Steuerung', close: 'Schließen',
   },
   pt: {
@@ -156,6 +160,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personalizado', paperCustomName: 'Personalizado', orientation: 'Orientação',
     portrait: 'Retrato', landscape: 'Paisagem', fitPage: 'Ajustar', zoomIn: 'Ampliar', zoomOut: 'Reduzir',
     resizeSidebar: 'Redimensionar painel lateral', addPresetSize: 'Adicionar tamanho predefinido',
+    builtinSchool: 'Escola', builtinWallet: 'Carteira', builtin4R: '4R', builtinFull34: '3x4 Página cheia', builtinFull46: '4x6 Página cheia', builtinFullId: 'ID Página cheia',
     controls: 'Controles', close: 'Fechar',
   },
   ja: {
@@ -186,6 +191,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'カスタム', paperCustomName: 'カスタム', orientation: '向き',
     portrait: '縦向き', landscape: '横向き', fitPage: '全体表示', zoomIn: '拡大', zoomOut: '縮小',
     resizeSidebar: 'サイドバーの幅を変更', addPresetSize: 'プリセットサイズを追加',
+    builtinSchool: '学校', builtinWallet: '財布', builtin4R: '4R', builtinFull34: '3x4 全ページ', builtinFull46: '4x6 全ページ', builtinFullId: 'ID 全ページ',
     controls: 'コントロール', close: '閉じる',
   },
   ko: {
@@ -216,6 +222,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: '사용자 지정', paperCustomName: '사용자 지정', orientation: '방향',
     portrait: '세로', landscape: '가로', fitPage: '맞춤', zoomIn: '확대', zoomOut: '축소',
     resizeSidebar: '사이드바 너비 조절', addPresetSize: '프리셋 크기 추가',
+    builtinSchool: '학교', builtinWallet: '지갑', builtin4R: '4R', builtinFull34: '3x4 전체 페이지', builtinFull46: '4x6 전체 페이지', builtinFullId: 'ID 전체 페이지',
     controls: '컨트롤', close: '닫기',
   },
   zh: {
@@ -246,6 +253,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: '自定义', paperCustomName: '自定义', orientation: '方向',
     portrait: '纵向', landscape: '横向', fitPage: '适屏', zoomIn: '放大', zoomOut: '缩小',
     resizeSidebar: '调整侧边栏宽度', addPresetSize: '添加预设尺寸',
+    builtinSchool: '学校', builtinWallet: '钱包', builtin4R: '4R', builtinFull34: '3x4 满页', builtinFull46: '4x6 满页', builtinFullId: 'ID 满页',
     controls: '控制', close: '关闭',
   },
   ar: {
@@ -276,6 +284,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'مخصص', paperCustomName: 'مخصص', orientation: 'الاتجاه',
     portrait: 'عمودي', landscape: 'أفقي', fitPage: 'ملاءمة', zoomIn: 'تكبير', zoomOut: 'تصغير',
     resizeSidebar: 'تغيير عرض الشريط الجانبي', addPresetSize: 'إضافة مقاس مسبق',
+    builtinSchool: 'المدرسة', builtinWallet: 'المحفظة', builtin4R: '4R', builtinFull34: '3x4 صفحة كاملة', builtinFull46: '4x6 صفحة كاملة', builtinFullId: 'ID صفحة كاملة',
     controls: 'عناصر التحكم', close: 'إغلاق',
   },
   hi: {
@@ -306,6 +315,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'कस्टम', paperCustomName: 'कस्टम', orientation: 'दिशा',
     portrait: 'पोर्ट्रेट', landscape: 'लैंडस्केप', fitPage: 'फिट', zoomIn: 'बड़ा करें', zoomOut: 'छोटा करें',
     resizeSidebar: 'साइडबार की चौड़ाई बदलें', addPresetSize: 'प्रीसेट आकार जोड़ें',
+    builtinSchool: 'स्कूल', builtinWallet: 'बटुआ', builtin4R: '4R', builtinFull34: '3x4 पूरा पृष्ठ', builtinFull46: '4x6 पूरा पृष्ठ', builtinFullId: 'ID पूरा पृष्ठ',
     controls: 'नियंत्रण', close: 'बंद करें',
   },
   vi: {
@@ -336,6 +346,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Tùy chỉnh', paperCustomName: 'Tùy chỉnh', orientation: 'Hướng giấy',
     portrait: 'Dọc', landscape: 'Ngang', fitPage: 'Vừa trang', zoomIn: 'Phóng to', zoomOut: 'Thu nhỏ',
     resizeSidebar: 'Đổi rộng thanh bên', addPresetSize: 'Thêm cỡ có sẵn',
+    builtinSchool: 'Trường học', builtinWallet: 'Ví', builtin4R: '4R', builtinFull34: '3x4 Đầy trang', builtinFull46: '4x6 Đầy trang', builtinFullId: 'ID Đầy trang',
     controls: 'Điều khiển', close: 'Đóng',
   },
   it: {
@@ -366,6 +377,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personalizzato', paperCustomName: 'Personalizzato', orientation: 'Orientamento',
     portrait: 'Verticale', landscape: 'Orizzontale', fitPage: 'Adatta', zoomIn: 'Ingrandisci', zoomOut: 'Riduci',
     resizeSidebar: 'Ridimensiona pannello laterale', addPresetSize: 'Aggiungi dimensione predefinita',
+    builtinSchool: 'Scuola', builtinWallet: 'Portafoglio', builtin4R: '4R', builtinFull34: '3x4 Pagina piena', builtinFull46: '4x6 Pagina piena', builtinFullId: 'ID Pagina piena',
     controls: 'Controlli', close: 'Chiudi',
   },
   nl: {
@@ -396,6 +408,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Aangepast', paperCustomName: 'Aangepast', orientation: 'Richting',
     portrait: 'Staand', landscape: 'Liggend', fitPage: 'Passend', zoomIn: 'Inzoomen', zoomOut: 'Uitzoomen',
     resizeSidebar: 'Zijbalk breedte wijzigen', addPresetSize: 'Vooraf ingesteld formaat toevoegen',
+    builtinSchool: 'School', builtinWallet: 'Portemonnee', builtin4R: '4R', builtinFull34: '3x4 Volledige pagina', builtinFull46: '4x6 Volledige pagina', builtinFullId: 'ID Volledige pagina',
     controls: 'Bediening', close: 'Sluiten',
   },
 };

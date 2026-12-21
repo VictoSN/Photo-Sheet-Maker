@@ -344,6 +344,21 @@ try {
   await page.waitForTimeout(120);
   ok('preset button on existing size adds a copy', (await countOf('3×4')) === c34 + 1);
 
+  // Phase 12: common-size presets and full-page presets (A4, m10 g2 at this point)
+  await page.getByRole('button', { name: 'Wallet', exact: true }).click();
+  await page.waitForTimeout(120);
+  ok('Wallet preset -> 8 tiles of 2x3', (await page.locator('.tile').count()) === 8);
+  await page.getByRole('button', { name: '4x6 Full Page', exact: true }).click();
+  await page.waitForTimeout(120);
+  ok('4x6 full page preset fills A4 with 16 tiles and no warning',
+    (await page.locator('.tile').count()) === 16 && (await page.locator('#warningBar').count()) === 0);
+  await page.getByRole('button', { name: 'ID Full Page', exact: true }).click();
+  await page.waitForTimeout(120);
+  ok('ID full page preset fills A4 with 36 tiles and no warning',
+    (await page.locator('.tile').count()) === 36 && (await page.locator('#warningBar').count()) === 0);
+  await page.getByRole('button', { name: 'Passport', exact: true }).click();
+  await page.waitForTimeout(120);
+
   // Phase 11 polish: title underline hugs the text, short labels
   const h2w = await page.evaluate(() => {
     const h = document.querySelector('#uploadCard h2');

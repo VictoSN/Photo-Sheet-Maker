@@ -65,6 +65,17 @@ with smaller zoom buttons, and the PNG button drops its 300 DPI wording
 (a short label span is shown instead). The note under the workspace has a
 smaller margin and the mobile preview area is taller.
 
+## Update - Phase 12: more presets
+
+Common sizes gained one-click presets for School (3x4 x6), Wallet
+(2x3 x8), and 4R (4x6 x6). Three presets fill a full A4 page at the
+default 10 mm margins and 2 mm gaps. The 3x4 full preset packs
+6 per row by 6 rows for 36 copies. The 4x6 full preset packs
+4 by 4 for 16 copies. The mixed ID full preset stacks 4x6 x8,
+3x4 x12, and 2x3 x16 for 36 copies in 270 mm of the 277 mm usable
+height. On smaller papers these presets simply show the overflow
+warning like any other counts.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +
