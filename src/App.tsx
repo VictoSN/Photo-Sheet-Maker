@@ -6,8 +6,8 @@ import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
-  IconCamera, IconClose, IconCrop, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconBookmark, IconReset, IconUpload,
+  IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
+  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -229,6 +229,7 @@ export default function App() {
   const [presetName, setPresetName] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetSection, setSheetSection] = useState<'photo' | 'paper' | 'sizes' | 'other'>('photo');
   const [previewScale, setPreviewScale] = useState(1);
   const [vpSize, setVpSize] = useState({ w: 0, h: 0 });
 
@@ -261,8 +262,9 @@ export default function App() {
     setSettings((s) => ({ ...s, ...partial }));
   }, []);
 
-  /** Mobile bottom nav: open the controls sheet and scroll it to a section. */
-  const openSheetSection = useCallback((sectionId: string) => {
+  /** Mobile bottom nav: open the controls sheet showing only one section group. */
+  const openSheetSection = useCallback((section: 'photo' | 'paper' | 'sizes' | 'other', sectionId: string) => {
+    setSheetSection(section);
     setSheetOpen(true);
     window.setTimeout(() => {
       const target = document.getElementById(sectionId);
@@ -889,7 +891,11 @@ export default function App() {
         className="layout"
         style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}
       >
-        <aside className={sheetOpen ? 'panel no-print sheet-open' : 'panel no-print'} id="controlsPanel">
+        <aside
+          className={sheetOpen ? 'panel no-print sheet-open' : 'panel no-print'}
+          id="controlsPanel"
+          data-sheet-section={sheetSection}
+        >
           <div className="sheet-head no-print">
             <span>{t('controls')}</span>
             <button
@@ -1286,7 +1292,8 @@ export default function App() {
               </button>
             </div>
           </section>
-          <section className="card lang-card">
+          <section className="card" id="otherCard">
+            <h2>{t('other')}</h2>
             <label htmlFor="langSelect">{t('language')}</label>
             <select
               id="langSelect"
@@ -1301,6 +1308,11 @@ export default function App() {
                 <option key={l.value} value={l.value}>{l.label}</option>
               ))}
             </select>
+            <p className="hint">{t('footerNote')}</p>
+            <p className="other-links">
+              <IconExternal size={14} />
+              <a href="https://github.com/VictoSN/Photo-Sheet-Maker" target="_blank" rel="noreferrer">GitHub</a>
+            </p>
           </section>
         </aside>
 
@@ -1461,10 +1473,6 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="no-print">
-        <p>{t('footerNote')}</p>
-      </footer>
-
       {sheetOpen && (
         <button
           type="button"
@@ -1475,20 +1483,17 @@ export default function App() {
       )}
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>
-        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('uploadCard')}>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('photo', 'uploadCard')}>
           <IconImage size={20} /><span>{t('photo')}</span>
         </button>
-        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('cropCard')}>
-          <IconCrop size={20} /><span>{t('crop')}</span>
-        </button>
-        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('paperCard')}>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('paper', 'paperCard')}>
           <IconDoc size={20} /><span>{t('paper')}</span>
         </button>
-        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('sizesCard')}>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('sizes', 'sizesCard')}>
           <IconGrid size={20} /><span>{t('photoSizes')}</span>
         </button>
-        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('presetsCard')}>
-          <IconBookmark size={20} /><span>{t('presets')}</span>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('other', 'otherCard')}>
+          <IconSliders size={20} /><span>{t('other')}</span>
         </button>
       </nav>
     </>

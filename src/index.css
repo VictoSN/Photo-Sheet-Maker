@@ -123,7 +123,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   }
 }
 .zoom-level { font-family: var(--serif); font-weight: 700; min-width: 3rem; text-align: center; }
-.lang-card label { margin-top: 0; }
+.other-links { display: flex; align-items: center; gap: .4rem; margin: .7rem 0 0; font-weight: 700; }
+.other-links a { color: var(--accent-dark); }
 @media (max-width: 900px) {
   .sidebar-resizer { display: none; }
 }
@@ -272,15 +273,30 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   }
   /* Controls live in a bottom sheet so the paper stays visible above it. */
   .panel {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    position: fixed; left: 0; right: 0; bottom: 4.3rem; z-index: 60;
     max-height: 64dvh; overflow-y: auto; overscroll-behavior: contain;
-    transform: translateY(calc(100% + 8px));
+    transform: translateY(calc(100% + 5rem));
     transition: transform .25s ease;
-    background: var(--card); border: 1.5px solid var(--line-dark); border-bottom: none;
+    background: var(--card); border: 1.5px solid var(--line-dark);
     border-radius: 14px 14px 0 0; box-shadow: 0 -8px 30px rgba(51, 36, 26, .35);
     padding: 0 .8rem .8rem;
   }
   .panel.sheet-open { transform: translateY(0); }
+  /* The sheet shows only the section group picked in the bottom navbar. */
+  .panel[data-sheet-section="photo"] .card:not(#uploadCard):not(#cropCard),
+  .panel[data-sheet-section="paper"] .card:not(#paperCard),
+  .panel[data-sheet-section="sizes"] .card:not(#sizesCard):not(#presetsCard),
+  .panel[data-sheet-section="other"] .card:not(#otherCard) { display: none; }
+  /* Button rows scroll sideways on mobile instead of overflowing. */
+  #sizePresetButtons, #builtinPresets, .chips {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    padding-bottom: .35rem; scrollbar-width: thin;
+  }
+  #sizePresetButtons .btn, #builtinPresets .btn, .chip { flex: none; }
+  /* Crop controls: slider full width on its own row, buttons below it. */
+  .crop-ctrls { flex-wrap: wrap; }
+  .crop-ctrls label { display: none; }
+  .crop-ctrls input[type="range"] { flex: 1 1 100%; order: -1; }
   .sheet-head {
     display: flex; align-items: center; justify-content: space-between;
     position: sticky; top: 0; z-index: 2; background: var(--card);

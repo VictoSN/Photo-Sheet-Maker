@@ -117,3 +117,10 @@
 - [x] Add common-size presets (School 3x4 x6, Wallet 2x3 x8, 4R 4x6 x6) in all 15 languages
 - [x] Add three full-page presets calculated for A4 (3x4 x36, 4x6 x16, mixed ID x36)
 - [x] E2E covers Wallet and both full-page presets filling A4 with no warning (76 checks green)
+
+## Phase 13 - Mobile sheet sections, Other section, GitHub link
+- [x] Bottom navbar now has four items (Photo, Paper, Sizes, Other) and the sheet shows only the tapped group
+- [x] Photo and Crop share the Photo section, Sizes and Presets share the Sizes section
+- [x] Other section holds the language selector, the on-device note, and the GitHub link (page footer removed)
+- [x] Sheet sits above the navbar so nothing is covered, button rows scroll horizontally on mobile, crop slider goes full width with buttons below it
+- [x] E2E covers section filtering, language visibility, GitHub link, and flip button bounds (82 checks green)

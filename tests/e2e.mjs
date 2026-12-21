@@ -411,7 +411,7 @@ try {
   // viewport while the paper stays visible above it. Closed via backdrop.
   const navVisible = await page.locator('.mobile-nav').isVisible();
   ok('mobile bottom nav visible', navVisible);
-  await page.locator('.mobile-nav-btn').nth(2).click(); // Paper
+  await page.locator('.mobile-nav-btn').nth(1).click(); // Paper
   await page.waitForTimeout(450);
   const sheet = await page.evaluate(() => {
     const panel = document.getElementById('controlsPanel');
@@ -420,17 +420,55 @@ try {
     const pr = panel.getBoundingClientRect();
     const cr = paperCard.getBoundingClientRect();
     const pg = page.getBoundingClientRect();
+    const disp = (id) => getComputedStyle(document.getElementById(id)).display;
     return {
       open: panel.classList.contains('sheet-open'),
-      panelTop: pr.top, panelH: pr.height,
+      panelTop: pr.top, panelH: pr.height, panelBottom: pr.bottom,
       cardInView: cr.top >= 0 && cr.top < window.innerHeight * 0.75,
       pageAboveSheet: pg.top < pr.top,
+      photoHidden: disp('uploadCard') === 'none' && disp('cropCard') === 'none',
+      sizesHidden: disp('sizesCard') === 'none',
       innerH: window.innerHeight,
     };
   });
   ok('sheet opens from bottom nav', sheet.open && sheet.panelH <= sheet.innerH * 0.75 + 2, JSON.stringify(sheet));
   ok('paper section scrolled into sheet view', sheet.cardInView, JSON.stringify(sheet));
   ok('paper still visible above the sheet', sheet.pageAboveSheet, JSON.stringify(sheet));
+  ok('sheet shows only the paper section', sheet.photoHidden && sheet.sizesHidden, JSON.stringify(sheet));
+  ok('sheet bottom sits above the navbar', sheet.panelBottom <= sheet.innerH - 40, JSON.stringify(sheet));
+
+  // Photo nav shows Photo plus Crop together, nothing else.
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(350);
+  const photoGroups = await page.evaluate(() => ({
+    upload: getComputedStyle(document.getElementById('uploadCard')).display,
+    crop: getComputedStyle(document.getElementById('cropCard')).display,
+    paper: getComputedStyle(document.getElementById('paperCard')).display,
+  }));
+  ok('photo nav shows photo and crop only', photoGroups.upload !== 'none' && photoGroups.crop !== 'none' && photoGroups.paper === 'none', JSON.stringify(photoGroups));
+
+  // Other nav holds language, device note, and the GitHub link.
+  await page.locator('.mobile-nav-btn').nth(3).click();
+  await page.waitForTimeout(350);
+  const otherInfo = await page.evaluate(() => {
+    const lang = document.getElementById('langSelect').getBoundingClientRect();
+    const link = document.querySelector('.other-links a');
+    return {
+      langInView: lang.top >= 0 && lang.bottom < window.innerHeight,
+      href: link ? link.getAttribute('href') : null,
+      text: link ? link.textContent.trim() : null,
+      sizesHidden: getComputedStyle(document.getElementById('sizesCard')).display === 'none',
+    };
+  });
+  ok('other nav shows language unobstructed by navbar', otherInfo.langInView && otherInfo.sizesHidden, JSON.stringify(otherInfo));
+  ok('GitHub link present in other section', otherInfo.href === 'https://github.com/VictoSN/Photo-Sheet-Maker' && otherInfo.text === 'GitHub', JSON.stringify(otherInfo));
+
+  // Flip button stays inside the sheet on mobile (crop controls wrap).
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(300);
+  const flipBox = await page.locator('#cropFlipBtn').boundingBox();
+  ok('flip button inside viewport on mobile', !!flipBox && flipBox.x >= 0 && flipBox.x + flipBox.width <= 390, JSON.stringify(flipBox));
+
   await page.mouse.click(30, 30); // visible backdrop strip above the sheet
   await page.waitForTimeout(350);
   ok('backdrop closes the sheet', !(await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open'))));

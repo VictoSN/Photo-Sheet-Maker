@@ -76,6 +76,19 @@ default 10 mm margins and 2 mm gaps. The 3x4 full preset packs
 height. On smaller papers these presets simply show the overflow
 warning like any other counts.
 
+## Update - Phase 13: mobile sheet sections and Other
+
+The mobile bottom navbar now has four items (Photo, Paper, Sizes, Other)
+and the sheet shows only the tapped group. Photo shows the upload card
+and the crop card together. Sizes shows the photo size card and the
+presets card together. Other holds the language selector, the on-device
+note that used to be the page footer, and a GitHub link. The page footer
+element was removed, which also closes the large gap under the preview
+on mobile. The sheet now sits above the navbar instead of under it, so
+the language selector is never covered. Button rows in the sizes and
+presets sections scroll sideways on mobile, and the crop zoom slider
+takes the full width with Reset and Flip below it so Flip cannot overflow.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

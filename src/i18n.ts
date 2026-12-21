@@ -97,7 +97,8 @@ const BASE_STRINGS = {
     "builtin4R": "4R",
     "builtinFull34": "3x4 Full Page",
     "builtinFull46": "4x6 Full Page",
-    "builtinFullId": "ID Full Page"
+    "builtinFullId": "ID Full Page",
+    "other": "Other"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -176,7 +177,8 @@ const BASE_STRINGS = {
     "builtin4R": "4R",
     "builtinFull34": "3x4 Satu Halaman",
     "builtinFull46": "4x6 Satu Halaman",
-    "builtinFullId": "ID Satu Halaman"
+    "builtinFullId": "ID Satu Halaman",
+    "other": "Lainnya"
   }
 } as const;
 
