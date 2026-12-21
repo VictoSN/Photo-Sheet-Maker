@@ -100,3 +100,17 @@ fallback), and mobile viewport - asserting zero console errors.
 Photos never leave your device: there are no upload requests and no
 network calls with photo data at all. Settings are stored only in your
 browser's `localStorage`. The photo itself is not persisted.
+
+## Screenshots
+
+Desktop view with the sample photo loaded:
+
+![Desktop view](docs/screenshots/desktop.png)
+
+Mobile view with the fixed bottom navbar:
+
+![Mobile view](docs/screenshots/mobile.png)
+
+Mobile view with the controls sheet open over the lower part of the screen. The paper stays visible above the sheet:
+
+![Mobile controls sheet](docs/screenshots/mobile-sheet.png)

@@ -99,3 +99,8 @@
 - [x] Tapping a nav item opens the controls as a bottom sheet scrolled to that section
 - [x] Paper stays visible above the sheet while controls are open, backdrop tap closes it
 - [x] E2E covers nav visibility, sheet open and section scroll, paper visible above sheet, backdrop close (68 checks green)
+
+## Phase 10 - README screenshots
+- [x] Capture desktop screenshot with a loaded photo
+- [x] Capture mobile screenshots (closed sheet with bottom navbar, and sheet open)
+- [x] Add the screenshots as the last section of the README
