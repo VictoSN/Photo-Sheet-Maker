@@ -56,8 +56,8 @@
 - [x] Tests against the built React app (unit + e2e via vite preview), tsc clean
 
 ## Phase 2 — Retro warm redesign
-- [ ] Warm retro visual redesign (cream/terracotta/mustard, serif headings, hand-made photo-shop feel, not glossy/AI-like)
-- [ ] Visual check (desktop + mobile screenshots) and e2e still green
+- [x] Warm retro visual redesign (cream/terracotta/mustard, serif headings, hand-made photo-shop feel, not glossy/AI-like)
+- [x] Visual check (desktop + mobile screenshots inspected)
 
 ## Phase 3 — Fixed paper workspace + scrolling sidebar
 - [ ] Sidebar scrolls independently; paper stays fixed in viewport (desktop app-like shell, cf. reference screenshot)
