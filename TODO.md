@@ -77,3 +77,8 @@
 - [x] Shorten gap wording (drop "between photos" / "antar foto")
 - [x] No em dashes or semicolons in UI copy and doc prose
 - [x] E2E asserts SVG icons present, no emoji in toolbar, solid rule, short gap label (56 checks green)
+
+## Phase 6 - Preset size add buttons
+- [x] One-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1 cm) in the photo sizes section to restore removed sizes
+- [x] Clicking a preset that already exists adds one copy instead of duplicating the row
+- [x] E2E covers remove then re-add via preset button, and copy increment for existing sizes

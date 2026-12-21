@@ -20,6 +20,13 @@ field label is now just "Gap (mm)" in English and "Jarak (mm)" in
 Indonesian. Copy and docs were scrubbed of em dashes and semicolons in
 prose (code syntax is untouched).
 
+## Update - Phase 6: preset size buttons
+
+The photo sizes section now has one-click preset buttons for the standard
+sizes (2x3, 3x4, 4x6, 3x5, 2x1 cm). A removed size comes back with a single
+click and count 1. If the size already exists, the button adds one copy
+instead of creating a duplicate row.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

@@ -71,7 +71,8 @@ const STRINGS = {
     "fitPage": "Fit",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "resizeSidebar": "Resize sidebar"
+    "resizeSidebar": "Resize sidebar",
+    "addPresetSize": "Add a preset size"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -141,7 +142,8 @@ const STRINGS = {
     "fitPage": "Pas",
     "zoomIn": "Perbesar",
     "zoomOut": "Perkecil",
-    "resizeSidebar": "Ubah lebar bilah sisi"
+    "resizeSidebar": "Ubah lebar bilah sisi",
+    "addPresetSize": "Tambah ukuran prasetel"
   }
 } as const;
 

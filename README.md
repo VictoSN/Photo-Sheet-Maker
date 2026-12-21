@@ -13,7 +13,8 @@ in your browser.
   reset - the crop aspect ratio is locked to the selected photo size.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls and optional thin cut guides.
-- Editable photo sizes (cm) with counters (+/− and number input).
+- Editable photo sizes (cm) with counters (+/- and number input), plus
+  one-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1) to add sizes back.
 - One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* -
   plus your own presets saved in `localStorage`.
 - Live preview at true aspect ratio/multiple sizes, with a warning when

@@ -285,6 +285,26 @@ try {
     getComputedStyle(document.querySelector('#uploadCard h2')).borderBottomStyle === 'solid'));
   ok('gap label shortened', (await page.locator('label[for="gapInput"]').innerText()).trim() === 'Gap (mm)');
 
+  // Phase 6: preset size buttons restore a removed size with one click
+  const countOf = async (label) => page.evaluate((lab) => {
+    const r = [...document.querySelectorAll('.size-row')].find(x => x.querySelector('.size-label').textContent === lab);
+    return r ? Number(r.querySelector('.count-input').value) : null;
+  }, label);
+  await page.evaluate(() => {
+    const r = [...document.querySelectorAll('.size-row')].find(x => x.querySelector('.size-label').textContent === '2×1');
+    r.querySelector('.remove-size').click();
+  });
+  await page.waitForTimeout(120);
+  ok('2x1 row removed', (await countOf('2×1')) === null);
+  const rowsBefore = await page.locator('.size-row').count();
+  await page.locator('.preset-size-btn[data-w-cm="2"][data-h-cm="1"]').click();
+  await page.waitForTimeout(120);
+  ok('preset button re-adds 2x1', (await page.locator('.size-row').count()) === rowsBefore + 1 && (await countOf('2×1')) === 1);
+  const c34 = await countOf('3×4');
+  await page.locator('.preset-size-btn[data-w-cm="3"][data-h-cm="4"]').click();
+  await page.waitForTimeout(120);
+  ok('preset button on existing size adds a copy', (await countOf('3×4')) === c34 + 1);
+
   // Phase 3 shell (desktop viewport still active): sidebar scrolls
   // independently while the paper stays fixed in the workspace.
   const shell = await page.evaluate(() => {

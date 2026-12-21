@@ -591,6 +591,33 @@ export default function App() {
     });
   };
 
+  const SIZE_PRESETS: Array<{ wCm: number; hCm: number }> = [
+    { wCm: 2, hCm: 3 },
+    { wCm: 3, hCm: 4 },
+    { wCm: 4, hCm: 6 },
+    { wCm: 3, hCm: 5 },
+    { wCm: 2, hCm: 1 },
+  ];
+
+  /** Add a preset size in one click. If the size already exists, add one copy. */
+  const addPresetSize = (wCm: number, hCm: number) => {
+    const label = `${fmtCm(wCm)}×${fmtCm(hCm)}`;
+    setSettings((s) => {
+      const existing = s.sizes.find((x) => labelOf(x) === label);
+      if (existing) {
+        return {
+          ...s,
+          activeCropSizeId: existing.id,
+          sizes: s.sizes.map((x) =>
+            x.id === existing.id ? { ...x, count: clampInt(x.count + 1, 0, MAX_COUNT, 0) } : x,
+          ),
+        };
+      }
+      const created: PhotoSize = { id: uid(), wCm, hCm, count: 1 };
+      return { ...s, sizes: [...s.sizes, created], activeCropSizeId: created.id };
+    });
+  };
+
   const addCustomSize = () => {
     const s: PhotoSize = { id: uid(), wCm: 3.5, hCm: 4.5, count: 1 };
     setSettings((prev) => ({ ...prev, sizes: [...prev.sizes, s], activeCropSizeId: s.id }));
@@ -1071,6 +1098,23 @@ export default function App() {
                     </div>
                   </div>
                 </div>
+              ))}
+            </div>
+            <p className="hint">{t('addPresetSize')}</p>
+            <div id="sizePresetButtons" className="btn-row wrap">
+              {SIZE_PRESETS.map((p) => (
+                <button
+                  key={labelOf(p)}
+                  type="button"
+                  className="btn btn-small preset-size-btn"
+                  data-w-cm={p.wCm}
+                  data-h-cm={p.hCm}
+                  aria-label={`${labelOf(p)} cm`}
+                  title={`${labelOf(p)} cm`}
+                  onClick={() => addPresetSize(p.wCm, p.hCm)}
+                >
+                  {labelOf(p)}
+                </button>
               ))}
             </div>
             <button type="button" id="addSizeBtn" className="btn btn-ghost" onClick={addCustomSize}>
