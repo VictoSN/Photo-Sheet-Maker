@@ -276,17 +276,20 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .preview-pane .toolbar, .preview-pane .warning { flex: none; }
   .preview-note { display: none; }
   .toolbar { position: sticky; top: 0; z-index: 35; }
-  /* Details row on top, one buttons row below it. The buttons row is
-     wider than the screen on small phones and scrolls sideways. */
+  /* Three full-width rows on mobile: details, zoom controls stretched
+     edge to edge, then Print/PDF/PNG on their own row. */
   .toolbar {
-    flex-wrap: wrap; overflow-x: auto; overflow-y: hidden;
-    scrollbar-width: thin; padding-bottom: .55rem; align-items: center;
+    flex-wrap: wrap; overflow-x: hidden; overflow-y: hidden;
+    padding-bottom: .55rem; align-items: center;
   }
   .toolbar-info { flex: 1 1 100%; max-width: none; }
-  .toolbar-buttons { display: flex; flex: none; align-items: center; gap: .45rem; }
-  .toolbar .btn-row { flex: none; flex-wrap: nowrap; width: auto; margin-top: 0; }
-  .toolbar .btn { flex: none; white-space: nowrap; }
-  .zoom-level { flex: none; }
+  .toolbar-buttons { display: contents; }
+  .toolbar .btn-row { flex: 1 1 100%; flex-wrap: nowrap; width: auto; margin-top: 0; gap: .4rem; }
+  .toolbar .btn { white-space: nowrap; }
+  .zoom-ctrls .btn, .export-ctrls .btn { flex: 1; }
+  .zoom-level {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+  }
   #previewScroll {
     flex: 1; min-height: 0; min-width: 0; max-height: none; overflow: auto;
     margin-top: .6rem; display: grid; place-items: safe center;
@@ -352,7 +355,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 }
 @media (max-width: 480px) {
   .toolbar { padding: .45rem .6rem; gap: .45rem; }
-  .toolbar .btn { padding: .35rem .55rem; font-size: .85rem; flex: none; }
+  .toolbar .btn { padding: .35rem .55rem; font-size: .85rem; }
   .zoom-ctrls { width: auto; }
   .zoom-ctrls .btn { padding: .2rem .5rem; }
   .zoom-level { min-width: 2.6rem; font-size: .85rem; }

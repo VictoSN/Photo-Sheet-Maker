@@ -171,6 +171,15 @@ size in other languages cannot overflow their quarter of the bar. The
 taller bar still clears the sheet bottom offset and leaves only a small
 gap below the paper workspace.
 
+## Update - Phase 22: mobile toolbar full-width rows
+
+The mobile toolbar is now three stacked full-width rows. The details row
+stays on top. The zoom row stretches edge to edge with minus, percentage,
+plus, and Fit as equal flex segments. Print, PDF, and PNG then share their
+own row below, also stretched edge to edge with three equal buttons. No
+horizontal scrolling is needed for the toolbar anymore. Desktop keeps its
+single-row toolbar with natural button widths.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

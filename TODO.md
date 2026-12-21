@@ -153,6 +153,12 @@
 - [x] Labels cannot overflow their buttons (single line with ellipsis guard and zero min-width)
 - [x] E2E covers computed font size, icon size, and no horizontal overflow (92 checks green)
 
+## Phase 22 - Mobile toolbar full-width rows
+- [x] Print, PDF, and PNG get their own row on mobile
+- [x] Zoom row stretches full width (minus, percentage, plus, Fit as equal segments)
+- [x] Print row stretches full width with three equal buttons
+- [x] E2E covers row order and full-width edges for both button rows
+
 ## Phase 17 - One-row mobile toolbar and GitHub link style
 - [x] Mobile toolbar is a single row (summary, zoom percentage wording kept visible, Fit, Print, PDF, PNG) that scrolls sideways instead of wrapping
 - [x] GitHub link uses the surrounding text color with only an underline, and the icon gap is tightened

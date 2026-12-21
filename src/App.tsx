@@ -1403,7 +1403,7 @@ export default function App() {
                 <IconFit size={15} /> {t('fitPage')}
               </button>
             </div>
-            <div className="btn-row">
+            <div className="btn-row export-ctrls">
               <button type="button" id="printBtn" className="btn" onClick={() => window.print()}>
                 <IconPrint size={16} /> <span>{t('print')}</span>
               </button>
