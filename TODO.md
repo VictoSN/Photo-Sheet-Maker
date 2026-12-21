@@ -145,3 +145,9 @@
 - [x] Mobile toolbar is a single row (summary, zoom percentage wording kept visible, Fit, Print, PDF, PNG) that scrolls sideways instead of wrapping
 - [x] GitHub link uses the surrounding text color with only an underline, and the icon gap is tightened
 - [x] E2E covers one-row scrollable toolbar, visible zoom wording, and link color plus underline (89 checks green)
+
+## Phase 18 - Mobile paper fills remaining height
+- [x] Mobile layout is a full-height column so the paper workspace takes all remaining vertical space above the navbar
+- [x] Whole sheet is fitted by width and height on mobile too, centred in the workspace
+- [x] Screenshot checked: only a small gap sits between the workspace and the navbar, no major blank band
+- [x] E2E covers workspace fill height, gap to navbar, and sheet fitted inside workspace (91 checks green)

@@ -230,7 +230,9 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetSection, setSheetSection] = useState<'photo' | 'paper' | 'sizes' | 'other'>('photo');
-  const [previewScale, setPreviewScale] = useState(1);
+  // Starts at 0 until measured, so the unscaled page width cannot blow
+  // out the layout viewport on the first paint (seen on mobile).
+  const [previewScale, setPreviewScale] = useState(0);
   const [vpSize, setVpSize] = useState({ w: 0, h: 0 });
 
   const settingsRef = useRef(settings);
@@ -368,9 +370,8 @@ export default function App() {
   }, [dims]);
 
   /* preview scaling: page stays in real mm, wrapper scales it to fit.
-     On desktop (>900px, app shell) the whole sheet is fitted into the
-     workspace (width *and* height) so the paper stays put; on mobile it
-     fits the width and the page scrolls normally. */
+     The whole sheet is fitted into the workspace (width and height) so
+     the paper stays put, on desktop and on mobile alike. */
   const computePreviewScale = useCallback((): number | null => {
     const scroll = previewScrollRef.current;
     const page = pageRef.current;
@@ -378,10 +379,21 @@ export default function App() {
     const pageW = page.offsetWidth;
     const pageH = page.offsetHeight;
     if (!pageW || !pageH) return null;
-    const availW = scroll.clientWidth - 36; // padding + scrollbar slack
-    if (availW <= 0) return null;
-    let scale = availW / pageW;
-    if (window.innerWidth > 900) {
+    let scale: number;
+    if (window.innerWidth <= 900) {
+      // Derive available space from the viewport and toolbar height, not
+      // from the scroll container. The container can grow with the scaler
+      // on mobile, which would feed back into the measurement.
+      const toolbarH = scroll.parentElement?.querySelector('.toolbar')?.clientHeight ?? 80;
+      const availW = window.innerWidth - 48;
+      const availH = window.innerHeight - toolbarH - 64 - 64;
+      if (availW <= 0) return null;
+      scale = availW / pageW;
+      if (availH > 0) scale = Math.min(scale, availH / pageH);
+    } else {
+      const availW = scroll.clientWidth - 36; // padding + scrollbar slack
+      if (availW <= 0) return null;
+      scale = availW / pageW;
       const availH = scroll.clientHeight - 36;
       if (availH > 0) scale = Math.min(scale, availH / pageH);
     }
@@ -398,7 +410,7 @@ export default function App() {
     if (!scroll) return;
     const ro = new ResizeObserver(() => {
       const next = computePreviewScale();
-      if (next) setPreviewScale(next);
+      if (next) setPreviewScale((prev) => (Math.abs(prev - next) > 0.001 ? next : prev));
     });
     ro.observe(scroll);
     return () => ro.disconnect();
@@ -1423,6 +1435,9 @@ export default function App() {
                 if (node && pageRef.current) {
                   node.style.width = `${pageRef.current.offsetWidth * previewScale}px`;
                   node.style.height = `${pageRef.current.offsetHeight * previewScale}px`;
+                } else if (node) {
+                  node.style.width = '0px';
+                  node.style.height = '0px';
                 }
               }}
             >

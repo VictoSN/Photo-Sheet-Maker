@@ -126,6 +126,19 @@ the stacked toolbar height down to one row. The GitHub link in the Other
 section now uses the surrounding text color with an underline as the only
 affordance, with a tighter gap to its icon.
 
+## Update - Phase 18: mobile paper fills remaining height
+
+The mobile shell is now a full-height block layout. The preview pane is
+100 percent of the padded layout height and the workspace scroll area
+flexes to fill what the toolbar leaves, ending about 11 px above the
+bottom navbar. The print tip line is hidden on mobile since the footer
+note now lives in the Other section. Fit scaling on mobile now derives
+available space from the viewport and toolbar height instead of the
+scroll container size, because the container could grow with the scaler
+and feed back into its own measurement. The preview scale also starts at
+zero until measured, so the unscaled 210 mm page width cannot blow out
+the mobile layout viewport on first paint.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

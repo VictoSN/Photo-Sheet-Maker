@@ -260,8 +260,20 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; padding: .7rem .7rem 5.4rem; }
-  .preview-pane { order: 1; }
+  /* Full-height column: toolbar, then the paper workspace takes every
+     remaining pixel down to just above the bottom navbar. */
+  html, body, #root { width: 100%; }
+  #root { height: 100dvh; }
+  .layout {
+    display: block;
+    height: 100%; width: 100%; min-height: 0; min-width: 0;
+    padding: .6rem .6rem calc(4.3rem + .2rem);
+  }
+  .preview-pane { width: 100%; }
+  .preview-pane { order: 1; height: 100%; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  .preview-pane .toolbar { min-width: 0; }
+  .preview-pane .toolbar, .preview-pane .warning { flex: none; }
+  .preview-note { display: none; }
   .toolbar { position: sticky; top: 0; z-index: 35; }
   /* One toolbar row on mobile. Content wider than the screen scrolls
      sideways instead of wrapping to extra rows. Zoom wording stays. */
@@ -274,7 +286,8 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .toolbar .btn { flex: none; white-space: nowrap; }
   .zoom-level { flex: none; }
   #previewScroll {
-    max-height: 48dvh; overflow: auto;
+    flex: 1; min-height: 0; min-width: 0; max-height: none; overflow: auto;
+    margin-top: .6rem; display: grid; place-items: safe center;
     border: 1.5px solid var(--line-dark); border-radius: var(--radius);
     background:
       radial-gradient(circle at 1px 1px, rgba(120, 90, 55, .12) 1px, transparent 1.6px) 0 0 / 20px 20px,

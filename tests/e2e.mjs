@@ -421,6 +421,19 @@ try {
   });
   ok('mobile: toolbar is one horizontally scrollable row', toolbarRow.scrollable && toolbarRow.sameRow && toolbarRow.barH <= 92, JSON.stringify(toolbarRow));
   ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
+  const fillInfo = await page.evaluate(() => {
+    const ws = document.getElementById('previewScroll').getBoundingClientRect();
+    const nav = document.querySelector('.mobile-nav').getBoundingClientRect();
+    const pageR = document.getElementById('page').getBoundingClientRect();
+    return {
+      gapToNav: nav.top - ws.bottom,
+      wsH: ws.height,
+      innerH: window.innerHeight,
+      pageInWorkspace: pageR.top >= ws.top - 1 && pageR.bottom <= ws.bottom + 1,
+    };
+  });
+  ok('mobile: paper workspace fills remaining height to the navbar', fillInfo.gapToNav >= 0 && fillInfo.gapToNav <= 16 && fillInfo.wsH >= fillInfo.innerH * 0.55, JSON.stringify(fillInfo));
+  ok('mobile: whole sheet fitted inside workspace at zoom 100%', fillInfo.pageInWorkspace, JSON.stringify(fillInfo));
 
   // Phase 9: bottom navbar opens the controls sheet over the lower
   // viewport while the paper stays visible above it. Closed via backdrop.
