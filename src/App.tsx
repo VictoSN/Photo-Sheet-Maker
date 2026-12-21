@@ -262,8 +262,12 @@ export default function App() {
     setSettings((s) => ({ ...s, ...partial }));
   }, []);
 
-  /** Mobile bottom nav: open the controls sheet showing only one section group. */
+  /** Mobile bottom nav: open the sheet for a section, or close it if that section is already open. */
   const openSheetSection = useCallback((section: 'photo' | 'paper' | 'sizes' | 'other', sectionId: string) => {
+    if (sheetOpen && sheetSection === section) {
+      setSheetOpen(false);
+      return;
+    }
     setSheetSection(section);
     setSheetOpen(true);
     window.setTimeout(() => {
@@ -273,7 +277,7 @@ export default function App() {
         panel.scrollTo({ top: Math.max(0, target.offsetTop - panel.offsetTop - 8), behavior: 'smooth' });
       }
     }, 80);
-  }, []);
+  }, [sheetOpen, sheetSection]);
 
   /* persistence (debounced) + document lang/title */
   useEffect(() => {
@@ -896,18 +900,15 @@ export default function App() {
           id="controlsPanel"
           data-sheet-section={sheetSection}
         >
-          <div className="sheet-head no-print">
-            <span>{t('controls')}</span>
-            <button
-              type="button"
-              id="mobileCloseSheetBtn"
-              className="btn btn-small"
-              aria-label={t('close')}
-              onClick={() => setSheetOpen(false)}
-            >
-              <IconClose size={16} />
-            </button>
-          </div>
+          <button
+            type="button"
+            id="mobileCloseSheetBtn"
+            className="sheet-close no-print"
+            aria-label={t('close')}
+            onClick={() => setSheetOpen(false)}
+          >
+            <IconClose size={16} />
+          </button>
           <section className="card" id="uploadCard">
             <h2>{t('photo')}</h2>
             <div

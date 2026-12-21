@@ -437,6 +437,8 @@ try {
   ok('paper still visible above the sheet', sheet.pageAboveSheet, JSON.stringify(sheet));
   ok('sheet shows only the paper section', sheet.photoHidden && sheet.sizesHidden, JSON.stringify(sheet));
   ok('sheet bottom sits above the navbar', sheet.panelBottom <= sheet.innerH - 40, JSON.stringify(sheet));
+  ok('no Controls sheet header, close button merged in panel', await page.evaluate(() =>
+    !document.querySelector('.sheet-head') && !!document.getElementById('mobileCloseSheetBtn')));
 
   // Photo nav shows Photo plus Crop together, nothing else.
   await page.locator('.mobile-nav-btn').nth(0).click();
@@ -469,6 +471,15 @@ try {
   await page.waitForTimeout(300);
   const flipBox = await page.locator('#cropFlipBtn').boundingBox();
   ok('flip button inside viewport on mobile', !!flipBox && flipBox.x >= 0 && flipBox.x + flipBox.width <= 390, JSON.stringify(flipBox));
+
+  // Tapping the active navbar item again closes the sheet.
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(350);
+  ok('tapping active navbar item toggles sheet closed', !(await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open'))));
+
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(350);
+  ok('navbar reopens sheet after toggle close', await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open')));
 
   await page.mouse.click(30, 30); // visible backdrop strip above the sheet
   await page.waitForTimeout(350);

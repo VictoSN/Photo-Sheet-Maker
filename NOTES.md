@@ -107,6 +107,15 @@ the repo path. Hardening applied anyway: the entry script path in
 `index.html` is now relative, and the README spells out that Pages source
 must be GitHub Actions and that the repo name belongs in the URL path.
 
+## Update - Phase 16: mobile sheet header and navbar toggle
+
+The Controls header row was removed from the mobile sheet. The close
+button is now a small round button merged into the top corner of the
+first section card, positioned against the sheet edge so it does not
+stick out. Tapping the navbar item for the already open section closes
+the sheet, while tapping a different item switches the visible section
+group as before. Backdrop tap still closes it too.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

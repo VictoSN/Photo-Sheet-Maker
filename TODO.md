@@ -134,3 +134,9 @@
 - [x] Use a relative entry script path so asset resolution stays under the Pages subpath
 - [x] Diagnose the reported Pages MIME error and document the correct Pages source and full repo URL in the README
 - [x] E2E asserts the tab title contains no em dash
+
+## Phase 16 - Mobile sheet header removal and navbar toggle
+- [x] Remove the Controls header row from the mobile sheet
+- [x] Close button is a small round button merged into the top corner of the first section card
+- [x] Tapping the active navbar item again closes the sheet, tapping a different item switches section
+- [x] E2E covers header absence, toggle close, and reopen (86 checks green)
