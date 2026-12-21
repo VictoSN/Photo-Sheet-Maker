@@ -22,7 +22,10 @@ in your browser.
 - Print at exact millimetre size (`@page` = paper size, zero margins),
   download PDF (jsPDF, with a built-in fallback writer), or
   download PNG at exactly 300 DPI.
-- English / Bahasa Indonesia UI. Settings persist in `localStorage`.
+- UI in 15 languages (English, Bahasa Indonesia, Bahasa Melayu, Español,
+  Français, Deutsch, Português, Italiano, Nederlands, Tiếng Việt, 日本語,
+  한국어, 简体中文, हिन्दी, and العربية with right-to-left layout).
+  Settings persist in `localStorage`.
 
 ## Run locally
 

@@ -82,3 +82,9 @@
 - [x] One-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1 cm) in the photo sizes section to restore removed sizes
 - [x] Clicking a preset that already exists adds one copy instead of duplicating the row
 - [x] E2E covers remove then re-add via preset button, and copy increment for existing sizes
+
+## Phase 7 - Many languages
+- [x] Add 13 more languages (15 total) with full translations of every UI string
+- [x] Arabic switches the document to RTL layout
+- [x] Unit test asserts every language covers every key with placeholders intact
+- [x] E2E covers Arabic RTL and Japanese switching

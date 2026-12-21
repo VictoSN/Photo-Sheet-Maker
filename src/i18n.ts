@@ -1,8 +1,25 @@
 import type { Lang } from './types';
+import { EXTRA_STRINGS } from './i18n-extra.ts';
 
-export type StringKey = keyof typeof STRINGS.en;
+export const LANGUAGES: Array<{ value: Lang; label: string }> = [
+  { value: 'en', label: 'English' },
+  { value: 'id', label: 'Bahasa Indonesia' },
+  { value: 'ms', label: 'Bahasa Melayu' },
+  { value: 'es', label: 'Español' },
+  { value: 'fr', label: 'Français' },
+  { value: 'de', label: 'Deutsch' },
+  { value: 'pt', label: 'Português' },
+  { value: 'it', label: 'Italiano' },
+  { value: 'nl', label: 'Nederlands' },
+  { value: 'vi', label: 'Tiếng Việt' },
+  { value: 'ja', label: '日本語' },
+  { value: 'ko', label: '한국어' },
+  { value: 'zh', label: '简体中文' },
+  { value: 'hi', label: 'हिन्दी' },
+  { value: 'ar', label: 'العربية' },
+];
 
-const STRINGS = {
+const BASE_STRINGS = {
   "en": {
     "appTitle": "Photo Sheet Maker",
     "tagline": "One photo, many print sizes - on a single sheet.",
@@ -146,6 +163,10 @@ const STRINGS = {
     "addPresetSize": "Tambah ukuran prasetel"
   }
 } as const;
+
+export type StringKey = keyof typeof BASE_STRINGS.en;
+
+const STRINGS = { ...BASE_STRINGS, ...EXTRA_STRINGS };
 
 export type StringsByLang = Record<Lang, Record<StringKey, string>>;
 

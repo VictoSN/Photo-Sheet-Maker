@@ -1,4 +1,6 @@
-export type Lang = 'en' | 'id';
+export type Lang =
+  | 'en' | 'id' | 'ms' | 'es' | 'fr' | 'de' | 'pt' | 'it' | 'nl'
+  | 'vi' | 'ja' | 'ko' | 'zh' | 'hi' | 'ar';
 
 export type PaperPresetKey =
   | 'A4' | 'F4' | 'A5' | 'Letter' | 'Legal' | '4R' | '5R' | 'Custom';

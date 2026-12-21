@@ -27,6 +27,14 @@ sizes (2x3, 3x4, 4x6, 3x5, 2x1 cm). A removed size comes back with a single
 click and count 1. If the size already exists, the button adds one copy
 instead of creating a duplicate row.
 
+## Update - Phase 7: many languages
+
+The UI now ships in 15 languages. English and Indonesian live in
+`src/i18n.ts`. The other 13 live in `src/i18n-extra.ts` and merge into the
+same dictionary. A unit test checks that every language covers every key
+and keeps every placeholder. Arabic also flips the document to RTL layout,
+and the sidebar resize drag accounts for the mirrored direction.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

@@ -168,7 +168,15 @@ try {
   await page.waitForTimeout(100);
   ok('Indonesian UI', (await page.locator('#uploadCard h2').innerText()).includes('Foto'));
   ok('html lang=id', (await page.evaluate(() => document.documentElement.lang)) === 'id');
+  await page.selectOption('#langSelect', 'ar');
+  await page.waitForTimeout(120);
+  ok('Arabic sets RTL', (await page.evaluate(() => document.documentElement.dir)) === 'rtl');
+  await page.selectOption('#langSelect', 'ja');
+  await page.waitForTimeout(120);
+  ok('Japanese UI', (await page.locator('#uploadCard h2').innerText()).includes('写真'));
   await page.selectOption('#langSelect', 'en');
+  await page.waitForTimeout(120);
+  ok('back to English LTR', (await page.evaluate(() => document.documentElement.dir)) === 'ltr');
 
   // PNG export at 300 DPI: A4 = 2480 x 3508 px
   const [pngDownload] = await Promise.all([

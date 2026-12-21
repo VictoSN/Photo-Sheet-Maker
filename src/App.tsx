@@ -3,7 +3,7 @@ import type { CSSProperties, ChangeEvent, DragEvent as ReactDragEvent, PointerEv
 import { jsPDF } from 'jspdf';
 import { computeLayout, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
 import type { LayoutResult } from './layout';
-import { translate } from './i18n';
+import { translate, LANGUAGES } from './i18n';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconDownload, IconFit, IconFlip, IconImage, IconLock,
@@ -89,7 +89,7 @@ function loadInitialSettings(): Settings {
         }));
       if (!merged.sizes.length) merged.sizes = base.sizes;
     }
-    if (merged.lang !== 'en' && merged.lang !== 'id') merged.lang = 'en';
+    if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
     if (!merged.crops || typeof merged.crops !== 'object') merged.crops = {};
     return merged;
@@ -258,7 +258,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = `${t('appTitle')} - Photo Sheet Maker`;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = `${t('appTitle')} — Photo Sheet Maker`;
   }, [lang, t]);
 
   /* derived paper dims + layout (orientation swaps width/height) */
@@ -1186,12 +1187,13 @@ export default function App() {
               aria-label={t('language')}
               value={lang}
               onChange={(e) => {
-                const next = (e.target.value === 'id' ? 'id' : 'en') as Lang;
+                const next = (LANGUAGES.some((l) => l.value === e.target.value) ? e.target.value : 'en') as Lang;
                 update({ lang: next });
               }}
             >
-              <option value="en">English</option>
-              <option value="id">Bahasa Indonesia</option>
+              {LANGUAGES.map((l) => (
+                <option key={l.value} value={l.value}>{l.label}</option>
+              ))}
             </select>
           </section>
         </aside>
@@ -1209,7 +1211,9 @@ export default function App() {
           onPointerMove={(e) => {
             const drag = sidebarDragRef.current;
             if (!drag) return;
-            update({ sidebarWidth: Math.round(clampNum(drag.startW + (e.clientX - drag.startX), 260, 560, 360)) });
+            const dx = e.clientX - drag.startX;
+            const signed = document.documentElement.dir === 'rtl' ? -dx : dx;
+            update({ sidebarWidth: Math.round(clampNum(drag.startW + signed, 260, 560, 360)) });
           }}
           onPointerUp={() => { sidebarDragRef.current = null; }}
           onPointerCancel={() => { sidebarDragRef.current = null; }}
