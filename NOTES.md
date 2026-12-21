@@ -162,6 +162,15 @@ instead of wrapping. A toolbar-buttons wrapper keeps the zoom and export
 groups on the same line on mobile while remaining display contents on
 desktop, so the desktop toolbar layout is unchanged.
 
+## Update - Phase 21: bigger mobile navbar
+
+Mobile navbar icons grew from 20 px to 24 px and labels from 0.68rem to
+0.8rem with a taller hit area. Buttons get zero min-width and labels are
+single line with an ellipsis guard, so longer translations such as Photo
+size in other languages cannot overflow their quarter of the bar. The
+taller bar still clears the sheet bottom offset and leaves only a small
+gap below the paper workspace.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

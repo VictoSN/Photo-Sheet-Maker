@@ -148,6 +148,11 @@
 - [x] Zoom percentage wording stays visible at the start of the buttons row
 - [x] E2E covers details above buttons, same-row buttons, and horizontal scroll (91 checks green)
 
+## Phase 21 - Bigger mobile navbar
+- [x] Navbar icons grow from 20 px to 24 px and labels from 0.68rem to 0.8rem
+- [x] Labels cannot overflow their buttons (single line with ellipsis guard and zero min-width)
+- [x] E2E covers computed font size, icon size, and no horizontal overflow (92 checks green)
+
 ## Phase 17 - One-row mobile toolbar and GitHub link style
 - [x] Mobile toolbar is a single row (summary, zoom percentage wording kept visible, Fit, Print, PDF, PNG) that scrolls sideways instead of wrapping
 - [x] GitHub link uses the surrounding text color with only an underline, and the icon gap is tightened

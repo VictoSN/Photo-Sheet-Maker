@@ -441,6 +441,17 @@ try {
   // viewport while the paper stays visible above it. Closed via backdrop.
   const navVisible = await page.locator('.mobile-nav').isVisible();
   ok('mobile bottom nav visible', navVisible);
+  const navSize = await page.evaluate(() => {
+    const btns = [...document.querySelectorAll('.mobile-nav-btn')];
+    const first = btns[0];
+    return {
+      fontPx: parseFloat(getComputedStyle(first).fontSize),
+      iconW: first.querySelector('svg').getBoundingClientRect().width,
+      noOverflow: btns.every(b => b.scrollWidth <= b.clientWidth + 1) &&
+        document.querySelector('.mobile-nav').scrollWidth <= document.querySelector('.mobile-nav').clientWidth + 1,
+    };
+  });
+  ok('mobile navbar font and icons are larger without overflow', navSize.fontPx >= 12.5 && navSize.iconW >= 22 && navSize.noOverflow, JSON.stringify(navSize));
   await page.locator('.mobile-nav-btn').nth(1).click(); // Paper
   await page.waitForTimeout(450);
   const sheet = await page.evaluate(() => {

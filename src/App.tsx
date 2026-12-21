@@ -1505,16 +1505,16 @@ export default function App() {
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('photo', 'uploadCard')}>
-          <IconImage size={20} /><span>{t('photo')}</span>
+          <IconImage size={24} /><span>{t('photo')}</span>
         </button>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('paper', 'paperCard')}>
-          <IconDoc size={20} /><span>{t('paper')}</span>
+          <IconDoc size={24} /><span>{t('paper')}</span>
         </button>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('sizes', 'sizesCard')}>
-          <IconGrid size={20} /><span>{t('photoSizes')}</span>
+          <IconGrid size={24} /><span>{t('photoSizes')}</span>
         </button>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('other', 'otherCard')}>
-          <IconSliders size={20} /><span>{t('other')}</span>
+          <IconSliders size={24} /><span>{t('other')}</span>
         </button>
       </nav>
     </>
