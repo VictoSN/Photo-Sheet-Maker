@@ -95,6 +95,18 @@ Per request the screenshots section was removed from the README and the
 image files under `docs/screenshots/` were deleted from the repo. The
 README ends at the Privacy section again.
 
+## Update - Phase 15: tab title and GitHub Pages MIME error
+
+The browser tab title no longer appends an em dash suffix. It is just the
+localized app name. For the reported Pages error about loading
+`src/main.tsx` with a text/html MIME type, the live deployment was checked
+and the built site at the repo subpath serves correct relative assets with
+a JavaScript MIME type, and the Actions workflow run succeeded. The error
+matches serving the raw source or hitting the bare user root URL instead of
+the repo path. Hardening applied anyway: the entry script path in
+`index.html` is now relative, and the README spells out that Pages source
+must be GitHub Actions and that the repo name belongs in the URL path.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

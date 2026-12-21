@@ -286,7 +286,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = `${t('appTitle')} — Photo Sheet Maker`;
+    document.title = t('appTitle');
   }, [lang, t]);
 
   /* derived paper dims + layout (orientation swaps width/height) */

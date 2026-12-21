@@ -44,9 +44,13 @@ npm run preview    # serve the build locally
 
 `.github/workflows/deploy.yml` builds the app (`npm ci && npm run build`)
 and publishes `dist/` on every push to `main`. Just enable it once:
-repo **Settings → Pages → Source: GitHub Actions**. The site goes live
-at `https://<user>.github.io/<repo>/` (`vite.config.ts` uses a relative
-base so asset paths work under the project subpath).
+repo **Settings → Pages → Source: GitHub Actions** (not "Deploy from a
+branch", which would serve the raw TypeScript source and fail with a
+MIME type error on `src/main.tsx`). The site goes live at
+`https://<user>.github.io/<repo>/` (`vite.config.ts` uses a relative
+base so asset paths work under the project subpath). Note the repo name
+is part of the URL path, so the bare `https://<user>.github.io/` root
+will not load the app.
 
 ### Vercel
 

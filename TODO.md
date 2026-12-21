@@ -128,3 +128,9 @@
 ## Phase 14 - Remove README screenshots
 - [x] Remove the screenshots section from the README (back to ending at Privacy)
 - [x] Delete the screenshot image files from the repo
+
+## Phase 15 - Tab title and GitHub Pages hardening
+- [x] Remove the em dash from the browser tab title (localized app name only)
+- [x] Use a relative entry script path so asset resolution stays under the Pages subpath
+- [x] Diagnose the reported Pages MIME error and document the correct Pages source and full repo URL in the README
+- [x] E2E asserts the tab title contains no em dash

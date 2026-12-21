@@ -54,6 +54,7 @@ try {
   await page.goto(url);
   await page.waitForSelector('.size-row');
   ok('title', (await page.title()).includes('Photo Sheet Maker'));
+  ok('tab title has no em dash', !(await page.title()).includes('—'));
   ok('5 default size rows', (await page.locator('.size-row').count()) === 5);
   ok('default tiles 3x4x4 + 4x6x4 = 8', (await page.locator('.tile').count()) === 8);
   ok('page priced in mm (A4)', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
