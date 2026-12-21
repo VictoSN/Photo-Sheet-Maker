@@ -44,6 +44,17 @@ cursor. Scroll position is adjusted by the zoom ratio so the focal point
 stays steady. The workspace uses touch-action pan so single finger panning
 still scrolls the workspace while two finger gestures reach the app.
 
+## Update - Phase 9: mobile bottom navbar and controls sheet
+
+On screens up to 900px the controls panel becomes a bottom sheet instead
+of a section far below the paper. A fixed bottom navbar (Photo, Crop,
+Paper, Sizes, Presets) opens the sheet scrolled to the chosen section.
+The sheet takes at most 64 percent of the viewport height, so the top of
+the paper and its tiles stay visible above it. Tapping the dimmed backdrop
+or the close button dismisses it. The preview workspace itself is capped
+at 40 percent of viewport height on mobile and scrolls internally. Desktop
+layout is unchanged and print rules still force the full page.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

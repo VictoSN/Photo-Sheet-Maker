@@ -36,6 +36,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Tersuai', paperCustomName: 'Tersuai', orientation: 'Orientasi',
     portrait: 'Potret', landscape: 'Landskap', fitPage: 'Padan', zoomIn: 'Zum masuk', zoomOut: 'Zum keluar',
     resizeSidebar: 'Ubah lebar bar sisi', addPresetSize: 'Tambah saiz praset',
+    controls: 'Kawalan', close: 'Tutup',
   },
   es: {
     appTitle: 'Creador de láminas de fotos', tagline: 'Una foto, muchos tamaños de impresión, en una sola lámina.',
@@ -65,6 +66,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personalizado', paperCustomName: 'Personalizado', orientation: 'Orientación',
     portrait: 'Vertical', landscape: 'Horizontal', fitPage: 'Ajustar', zoomIn: 'Acercar', zoomOut: 'Alejar',
     resizeSidebar: 'Cambiar ancho del panel', addPresetSize: 'Añadir tamaño predefinido',
+    controls: 'Controles', close: 'Cerrar',
   },
   fr: {
     appTitle: 'Créateur de planches photo', tagline: 'Une photo, plusieurs tailles d’impression, sur une seule feuille.',
@@ -94,6 +96,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personnalisé', paperCustomName: 'Personnalisé', orientation: 'Orientation',
     portrait: 'Portrait', landscape: 'Paysage', fitPage: 'Ajuster', zoomIn: 'Zoomer', zoomOut: 'Dézoomer',
     resizeSidebar: 'Redimensionner le panneau', addPresetSize: 'Ajouter une taille prédéfinie',
+    controls: 'Contrôles', close: 'Fermer',
   },
   de: {
     appTitle: 'Fotoblatt-Ersteller', tagline: 'Ein Foto, viele Druckgrößen, auf einem einzigen Blatt.',
@@ -123,6 +126,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Benutzerdefiniert', paperCustomName: 'Benutzerdefiniert', orientation: 'Ausrichtung',
     portrait: 'Hochformat', landscape: 'Querformat', fitPage: 'Einpassen', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern',
     resizeSidebar: 'Breite der Seitenleiste ändern', addPresetSize: 'Voreingestellte Größe hinzufügen',
+    controls: 'Steuerung', close: 'Schließen',
   },
   pt: {
     appTitle: 'Criador de folhas de fotos', tagline: 'Uma foto, muitos tamanhos de impressão, em uma única folha.',
@@ -152,6 +156,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personalizado', paperCustomName: 'Personalizado', orientation: 'Orientação',
     portrait: 'Retrato', landscape: 'Paisagem', fitPage: 'Ajustar', zoomIn: 'Ampliar', zoomOut: 'Reduzir',
     resizeSidebar: 'Redimensionar painel lateral', addPresetSize: 'Adicionar tamanho predefinido',
+    controls: 'Controles', close: 'Fechar',
   },
   ja: {
     appTitle: '写真シートメーカー', tagline: '写真1枚を、さまざまなサイズで1ページに配置します。',
@@ -181,6 +186,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'カスタム', paperCustomName: 'カスタム', orientation: '向き',
     portrait: '縦向き', landscape: '横向き', fitPage: '全体表示', zoomIn: '拡大', zoomOut: '縮小',
     resizeSidebar: 'サイドバーの幅を変更', addPresetSize: 'プリセットサイズを追加',
+    controls: 'コントロール', close: '閉じる',
   },
   ko: {
     appTitle: '사진 시트 메이커', tagline: '사진 한 장을 다양한 인쇄 크기로 한 페이지에 배치합니다.',
@@ -210,6 +216,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: '사용자 지정', paperCustomName: '사용자 지정', orientation: '방향',
     portrait: '세로', landscape: '가로', fitPage: '맞춤', zoomIn: '확대', zoomOut: '축소',
     resizeSidebar: '사이드바 너비 조절', addPresetSize: '프리셋 크기 추가',
+    controls: '컨트롤', close: '닫기',
   },
   zh: {
     appTitle: '照片排版工具', tagline: '一张照片，多种打印尺寸，全部排在一张纸上。',
@@ -239,6 +246,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: '自定义', paperCustomName: '自定义', orientation: '方向',
     portrait: '纵向', landscape: '横向', fitPage: '适屏', zoomIn: '放大', zoomOut: '缩小',
     resizeSidebar: '调整侧边栏宽度', addPresetSize: '添加预设尺寸',
+    controls: '控制', close: '关闭',
   },
   ar: {
     appTitle: 'صانع أوراق الصور', tagline: 'صورة واحدة بمقاسات طباعة متعددة على ورقة واحدة.',
@@ -268,6 +276,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'مخصص', paperCustomName: 'مخصص', orientation: 'الاتجاه',
     portrait: 'عمودي', landscape: 'أفقي', fitPage: 'ملاءمة', zoomIn: 'تكبير', zoomOut: 'تصغير',
     resizeSidebar: 'تغيير عرض الشريط الجانبي', addPresetSize: 'إضافة مقاس مسبق',
+    controls: 'عناصر التحكم', close: 'إغلاق',
   },
   hi: {
     appTitle: 'फोटो शीट मेकर', tagline: 'एक फोटो, कई प्रिंट आकार, एक ही पृष्ठ पर।',
@@ -297,6 +306,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'कस्टम', paperCustomName: 'कस्टम', orientation: 'दिशा',
     portrait: 'पोर्ट्रेट', landscape: 'लैंडस्केप', fitPage: 'फिट', zoomIn: 'बड़ा करें', zoomOut: 'छोटा करें',
     resizeSidebar: 'साइडबार की चौड़ाई बदलें', addPresetSize: 'प्रीसेट आकार जोड़ें',
+    controls: 'नियंत्रण', close: 'बंद करें',
   },
   vi: {
     appTitle: 'Trình tạo trang ảnh', tagline: 'Một ảnh, nhiều kích cỡ in, trên cùng một trang.',
@@ -326,6 +336,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Tùy chỉnh', paperCustomName: 'Tùy chỉnh', orientation: 'Hướng giấy',
     portrait: 'Dọc', landscape: 'Ngang', fitPage: 'Vừa trang', zoomIn: 'Phóng to', zoomOut: 'Thu nhỏ',
     resizeSidebar: 'Đổi rộng thanh bên', addPresetSize: 'Thêm cỡ có sẵn',
+    controls: 'Điều khiển', close: 'Đóng',
   },
   it: {
     appTitle: 'Creatore di fogli foto', tagline: 'Una foto, molte dimensioni di stampa, in un unico foglio.',
@@ -355,6 +366,7 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Personalizzato', paperCustomName: 'Personalizzato', orientation: 'Orientamento',
     portrait: 'Verticale', landscape: 'Orizzontale', fitPage: 'Adatta', zoomIn: 'Ingrandisci', zoomOut: 'Riduci',
     resizeSidebar: 'Ridimensiona pannello laterale', addPresetSize: 'Aggiungi dimensione predefinita',
+    controls: 'Controlli', close: 'Chiudi',
   },
   nl: {
     appTitle: 'Fotobladmaker', tagline: 'Eén foto, veel afdrukformaten, op één enkel blad.',
@@ -384,5 +396,6 @@ export const EXTRA_STRINGS: Partial<Record<Lang, Record<StringKey, string>>> = {
     customLabel: 'Aangepast', paperCustomName: 'Aangepast', orientation: 'Richting',
     portrait: 'Staand', landscape: 'Liggend', fitPage: 'Passend', zoomIn: 'Inzoomen', zoomOut: 'Uitzoomen',
     resizeSidebar: 'Zijbalk breedte wijzigen', addPresetSize: 'Vooraf ingesteld formaat toevoegen',
+    controls: 'Bediening', close: 'Sluiten',
   },
 };

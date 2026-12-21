@@ -93,3 +93,9 @@
 - [x] Two-pointer touchscreen pinch zooms the paper preview around the pinch point
 - [x] Trackpad pinch works through ctrl+wheel handling on the paper workspace
 - [x] E2E covers ctrl+wheel zoom and a synthetic two-pointer pinch (64 checks green)
+
+## Phase 9 - Mobile bottom navbar with controls sheet
+- [x] Fixed bottom navbar on mobile (Photo, Crop, Paper, Sizes, Presets) with SVG icons
+- [x] Tapping a nav item opens the controls as a bottom sheet scrolled to that section
+- [x] Paper stays visible above the sheet while controls are open, backdrop tap closes it
+- [x] E2E covers nav visibility, sheet open and section scroll, paper visible above sheet, backdrop close (68 checks green)

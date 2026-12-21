@@ -89,7 +89,9 @@ const BASE_STRINGS = {
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "resizeSidebar": "Resize sidebar",
-    "addPresetSize": "Add a preset size"
+    "addPresetSize": "Add a preset size",
+    "controls": "Controls",
+    "close": "Close"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -160,7 +162,9 @@ const BASE_STRINGS = {
     "zoomIn": "Perbesar",
     "zoomOut": "Perkecil",
     "resizeSidebar": "Ubah lebar bilah sisi",
-    "addPresetSize": "Tambah ukuran prasetel"
+    "addPresetSize": "Tambah ukuran prasetel",
+    "controls": "Kontrol",
+    "close": "Tutup"
   }
 } as const;
 

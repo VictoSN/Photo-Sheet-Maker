@@ -118,6 +118,53 @@ export function IconFlip(props: IconProps) {
   );
 }
 
+export function IconClose(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Base>
+  );
+}
+
+export function IconCrop(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M7 3v14h14" />
+      <path d="M21 17V7a2 2 0 0 0-2-2H9" />
+      <path d="M3 17a2 2 0 0 0 2 2h14" />
+    </Base>
+  );
+}
+
+export function IconDoc(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4" />
+      <path d="M9 12h6M9 16h6" />
+    </Base>
+  );
+}
+
+export function IconGrid(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="4" y="4" width="7" height="7" rx="1" />
+      <rect x="13" y="4" width="7" height="7" rx="1" />
+      <rect x="4" y="13" width="7" height="7" rx="1" />
+      <rect x="13" y="13" width="7" height="7" rx="1" />
+    </Base>
+  );
+}
+
+export function IconBookmark(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M7 4h10v16l-5-4-5 4z" />
+    </Base>
+  );
+}
+
 export function IconReset(props: IconProps) {
   return (
     <Base {...props}>

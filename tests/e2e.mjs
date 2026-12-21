@@ -378,7 +378,34 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
   ok('mobile: toolbar visible', await page.locator('#pngBtn').isVisible());
-  ok('mobile: controls visible', await page.locator('#dropZone').isVisible());
+
+  // Phase 9: bottom navbar opens the controls sheet over the lower
+  // viewport while the paper stays visible above it. Closed via backdrop.
+  const navVisible = await page.locator('.mobile-nav').isVisible();
+  ok('mobile bottom nav visible', navVisible);
+  await page.locator('.mobile-nav-btn').nth(2).click(); // Paper
+  await page.waitForTimeout(450);
+  const sheet = await page.evaluate(() => {
+    const panel = document.getElementById('controlsPanel');
+    const paperCard = document.getElementById('paperCard');
+    const page = document.getElementById('page');
+    const pr = panel.getBoundingClientRect();
+    const cr = paperCard.getBoundingClientRect();
+    const pg = page.getBoundingClientRect();
+    return {
+      open: panel.classList.contains('sheet-open'),
+      panelTop: pr.top, panelH: pr.height,
+      cardInView: cr.top >= 0 && cr.top < window.innerHeight * 0.75,
+      pageAboveSheet: pg.top < pr.top,
+      innerH: window.innerHeight,
+    };
+  });
+  ok('sheet opens from bottom nav', sheet.open && sheet.panelH <= sheet.innerH * 0.75 + 2, JSON.stringify(sheet));
+  ok('paper section scrolled into sheet view', sheet.cardInView, JSON.stringify(sheet));
+  ok('paper still visible above the sheet', sheet.pageAboveSheet, JSON.stringify(sheet));
+  await page.mouse.click(30, 30); // visible backdrop strip above the sheet
+  await page.waitForTimeout(350);
+  ok('backdrop closes the sheet', !(await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open'))));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

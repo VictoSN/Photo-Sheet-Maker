@@ -6,8 +6,8 @@ import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
-  IconCamera, IconDownload, IconFit, IconFlip, IconImage, IconLock,
-  IconMinus, IconPlus, IconPrint, IconReset, IconUpload,
+  IconCamera, IconClose, IconCrop, IconDoc, IconDownload, IconFit, IconFlip,
+  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconBookmark, IconReset, IconUpload,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -218,6 +218,7 @@ export default function App() {
   const [notice, setNotice] = useState<string>('');
   const [presetName, setPresetName] = useState('');
   const [dragOver, setDragOver] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);
   const [vpSize, setVpSize] = useState({ w: 0, h: 0 });
 
@@ -248,6 +249,18 @@ export default function App() {
 
   const update = useCallback((partial: Partial<Settings>) => {
     setSettings((s) => ({ ...s, ...partial }));
+  }, []);
+
+  /** Mobile bottom nav: open the controls sheet and scroll it to a section. */
+  const openSheetSection = useCallback((sectionId: string) => {
+    setSheetOpen(true);
+    window.setTimeout(() => {
+      const target = document.getElementById(sectionId);
+      const panel = document.getElementById('controlsPanel');
+      if (target && panel) {
+        panel.scrollTo({ top: Math.max(0, target.offsetTop - panel.offsetTop - 8), behavior: 'smooth' });
+      }
+    }, 80);
   }, []);
 
   /* persistence (debounced) + document lang/title */
@@ -866,7 +879,19 @@ export default function App() {
         className="layout"
         style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}
       >
-        <aside className="panel no-print" id="controlsPanel">
+        <aside className={sheetOpen ? 'panel no-print sheet-open' : 'panel no-print'} id="controlsPanel">
+          <div className="sheet-head no-print">
+            <span>{t('controls')}</span>
+            <button
+              type="button"
+              id="mobileCloseSheetBtn"
+              className="btn btn-small"
+              aria-label={t('close')}
+              onClick={() => setSheetOpen(false)}
+            >
+              <IconClose size={16} />
+            </button>
+          </div>
           <section className="card" id="uploadCard">
             <h2>{t('photo')}</h2>
             <div
@@ -1002,7 +1027,7 @@ export default function App() {
             </div>
           </section>
 
-          <section className="card">
+          <section className="card" id="paperCard">
             <h2>{t('paper')}</h2>
             <label htmlFor="paperSelect">{t('paperSize')}</label>
             <select
@@ -1101,7 +1126,7 @@ export default function App() {
             </label>
           </section>
 
-          <section className="card">
+          <section className="card" id="sizesCard">
             <h2>{t('photoSizes')}</h2>
             <div id="sizeList">
               {sizes.map((s) => (
@@ -1194,7 +1219,7 @@ export default function App() {
             </button>
           </section>
 
-          <section className="card">
+          <section className="card" id="presetsCard">
             <h2>{t('presets')}</h2>
             <div id="builtinPresets" className="btn-row wrap">
               {BUILTIN_PRESETS.map((p) => (
@@ -1427,6 +1452,33 @@ export default function App() {
       <footer className="no-print">
         <p>{t('footerNote')}</p>
       </footer>
+
+      {sheetOpen && (
+        <button
+          type="button"
+          className="sheet-backdrop no-print"
+          aria-label={t('close')}
+          onClick={() => setSheetOpen(false)}
+        />
+      )}
+
+      <nav className="mobile-nav no-print" aria-label={t('controls')}>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('uploadCard')}>
+          <IconImage size={20} /><span>{t('photo')}</span>
+        </button>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('cropCard')}>
+          <IconCrop size={20} /><span>{t('crop')}</span>
+        </button>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('paperCard')}>
+          <IconDoc size={20} /><span>{t('paper')}</span>
+        </button>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('sizesCard')}>
+          <IconGrid size={20} /><span>{t('photoSizes')}</span>
+        </button>
+        <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('presetsCard')}>
+          <IconBookmark size={20} /><span>{t('presets')}</span>
+        </button>
+      </nav>
     </>
   );
 }

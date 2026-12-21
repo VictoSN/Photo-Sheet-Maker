@@ -250,11 +250,57 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .preview-note { text-align: center; }
 footer { text-align: center; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: .85rem; padding: 0 1rem 1.4rem; }
 
+/* Mobile bottom nav + controls sheet (hidden on desktop) */
+.mobile-nav, .sheet-backdrop, .sheet-head { display: none; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; padding: .7rem; }
-  .panel { order: 2; }
+  .layout { grid-template-columns: 1fr; padding: .7rem .7rem 5.4rem; }
   .preview-pane { order: 1; }
+  .toolbar { position: sticky; top: 0; z-index: 35; }
+  #previewScroll {
+    max-height: 40dvh; overflow: auto;
+    border: 1.5px solid var(--line-dark); border-radius: var(--radius);
+    background:
+      radial-gradient(circle at 1px 1px, rgba(120, 90, 55, .12) 1px, transparent 1.6px) 0 0 / 20px 20px,
+      #ddd0b8;
+    padding: .8rem;
+  }
+  /* Controls live in a bottom sheet so the paper stays visible above it. */
+  .panel {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    max-height: 64dvh; overflow-y: auto; overscroll-behavior: contain;
+    transform: translateY(calc(100% + 8px));
+    transition: transform .25s ease;
+    background: var(--card); border: 1.5px solid var(--line-dark); border-bottom: none;
+    border-radius: 14px 14px 0 0; box-shadow: 0 -8px 30px rgba(51, 36, 26, .35);
+    padding: 0 .8rem .8rem;
+  }
+  .panel.sheet-open { transform: translateY(0); }
+  .sheet-head {
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 2; background: var(--card);
+    padding: .7rem 0 .5rem; border-bottom: 1.5px solid var(--line);
+    font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
+  }
+  .sheet-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 55;
+    background: rgba(51, 36, 26, .32); border: none; padding: 0; cursor: pointer;
+  }
+  .mobile-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+    background: var(--sign-bg); color: var(--sign-ink);
+    border-top: 3px double var(--mustard);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mobile-nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; min-height: 3.6rem; padding: .4rem .1rem;
+    background: none; border: none; color: var(--sign-ink);
+    font-size: .68rem; font-weight: 700; letter-spacing: .02em; cursor: pointer;
+  }
+  .mobile-nav-btn:active { background: rgba(217, 164, 65, .25); }
+  .mobile-nav-btn svg { flex: none; }
 }
 @media (max-width: 480px) {
   .toolbar .btn-row { width: 100%; }
@@ -274,7 +320,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .no-print, footer, .preview-note { display: none !important; }
   .layout { display: block; padding: 0; margin: 0; max-width: none; }
   .preview-pane { margin: 0; }
-  #previewScroll { overflow: visible; margin: 0; padding: 0; }
+  #previewScroll { overflow: visible; margin: 0; padding: 0; max-height: none; }
   #previewScaler { width: auto !important; height: auto !important; margin: 0 !important; }
   #page {
     position: absolute; top: 0; left: 0; box-shadow: none;
