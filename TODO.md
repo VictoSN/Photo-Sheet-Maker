@@ -60,6 +60,6 @@
 - [x] Visual check (desktop + mobile screenshots inspected)
 
 ## Phase 3 — Fixed paper workspace + scrolling sidebar
-- [ ] Sidebar scrolls independently; paper stays fixed in viewport (desktop app-like shell, cf. reference screenshot)
-- [ ] Mobile fallback keeps normal flow; print output unchanged
-- [ ] E2E asserts sidebar scrolls while page/paper position is unchanged
+- [x] Sidebar scrolls independently; paper stays fixed in viewport (desktop app-like shell, cf. reference screenshot)
+- [x] Mobile fallback keeps normal flow; print output unchanged
+- [x] E2E asserts sidebar scrolls while page/paper position is unchanged (44 checks green)

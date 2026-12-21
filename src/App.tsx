@@ -325,31 +325,42 @@ export default function App() {
     styleEl.textContent = `@page { size: ${dims.wMM}mm ${dims.hMM}mm; margin: 0; }`;
   }, [dims]);
 
-  /* preview scaling: page stays in real mm, wrapper scales it to fit width */
-  useLayoutEffect(() => {
+  /* preview scaling: page stays in real mm, wrapper scales it to fit.
+     On desktop (>900px, app shell) the whole sheet is fitted into the
+     workspace (width *and* height) so the paper stays put; on mobile it
+     fits the width and the page scrolls normally. */
+  const computePreviewScale = useCallback((): number | null => {
     const scroll = previewScrollRef.current;
     const page = pageRef.current;
-    if (!scroll || !page) return;
+    if (!scroll || !page) return null;
     const pageW = page.offsetWidth;
-    const availW = scroll.clientWidth - 4;
-    if (!pageW || availW <= 0) return;
-    const next = availW / pageW;
-    setPreviewScale((prev) => (Math.abs(prev - next) > 0.001 ? next : prev));
+    const pageH = page.offsetHeight;
+    if (!pageW || !pageH) return null;
+    const availW = scroll.clientWidth - 36; // padding + scrollbar slack
+    if (availW <= 0) return null;
+    let scale = availW / pageW;
+    if (window.innerWidth > 900) {
+      const availH = scroll.clientHeight - 36;
+      if (availH > 0) scale = Math.min(scale, availH / pageH);
+    }
+    return scale;
+  }, []);
+
+  useLayoutEffect(() => {
+    const next = computePreviewScale();
+    if (next) setPreviewScale((prev) => (Math.abs(prev - next) > 0.001 ? next : prev));
   });
 
   useEffect(() => {
     const scroll = previewScrollRef.current;
     if (!scroll) return;
     const ro = new ResizeObserver(() => {
-      const page = pageRef.current;
-      if (!page) return;
-      const pageW = page.offsetWidth;
-      const availW = scroll.clientWidth - 4;
-      if (pageW && availW > 0) setPreviewScale(availW / pageW);
+      const next = computePreviewScale();
+      if (next) setPreviewScale(next);
     });
     ro.observe(scroll);
     return () => ro.disconnect();
-  }, []);
+  }, [computePreviewScale]);
 
   /* crop viewport measurement */
   useEffect(() => {

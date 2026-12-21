@@ -240,6 +240,36 @@ try {
     (pdf3Text.match(/MediaBox[^]]*\]/) || ['<none>'])[0]);
   await page.selectOption('#paperSelect', 'A4');
 
+  // Phase 3 shell (desktop viewport still active): sidebar scrolls
+  // independently while the paper stays fixed in the workspace.
+  const shell = await page.evaluate(() => {
+    const panel = document.getElementById('controlsPanel');
+    const scroll = document.getElementById('previewScroll');
+    const page = document.getElementById('page');
+    return {
+      panelScrollable: panel.scrollHeight > panel.clientHeight + 40,
+      panelOverflowY: getComputedStyle(panel).overflowY,
+      pageH: page.getBoundingClientRect().height,
+      workspaceH: scroll.getBoundingClientRect().height,
+      rootH: document.getElementById('root').getBoundingClientRect().height,
+      innerH: window.innerHeight,
+    };
+  });
+  ok('sidebar has its own overflow', shell.panelScrollable && shell.panelOverflowY === 'auto', JSON.stringify(shell));
+  ok('app shell fills viewport height', Math.abs(shell.rootH - shell.innerH) <= 2, `${shell.rootH} vs ${shell.innerH}`);
+  ok('whole sheet fitted into workspace height', shell.pageH <= shell.workspaceH + 2, `${shell.pageH} vs ${shell.workspaceH}`);
+  const pageTopBefore = await page.locator('#page').boundingBox().then(b => b.y);
+  await page.evaluate(() => { document.getElementById('controlsPanel').scrollTop = 500; });
+  await page.waitForTimeout(150);
+  const pageTopAfter = await page.locator('#page').boundingBox().then(b => b.y);
+  const scrollAfter = await page.evaluate(() => ({
+    panel: document.getElementById('controlsPanel').scrollTop,
+    win: window.scrollY,
+  }));
+  ok('sidebar scrolled', scrollAfter.panel > 100, JSON.stringify(scrollAfter));
+  ok('paper did not move while sidebar scrolled', Math.abs(pageTopAfter - pageTopBefore) <= 1, `${pageTopBefore} -> ${pageTopAfter}`);
+  ok('window did not scroll', scrollAfter.win === 0);
+
   // mobile viewport smoke test
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
