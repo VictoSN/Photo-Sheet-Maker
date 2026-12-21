@@ -63,3 +63,10 @@
 - [x] Sidebar scrolls independently; paper stays fixed in viewport (desktop app-like shell, cf. reference screenshot)
 - [x] Mobile fallback keeps normal flow; print output unchanged
 - [x] E2E asserts sidebar scrolls while page/paper position is unchanged (44 checks green)
+
+## Phase 4 — Header removal, landscape paper, zoom, resizable sidebar
+- [x] Remove the Photo Sheet Maker header; language selector moved to the bottom of the sidebar
+- [x] Portrait/landscape paper orientation (custom sizes swap too, exports and print follow)
+- [x] Preview zoom controls (− / % / + / Fit) in the toolbar
+- [x] Draggable sidebar resize handle (keyboard arrows too, width persisted)
+- [x] E2E covers header absence, landscape swap, sidebar drag, zoom (51 checks green)

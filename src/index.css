@@ -94,7 +94,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   .app-header { flex: none; position: static; }
   .layout {
     flex: 1; min-height: 0; max-width: none; margin: 0; width: 100%;
-    grid-template-columns: minmax(320px, 360px) 1fr;
+    grid-template-columns: var(--sidebar-w, 360px) 10px 1fr;
     padding: .8rem; gap: .8rem; align-items: stretch;
   }
   footer { display: none; }
@@ -127,6 +127,22 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   #previewScroll::-webkit-scrollbar { width: 10px; height: 10px; }
   #previewScroll::-webkit-scrollbar-thumb { background: var(--line-dark); border-radius: 5px; }
   #previewScaler { margin: 0; }
+  .sidebar-resizer {
+    cursor: col-resize; touch-action: none; position: relative;
+    min-height: 0;
+  }
+  .sidebar-resizer::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 2px; transform: translateX(-50%); background: var(--line-dark);
+  }
+  .sidebar-resizer:hover::before, .sidebar-resizer:focus-visible::before {
+    width: 4px; background: var(--accent);
+  }
+}
+.zoom-level { font-family: var(--serif); font-weight: 700; min-width: 3rem; text-align: center; }
+.lang-card label { margin-top: 0; }
+@media (max-width: 900px) {
+  .sidebar-resizer { display: none; }
 }
 .card {
   background: var(--card); border: 1.5px solid var(--line-dark);

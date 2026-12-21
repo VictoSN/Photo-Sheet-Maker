@@ -30,9 +30,14 @@ export interface UserPreset {
   sizes: UserPresetSize[];
 }
 
+export type Orientation = 'portrait' | 'landscape';
+
 export interface Settings {
   lang: Lang;
   paperPreset: PaperPresetKey;
+  orientation: Orientation;
+  sidebarWidth: number;
+  previewZoom: number;
   customWMM: number;
   customHMM: number;
   marginMM: number;

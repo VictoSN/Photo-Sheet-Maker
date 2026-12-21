@@ -64,7 +64,14 @@ const STRINGS = {
     "builtinIdMix": "ID Mix",
     "builtinMini": "Mini",
     "customLabel": "Custom",
-    "paperCustomName": "Custom"
+    "paperCustomName": "Custom",
+    "orientation": "Orientation",
+    "portrait": "Portrait",
+    "landscape": "Landscape",
+    "fitPage": "Fit",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resizeSidebar": "Resize sidebar"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -127,7 +134,14 @@ const STRINGS = {
     "builtinIdMix": "Campuran ID",
     "builtinMini": "Mini",
     "customLabel": "Kustom",
-    "paperCustomName": "Kustom"
+    "paperCustomName": "Kustom",
+    "orientation": "Orientasi",
+    "portrait": "Potret",
+    "landscape": "Lanskap",
+    "fitPage": "Pas",
+    "zoomIn": "Perbesar",
+    "zoomOut": "Perkecil",
+    "resizeSidebar": "Ubah lebar bilah sisi"
   }
 } as const;
 

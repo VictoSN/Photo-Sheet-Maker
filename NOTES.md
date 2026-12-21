@@ -1,5 +1,16 @@
 # NOTES — autonomous build log
 
+## Update — Phase 4: header removal, landscape, zoom, resizable sidebar
+
+The app header was removed (it only repeated the title/tagline) and the
+language selector moved to a small card at the bottom of the sidebar.
+Paper now has a portrait/landscape orientation toggle (custom mm values
+swap with it, and print/PDF/PNG follow the effective dims). The preview
+has −/%/+/Fit zoom controls in the toolbar (Fit is the default and fits
+the whole sheet in the workspace on desktop). The sidebar width is
+draggable via the handle between sidebar and workspace (260 to 560 px,
+arrow keys work too, persisted in settings).
+
 ## Update — Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

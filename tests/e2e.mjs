@@ -166,7 +166,7 @@ try {
   // language switch to Indonesian
   await page.selectOption('#langSelect', 'id');
   await page.waitForTimeout(100);
-  ok('Indonesian UI', (await page.locator('h1').innerText()).includes('Pembuat'));
+  ok('Indonesian UI', (await page.locator('#uploadCard h2').innerText()).includes('Foto'));
   ok('html lang=id', (await page.evaluate(() => document.documentElement.lang)) === 'id');
   await page.selectOption('#langSelect', 'en');
 
@@ -239,6 +239,40 @@ try {
   ok('landscape PDF MediaBox = 200x100mm', /MediaBox\s*\[\s*0\s+0\s+566\.9[0-9]*\s+283\.4[0-9]*\s*\]/.test(pdf3Text),
     (pdf3Text.match(/MediaBox[^]]*\]/) || ['<none>'])[0]);
   await page.selectOption('#paperSelect', 'A4');
+
+  // Phase 4: no header, language lives at the bottom of the sidebar
+  ok('no app header / h1', (await page.locator('.app-header').count()) === 0 && (await page.locator('h1').count()) === 0);
+  ok('language select inside sidebar panel', await page.evaluate(() =>
+    document.getElementById('controlsPanel').contains(document.getElementById('langSelect'))));
+
+  // Phase 4: landscape orientation swaps paper dims (A4 -> 297mm wide)
+  await page.evaluate(() => document.getElementById('controlsPanel').scrollTop = 0);
+  await page.click('#orientationLandscapeBtn');
+  await page.waitForTimeout(120);
+  ok('landscape A4 width 297mm', (await page.locator('#page').evaluate(e => e.style.width)) === '297mm');
+  await page.click('#orientationPortraitBtn');
+  await page.waitForTimeout(120);
+  ok('portrait A4 width 210mm restored', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
+
+  // Phase 4: sidebar drag resize
+  const panelW0 = await page.locator('#controlsPanel').boundingBox().then(b => b.width);
+  const handle = await page.locator('.sidebar-resizer').boundingBox();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 + 90, handle.y + 200, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  const panelW1 = await page.locator('#controlsPanel').boundingBox().then(b => b.width);
+  ok('sidebar drag grows panel', panelW1 >= panelW0 + 60, `${panelW0} -> ${panelW1}`);
+
+  // Phase 4: preview zoom controls
+  await page.click('#zoomInBtn'); await page.click('#zoomInBtn');
+  await page.waitForTimeout(150);
+  const zoomText = await page.locator('#zoomLevel').innerText();
+  ok('zoom in twice reads 156%', zoomText.includes('156'), zoomText);
+  await page.click('#fitZoomBtn');
+  await page.waitForTimeout(150);
+  ok('fit resets zoom to 100%', (await page.locator('#zoomLevel').innerText()).includes('100'));
 
   // Phase 3 shell (desktop viewport still active): sidebar scrolls
   // independently while the paper stays fixed in the workspace.

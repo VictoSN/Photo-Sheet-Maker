@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { jsPDF } from 'jspdf';
 import { computeLayout, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
 import type { LayoutResult } from './layout';
@@ -51,6 +51,9 @@ function defaultSettings(): Settings {
   return {
     lang: 'en',
     paperPreset: 'A4',
+    orientation: 'portrait',
+    sidebarWidth: 360,
+    previewZoom: 1,
     customWMM: 100,
     customHMM: 150,
     marginMM: 10,
@@ -227,9 +230,11 @@ export default function App() {
   const pageRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
 
   const {
-    lang, paperPreset, customWMM, customHMM, marginMM, gapMM,
+    lang, paperPreset, orientation, sidebarWidth, previewZoom,
+    customWMM, customHMM, marginMM, gapMM,
     guides, whiteBg, sizes, userPresets, crops, activeCropSizeId,
   } = settings;
 
@@ -252,16 +257,17 @@ export default function App() {
     document.title = `${t('appTitle')} — Photo Sheet Maker`;
   }, [lang, t]);
 
-  /* derived paper dims + layout */
+  /* derived paper dims + layout (orientation swaps width/height) */
   const dims = useMemo(() => {
-    if (paperPreset === 'Custom') {
-      return {
-        wMM: clampNum(customWMM, 30, 1000, 100),
-        hMM: clampNum(customHMM, 30, 1000, 150),
-      };
-    }
-    return PAPER_PRESETS[paperPreset] ?? PAPER_PRESETS.A4;
-  }, [paperPreset, customWMM, customHMM]);
+    const base =
+      paperPreset === 'Custom'
+        ? {
+            wMM: clampNum(customWMM, 30, 1000, 100),
+            hMM: clampNum(customHMM, 30, 1000, 150),
+          }
+        : (PAPER_PRESETS[paperPreset] ?? PAPER_PRESETS.A4);
+    return orientation === 'landscape' ? { wMM: base.hMM, hMM: base.wMM } : base;
+  }, [paperPreset, customWMM, customHMM, orientation]);
 
   const layout: LayoutResult = useMemo(
     () =>
@@ -343,8 +349,8 @@ export default function App() {
       const availH = scroll.clientHeight - 36;
       if (availH > 0) scale = Math.min(scale, availH / pageH);
     }
-    return scale;
-  }, []);
+    return scale * previewZoom;
+  }, [previewZoom]);
 
   useLayoutEffect(() => {
     const next = computePreviewScale();
@@ -543,7 +549,7 @@ export default function App() {
   };
 
   /* crop editor <img> geometry */
-  let cropImgStyle: React.CSSProperties | undefined;
+  let cropImgStyle: CSSProperties | undefined;
   if (loadedImage && vpSize.w > 0 && activeSize) {
     const iw = loadedImage.img.naturalWidth;
     const ih = loadedImage.img.naturalHeight;
@@ -753,32 +759,10 @@ export default function App() {
 
   return (
     <>
-      <header className="app-header no-print">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          <div>
-            <h1>{t('appTitle')}</h1>
-            <p>{t('tagline')}</p>
-          </div>
-        </div>
-        <div className="header-ctrl">
-          <label htmlFor="langSelect">{t('language')}</label>
-          <select
-            id="langSelect"
-            aria-label={t('language')}
-            value={lang}
-            onChange={(e) => {
-              const next = (e.target.value === 'id' ? 'id' : 'en') as Lang;
-              update({ lang: next });
-            }}
-          >
-            <option value="en">English</option>
-            <option value="id">Bahasa Indonesia</option>
-          </select>
-        </div>
-      </header>
-
-      <main className="layout">
+      <main
+        className="layout"
+        style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}
+      >
         <aside className="panel no-print" id="controlsPanel">
           <section className="card" id="uploadCard">
             <h2>{t('photo')}</h2>
@@ -927,28 +911,55 @@ export default function App() {
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
+            <label>{t('orientation')}</label>
+            <div className="chips" role="group" aria-label={t('orientation')}>
+              <button
+                type="button"
+                id="orientationPortraitBtn"
+                className="chip"
+                aria-pressed={orientation === 'portrait'}
+                onClick={() => update({ orientation: 'portrait' })}
+              >
+                {t('portrait')}
+              </button>
+              <button
+                type="button"
+                id="orientationLandscapeBtn"
+                className="chip"
+                aria-pressed={orientation === 'landscape'}
+                onClick={() => update({ orientation: 'landscape' })}
+              >
+                {t('landscape')}
+              </button>
+            </div>
             {paperPreset === 'Custom' && (
               <div id="customPaperRow" className="grid2">
                 <div>
                   <label htmlFor="customW">{t('widthMM')}</label>
                   <NumberField
                     id="customW"
-                    value={customWMM}
+                    value={dims.wMM}
                     min={30}
                     max={1000}
                     step={1}
-                    onCommit={(v) => update({ customWMM: clampNum(v, 30, 1000, customWMM) })}
+                    onCommit={(v) => {
+                      const c = clampNum(v, 30, 1000, dims.wMM);
+                      update(orientation === 'landscape' ? { customHMM: c } : { customWMM: c });
+                    }}
                   />
                 </div>
                 <div>
                   <label htmlFor="customH">{t('heightMM')}</label>
                   <NumberField
                     id="customH"
-                    value={customHMM}
+                    value={dims.hMM}
                     min={30}
                     max={1000}
                     step={1}
-                    onCommit={(v) => update({ customHMM: clampNum(v, 30, 1000, customHMM) })}
+                    onCommit={(v) => {
+                      const c = clampNum(v, 30, 1000, dims.hMM);
+                      update(orientation === 'landscape' ? { customWMM: c } : { customHMM: c });
+                    }}
                   />
                 </div>
               </div>
@@ -1120,7 +1131,45 @@ export default function App() {
               </button>
             </div>
           </section>
+          <section className="card lang-card">
+            <label htmlFor="langSelect">{t('language')}</label>
+            <select
+              id="langSelect"
+              aria-label={t('language')}
+              value={lang}
+              onChange={(e) => {
+                const next = (e.target.value === 'id' ? 'id' : 'en') as Lang;
+                update({ lang: next });
+              }}
+            >
+              <option value="en">English</option>
+              <option value="id">Bahasa Indonesia</option>
+            </select>
+          </section>
         </aside>
+
+        <div
+          className="sidebar-resizer no-print"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('resizeSidebar')}
+          tabIndex={0}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            sidebarDragRef.current = { startX: e.clientX, startW: sidebarWidth };
+          }}
+          onPointerMove={(e) => {
+            const drag = sidebarDragRef.current;
+            if (!drag) return;
+            update({ sidebarWidth: Math.round(clampNum(drag.startW + (e.clientX - drag.startX), 260, 560, 360)) });
+          }}
+          onPointerUp={() => { sidebarDragRef.current = null; }}
+          onPointerCancel={() => { sidebarDragRef.current = null; }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') update({ sidebarWidth: clampInt(sidebarWidth - 16, 260, 560, 360) });
+            else if (e.key === 'ArrowRight') update({ sidebarWidth: clampInt(sidebarWidth + 16, 260, 560, 360) });
+          }}
+        />
 
         <section className="preview-pane">
           <div className="toolbar no-print">
@@ -1137,6 +1186,35 @@ export default function App() {
                   uh: trimNum(layout.usableHMM),
                 })}
               </span>
+            </div>
+            <div className="btn-row zoom-ctrls" aria-label={t('zoom')}>
+              <button
+                type="button"
+                id="zoomOutBtn"
+                className="btn btn-small"
+                aria-label={t('zoomOut')}
+                onClick={() => update({ previewZoom: clampNum(previewZoom / 1.25, 0.25, 4, 1) })}
+              >
+                −
+              </button>
+              <span id="zoomLevel" className="zoom-level">{Math.round(previewZoom * 100)}%</span>
+              <button
+                type="button"
+                id="zoomInBtn"
+                className="btn btn-small"
+                aria-label={t('zoomIn')}
+                onClick={() => update({ previewZoom: clampNum(previewZoom * 1.25, 0.25, 4, 1) })}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                id="fitZoomBtn"
+                className="btn btn-small"
+                onClick={() => update({ previewZoom: 1 })}
+              >
+                {t('fitPage')}
+              </button>
             </div>
             <div className="btn-row">
               <button type="button" id="printBtn" className="btn" onClick={() => window.print()}>
