@@ -152,3 +152,8 @@
 - [x] Whole sheet is fitted by width and height on mobile too, centred in the workspace
 - [x] Screenshot checked: only a small gap sits between the workspace and the navbar, no major blank band
 - [x] E2E covers workspace fill height, gap to navbar, and sheet fitted inside workspace (91 checks green)
+
+## Phase 19 - Restore mobile sheet header, keep navbar toggle
+- [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
+- [x] Keep tap-to-close on the active navbar item from Phase 16
+- [x] E2E covers header presence and toggle close still working

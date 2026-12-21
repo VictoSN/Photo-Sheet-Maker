@@ -144,6 +144,14 @@ and feed back into its own measurement. The preview scale also starts at
 zero until measured, so the unscaled 210 mm page width cannot blow out
 the mobile layout viewport on first paint.
 
+## Update - Phase 19: sheet header restored, toggle kept
+
+Phase 16 removed the mobile sheet header row at the users request in that
+round, but it has now been reverted because the header row was preferred.
+The sticky Controls header with its close button is back at the top of
+the sheet. The Phase 16 behaviour that tapping the active navbar item
+closes the sheet is kept unchanged.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

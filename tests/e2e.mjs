@@ -464,8 +464,11 @@ try {
   ok('paper still visible above the sheet', sheet.pageAboveSheet, JSON.stringify(sheet));
   ok('sheet shows only the paper section', sheet.photoHidden && sheet.sizesHidden, JSON.stringify(sheet));
   ok('sheet bottom sits above the navbar', sheet.panelBottom <= sheet.innerH - 40, JSON.stringify(sheet));
-  ok('no Controls sheet header, close button merged in panel', await page.evaluate(() =>
-    !document.querySelector('.sheet-head') && !!document.getElementById('mobileCloseSheetBtn')));
+  ok('Controls sheet header restored with close button inside it', await page.evaluate(() => {
+    const head = document.querySelector('.sheet-head');
+    const btn = document.getElementById('mobileCloseSheetBtn');
+    return !!head && head.textContent.includes('Controls') && !!btn && head.contains(btn);
+  }));
 
   // Photo nav shows Photo plus Crop together, nothing else.
   await page.locator('.mobile-nav-btn').nth(0).click();

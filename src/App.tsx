@@ -912,15 +912,18 @@ export default function App() {
           id="controlsPanel"
           data-sheet-section={sheetSection}
         >
-          <button
-            type="button"
-            id="mobileCloseSheetBtn"
-            className="sheet-close no-print"
-            aria-label={t('close')}
-            onClick={() => setSheetOpen(false)}
-          >
-            <IconClose size={16} />
-          </button>
+          <div className="sheet-head no-print">
+            <span>{t('controls')}</span>
+            <button
+              type="button"
+              id="mobileCloseSheetBtn"
+              className="btn btn-small"
+              aria-label={t('close')}
+              onClick={() => setSheetOpen(false)}
+            >
+              <IconClose size={16} />
+            </button>
+          </div>
           <section className="card" id="uploadCard">
             <h2>{t('photo')}</h2>
             <div
