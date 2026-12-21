@@ -140,3 +140,8 @@
 - [x] Close button is a small round button merged into the top corner of the first section card
 - [x] Tapping the active navbar item again closes the sheet, tapping a different item switches section
 - [x] E2E covers header absence, toggle close, and reopen (86 checks green)
+
+## Phase 17 - One-row mobile toolbar and GitHub link style
+- [x] Mobile toolbar is a single row (summary, zoom percentage wording kept visible, Fit, Print, PDF, PNG) that scrolls sideways instead of wrapping
+- [x] GitHub link uses the surrounding text color with only an underline, and the icon gap is tightened
+- [x] E2E covers one-row scrollable toolbar, visible zoom wording, and link color plus underline (89 checks green)

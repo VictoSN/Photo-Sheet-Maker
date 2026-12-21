@@ -116,6 +116,16 @@ stick out. Tapping the navbar item for the already open section closes
 the sheet, while tapping a different item switches the visible section
 group as before. Backdrop tap still closes it too.
 
+## Update - Phase 17: one-row mobile toolbar
+
+On mobile the toolbar is now a single horizontally scrollable row. The
+summary block is capped in width, the zoom percentage wording stays
+visible without scrolling, and the Fit, Print, PDF, and PNG buttons sit
+in the same row to the right, reachable by sideways scrolling. This cuts
+the stacked toolbar height down to one row. The GitHub link in the Other
+section now uses the surrounding text color with an underline as the only
+affordance, with a tighter gap to its icon.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

@@ -123,8 +123,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   }
 }
 .zoom-level { font-family: var(--serif); font-weight: 700; min-width: 3rem; text-align: center; }
-.other-links { display: flex; align-items: center; gap: .4rem; margin: .7rem 0 0; font-weight: 700; }
-.other-links a { color: var(--accent-dark); }
+.other-links { display: flex; align-items: center; gap: .3rem; margin: .7rem 0 0; }
+.other-links a { color: inherit; text-decoration: underline; }
 @media (max-width: 900px) {
   .sidebar-resizer { display: none; }
 }
@@ -263,6 +263,16 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .layout { grid-template-columns: 1fr; padding: .7rem .7rem 5.4rem; }
   .preview-pane { order: 1; }
   .toolbar { position: sticky; top: 0; z-index: 35; }
+  /* One toolbar row on mobile. Content wider than the screen scrolls
+     sideways instead of wrapping to extra rows. Zoom wording stays. */
+  .toolbar {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: thin; padding-bottom: .55rem; align-items: center;
+  }
+  .toolbar-info { flex: none; max-width: 9.5rem; }
+  .toolbar .btn-row { flex: none; flex-wrap: nowrap; width: auto; margin-top: 0; }
+  .toolbar .btn { flex: none; white-space: nowrap; }
+  .zoom-level { flex: none; }
   #previewScroll {
     max-height: 48dvh; overflow: auto;
     border: 1.5px solid var(--line-dark); border-radius: var(--radius);

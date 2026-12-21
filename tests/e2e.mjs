@@ -407,6 +407,20 @@ try {
   ok('mobile: PNG button drops the 300 DPI wording', !(await page.locator('#pngBtn').innerText()).includes('300 DPI'));
   const zoomBtnH = await page.locator('#zoomInBtn').boundingBox().then(b => b.height);
   ok('mobile: zoom buttons are compact', zoomBtnH <= 36, String(zoomBtnH));
+  const toolbarRow = await page.evaluate(() => {
+    const bar = document.querySelector('.toolbar');
+    const zl = document.getElementById('zoomLevel').getBoundingClientRect();
+    const zi = document.getElementById('zoomInBtn').getBoundingClientRect();
+    const png = document.getElementById('pngBtn').getBoundingClientRect();
+    return {
+      scrollable: bar.scrollWidth > bar.clientWidth,
+      zoomWordingVisible: zl.left >= 0 && zl.right <= window.innerWidth && document.getElementById('zoomLevel').textContent.includes('%'),
+      sameRow: Math.abs((zi.top + zi.height / 2) - (png.top + png.height / 2)) < 10,
+      barH: bar.getBoundingClientRect().height,
+    };
+  });
+  ok('mobile: toolbar is one horizontally scrollable row', toolbarRow.scrollable && toolbarRow.sameRow && toolbarRow.barH <= 92, JSON.stringify(toolbarRow));
+  ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
 
   // Phase 9: bottom navbar opens the controls sheet over the lower
   // viewport while the paper stays visible above it. Closed via backdrop.
@@ -461,10 +475,13 @@ try {
       href: link ? link.getAttribute('href') : null,
       text: link ? link.textContent.trim() : null,
       sizesHidden: getComputedStyle(document.getElementById('sizesCard')).display === 'none',
+      linkSameColor: link ? getComputedStyle(link).color === getComputedStyle(link.parentElement).color : false,
+      linkUnderlined: link ? getComputedStyle(link).textDecorationLine.includes('underline') : false,
     };
   });
   ok('other nav shows language unobstructed by navbar', otherInfo.langInView && otherInfo.sizesHidden, JSON.stringify(otherInfo));
   ok('GitHub link present in other section', otherInfo.href === 'https://github.com/VictoSN/Photo-Sheet-Maker' && otherInfo.text === 'GitHub', JSON.stringify(otherInfo));
+  ok('GitHub link uses text color with underline only', otherInfo.linkSameColor && otherInfo.linkUnderlined, JSON.stringify(otherInfo));
 
   // Flip button stays inside the sheet on mobile (crop controls wrap).
   await page.locator('.mobile-nav-btn').nth(0).click();
