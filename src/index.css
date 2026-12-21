@@ -226,7 +226,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   margin-top: .8rem; background: var(--warn-bg); color: var(--warn-ink);
   border: 1.5px solid var(--warn-line); border-radius: var(--radius); padding: .7rem 1rem; font-weight: 700;
 }
-#previewScroll { margin-top: 1rem; overflow-x: auto; padding-bottom: .4rem; }
+#previewScroll { margin-top: 1rem; overflow-x: auto; padding-bottom: .4rem; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.tile img { -webkit-user-drag: none; }
 #previewScaler { position: relative; margin: 0 auto; }
 #page {
   position: absolute; top: 0; left: 0; background: #fff;

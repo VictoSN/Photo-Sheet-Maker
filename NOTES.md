@@ -35,6 +35,15 @@ same dictionary. A unit test checks that every language covers every key
 and keeps every placeholder. Arabic also flips the document to RTL layout,
 and the sidebar resize drag accounts for the mirrored direction.
 
+## Update - Phase 8: pinch zoom on the paper
+
+The paper workspace supports pinch zoom in two ways. Two touchscreen
+pointers zoom around the pinch midpoint. A trackpad pinch arrives as
+ctrl+wheel in Chromium browsers and is handled the same way around the
+cursor. Scroll position is adjusted by the zoom ratio so the focal point
+stays steady. The workspace uses touch-action pan so single finger panning
+still scrolls the workspace while two finger gestures reach the app.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

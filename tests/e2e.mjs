@@ -282,6 +282,37 @@ try {
   await page.waitForTimeout(150);
   ok('fit resets zoom to 100%', (await page.locator('#zoomLevel').innerText()).includes('100'));
 
+  // Phase 8: trackpad pinch (ctrl+wheel) zooms the paper
+  await page.evaluate(() => {
+    const el = document.getElementById('previewScroll');
+    el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: -100, clientX: 600, clientY: 400, bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(250);
+  const zoomAfterCtrlWheel = await page.locator('#zoomLevel').innerText();
+  ok('ctrl+wheel trackpad pinch zooms in', Number(zoomAfterCtrlWheel.replace('%', '')) > 200, zoomAfterCtrlWheel);
+  await page.click('#fitZoomBtn');
+  await page.waitForTimeout(150);
+
+  // Phase 8: two-pointer touchscreen pinch zooms the paper
+  await page.evaluate(() => {
+    const el = document.getElementById('previewScroll');
+    const ev = (type, id, x, y) => new PointerEvent(type, {
+      pointerId: id, pointerType: 'touch', clientX: x, clientY: y,
+      bubbles: true, cancelable: true, isPrimary: id === 1,
+    });
+    el.dispatchEvent(ev('pointerdown', 41, 500, 400));
+    el.dispatchEvent(ev('pointerdown', 42, 600, 400));
+    el.dispatchEvent(ev('pointermove', 42, 700, 400));
+    el.dispatchEvent(ev('pointermove', 42, 800, 400));
+    el.dispatchEvent(ev('pointerup', 42, 800, 400));
+    el.dispatchEvent(ev('pointerup', 41, 500, 400));
+  });
+  await page.waitForTimeout(300);
+  const zoomAfterPinch = await page.locator('#zoomLevel').innerText();
+  ok('touchscreen pinch zooms paper (2x distance -> about 300%)', Number(zoomAfterPinch.replace('%', '')) >= 250, zoomAfterPinch);
+  await page.click('#fitZoomBtn');
+  await page.waitForTimeout(150);
+
   // Phase 5 polish: SVG icons (no emoji), solid section rules, short gap label
   ok('toolbar buttons use SVG icons', await page.evaluate(() =>
     ['#printBtn', '#pdfBtn', '#pngBtn'].every(s => document.querySelector(s + ' svg'))));

@@ -235,6 +235,8 @@ export default function App() {
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
   const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
+  const previewPointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const previewPinchRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   const {
     lang, paperPreset, orientation, sidebarWidth, previewZoom,
@@ -383,6 +385,75 @@ export default function App() {
     ro.observe(vp);
     return () => ro.disconnect();
   }, []);
+
+  /**
+   * Set preview zoom while keeping the focal point steady in the viewport.
+   * Content size scales linearly with previewZoom, so scroll positions
+   * scale by the same ratio around the focal client point.
+   */
+  const zoomPreviewAt = useCallback((nextZoom: number, clientX?: number, clientY?: number) => {
+    const clamped = clampNum(nextZoom, 0.25, 4, 1);
+    const scroll = previewScrollRef.current;
+    const current = settingsRef.current.previewZoom;
+    if (!scroll || clientX === undefined || clientY === undefined || current === clamped) {
+      update({ previewZoom: clamped });
+      return;
+    }
+    const rect = scroll.getBoundingClientRect();
+    const fx = clientX - rect.left;
+    const fy = clientY - rect.top;
+    const ratio = clamped / current;
+    const nextLeft = (scroll.scrollLeft + fx) * ratio - fx;
+    const nextTop = (scroll.scrollTop + fy) * ratio - fy;
+    update({ previewZoom: clamped });
+    requestAnimationFrame(() => {
+      scroll.scrollLeft = nextLeft;
+      scroll.scrollTop = nextTop;
+    });
+  }, [update]);
+
+  /* trackpad pinch arrives as ctrl+wheel in Chrome/Edge */
+  useEffect(() => {
+    const scroll = previewScrollRef.current;
+    if (!scroll) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const z = settingsRef.current.previewZoom;
+      zoomPreviewAt(z * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    };
+    scroll.addEventListener('wheel', onWheel, { passive: false });
+    return () => scroll.removeEventListener('wheel', onWheel);
+  }, [zoomPreviewAt]);
+
+  /* touchscreen pinch on the paper workspace (two pointers) */
+  const onPreviewPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
+    previewPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (previewPointersRef.current.size === 2) {
+      const pts = [...previewPointersRef.current.values()];
+      previewPinchRef.current = {
+        dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+        zoom: settingsRef.current.previewZoom,
+      };
+    }
+  };
+  const onPreviewPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!previewPointersRef.current.has(e.pointerId)) return;
+    previewPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pinch = previewPinchRef.current;
+    if (previewPointersRef.current.size === 2 && pinch) {
+      const pts = [...previewPointersRef.current.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      zoomPreviewAt(pinch.zoom * (dist / pinch.dist), midX, midY);
+    }
+  };
+  const onPreviewPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    previewPointersRef.current.delete(e.pointerId);
+    if (previewPointersRef.current.size < 2) previewPinchRef.current = null;
+  };
 
   /* wheel zoom on crop viewport (needs non-passive listener) */
   useEffect(() => {
@@ -1287,7 +1358,14 @@ export default function App() {
             </div>
           )}
 
-          <div id="previewScroll" ref={previewScrollRef}>
+          <div
+            id="previewScroll"
+            ref={previewScrollRef}
+            onPointerDown={onPreviewPointerDown}
+            onPointerMove={onPreviewPointerMove}
+            onPointerUp={onPreviewPointerEnd}
+            onPointerCancel={onPreviewPointerEnd}
+          >
             <div
               id="previewScaler"
               ref={(node) => {

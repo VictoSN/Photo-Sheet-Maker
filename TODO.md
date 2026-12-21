@@ -88,3 +88,8 @@
 - [x] Arabic switches the document to RTL layout
 - [x] Unit test asserts every language covers every key with placeholders intact
 - [x] E2E covers Arabic RTL and Japanese switching
+
+## Phase 8 - Pinch zoom on the paper
+- [x] Two-pointer touchscreen pinch zooms the paper preview around the pinch point
+- [x] Trackpad pinch works through ctrl+wheel handling on the paper workspace
+- [x] E2E covers ctrl+wheel zoom and a synthetic two-pointer pinch (64 checks green)
