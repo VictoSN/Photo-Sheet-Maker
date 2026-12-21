@@ -134,6 +134,7 @@
 - [x] Use a relative entry script path so asset resolution stays under the Pages subpath
 - [x] Diagnose the reported Pages MIME error and document the correct Pages source and full repo URL in the README
 - [x] E2E asserts the tab title contains no em dash
+- [x] Live Pages build type switched from legacy branch to workflow via the API, redeployed, and verified asset MIME type
 
 ## Phase 16 - Mobile sheet header removal and navbar toggle
 - [x] Remove the Controls header row from the mobile sheet

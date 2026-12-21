@@ -106,6 +106,11 @@ matches serving the raw source or hitting the bare user root URL instead of
 the repo path. Hardening applied anyway: the entry script path in
 `index.html` is now relative, and the README spells out that Pages source
 must be GitHub Actions and that the repo name belongs in the URL path.
+A later check found the live Pages configuration had actually been set to
+legacy branch deployment of main, which served the raw source and
+reproduced the MIME error. The Pages build type was switched to workflow
+through the GitHub API and a fresh workflow run deployed the built assets,
+verified live with a JavaScript MIME type.
 
 ## Update - Phase 16: mobile sheet header and navbar toggle
 
