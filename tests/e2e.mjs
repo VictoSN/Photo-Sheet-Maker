@@ -344,6 +344,16 @@ try {
   await page.waitForTimeout(120);
   ok('preset button on existing size adds a copy', (await countOf('3×4')) === c34 + 1);
 
+  // Phase 11 polish: title underline hugs the text, short labels
+  const h2w = await page.evaluate(() => {
+    const h = document.querySelector('#uploadCard h2');
+    const card = document.getElementById('uploadCard');
+    return { hw: h.getBoundingClientRect().width, cw: card.getBoundingClientRect().width };
+  });
+  ok('section title underline is text width only', h2w.hw < h2w.cw * 0.6, JSON.stringify(h2w));
+  ok('save button just says Save', (await page.locator('#savePresetBtn').innerText()).trim() === 'Save');
+  ok('sizes heading is just Photo size', (await page.locator('#sizesCard h2').innerText()).trim() === 'Photo size');
+
   // Phase 3 shell (desktop viewport still active): sidebar scrolls
   // independently while the paper stays fixed in the workspace.
   const shell = await page.evaluate(() => {
@@ -378,6 +388,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
   ok('mobile: toolbar visible', await page.locator('#pngBtn').isVisible());
+  ok('mobile: PNG button drops the 300 DPI wording', !(await page.locator('#pngBtn').innerText()).includes('300 DPI'));
+  const zoomBtnH = await page.locator('#zoomInBtn').boundingBox().then(b => b.height);
+  ok('mobile: zoom buttons are compact', zoomBtnH <= 36, String(zoomBtnH));
 
   // Phase 9: bottom navbar opens the controls sheet over the lower
   // viewport while the paper stays visible above it. Closed via backdrop.

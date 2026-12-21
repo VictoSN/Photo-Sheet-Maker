@@ -104,3 +104,11 @@
 - [x] Capture desktop screenshot with a loaded photo
 - [x] Capture mobile screenshots (closed sheet with bottom navbar, and sheet open)
 - [x] Add the screenshots as the last section of the README
+
+## Phase 11 - Copy and spacing polish
+- [x] Section title underlines are only as wide as the title text
+- [x] Save button now just says Save in every language
+- [x] Photo sizes heading no longer mentions cm, and the custom size button has vertical gap above it
+- [x] Mobile toolbar is more compact and the PNG button drops the 300 DPI wording on mobile
+- [x] Smaller gap under the workspace so the paper area can be taller
+- [x] E2E covers underline width, short labels, mobile PNG wording, and compact zoom buttons (73 checks green)

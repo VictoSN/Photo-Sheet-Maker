@@ -1372,7 +1372,9 @@ export default function App() {
                 <IconDownload size={16} /> <span>{t('downloadPdf')}</span>
               </button>
               <button type="button" id="pngBtn" className="btn btn-primary" onClick={onDownloadPng}>
-                <IconDownload size={16} /> <span>{t('downloadPng')}</span>
+                <IconDownload size={16} />
+                <span className="png-label-full">{t('downloadPng')}</span>
+                <span className="png-label-short">{t('downloadPng').replace(/\s*·.*$/, '')}</span>
               </button>
             </div>
           </div>

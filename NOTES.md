@@ -55,6 +55,16 @@ or the close button dismisses it. The preview workspace itself is capped
 at 40 percent of viewport height on mobile and scrolls internally. Desktop
 layout is unchanged and print rules still force the full page.
 
+## Update - Phase 11: copy and spacing polish
+
+Section title underlines now hug the title text instead of spanning the
+full card width (inline-block headings). The save preset button just says
+Save and the sizes heading just says Photo size in all 15 languages. The
+custom size button gained top margin. On mobile the toolbar is more compact
+with smaller zoom buttons, and the PNG button drops its 300 DPI wording
+(a short label span is shown instead). The note under the workspace has a
+smaller margin and the mobile preview area is taller.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +
