@@ -11,3 +11,12 @@ createRoot(rootEl).render(
     <App />
   </StrictMode>,
 );
+
+// PWA service worker (production builds only, so dev never serves stale code)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+      // Offline support is a progressive enhancement. Failure is silent.
+    });
+  });
+}

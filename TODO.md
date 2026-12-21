@@ -175,6 +175,13 @@
 - [x] Screenshot checked: only a small gap sits between the workspace and the navbar, no major blank band
 - [x] E2E covers workspace fill height, gap to navbar, and sheet fitted inside workspace (91 checks green)
 
+## Phase 24 - PWA support
+- [x] Add web app manifest (standalone display, warm theme colors, 192 and 512 icons)
+- [x] Generate PNG icons (180, 192, 512) from the source SVG
+- [x] Add service worker (network-first navigations, stale-while-revalidate assets, offline fallback) registered in production builds only
+- [x] Document install steps for Android and iPhone in the README
+- [x] E2E covers service worker registration and manifest contents (96 checks green)
+
 ## Phase 19 - Restore mobile sheet header, keep navbar toggle
 - [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
 - [x] Keep tap-to-close on the active navbar item from Phase 16

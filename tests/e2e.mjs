@@ -540,6 +540,20 @@ try {
   await page.waitForTimeout(350);
   ok('backdrop closes the sheet', !(await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open'))));
 
+  // Phase 24: PWA manifest and service worker registration (production build)
+  const swRegistered = await page.waitForFunction(
+    () => navigator.serviceWorker.getRegistration().then((r) => !!r && r.scope.includes('4173')),
+    null,
+    { timeout: 15000 },
+  ).then(() => true).catch(() => false);
+  ok('PWA service worker registered', swRegistered);
+  const manifest = await page.evaluate(async () => {
+    const res = await fetch('./manifest.webmanifest');
+    const data = await res.json();
+    return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
+  });
+  ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
+
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
 

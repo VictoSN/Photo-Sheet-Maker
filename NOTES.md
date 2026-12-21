@@ -190,6 +190,18 @@ bar on scroll then keep it minimized, and the dvh-based shell reclaims
 the freed space. Viewport-fit cover was added so safe-area insets keep
 working in that state and on notched devices.
 
+## Update - Phase 24: PWA support
+
+The site is now an installable PWA. A web app manifest (standalone
+display, warm retro colors, 192 and 512 PNG icons generated from the
+source SVG in `public/icon.svg`) plus apple touch icon and theme color
+meta tags were added. A service worker in `public/sw.js` is registered
+by production builds only. Navigations are network-first with a cached
+app shell as offline fallback, so deployments still land immediately.
+Static assets use stale-while-revalidate. Installed or home-screen
+launches have no browser URL bar at all, which also solves the mobile
+chrome space problem from Phase 23 in browser mode.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

@@ -26,6 +26,7 @@ in your browser.
   Français, Deutsch, Português, Italiano, Nederlands, Tiếng Việt, 日本語,
   한국어, 简体中文, हिन्दी, and العربية with right-to-left layout).
   Settings persist in `localStorage`.
+- Installable as a PWA with offline support (service worker, app shell cached).
 
 ## Run locally
 
@@ -61,6 +62,19 @@ will not load the app.
 3. Deploy. Every push to the default branch redeploys automatically.
 
 Alternatively with the CLI: `npm i -g vercel && vercel --prod` in this folder.
+
+## Install as an app (PWA)
+
+The deployed site is installable on phones and desktops:
+
+- **Android (Chrome):** open the site, then use the install prompt or the
+  browser menu entry for installing the app.
+- **iPhone (Safari):** open the site, tap Share, then "Add to Home Screen".
+
+The installed version runs in standalone mode with no browser URL bar, so
+the paper gets the full screen height. After a first successful load it
+also works offline. Version updates arrive automatically because page
+loads always check the network first.
 
 ## Printing tips (exact sizes)
 
