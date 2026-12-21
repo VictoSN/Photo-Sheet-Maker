@@ -261,6 +261,8 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
+  /* 1px of scroll room so the app can nudge the browser URL bar away. */
+  body { padding-bottom: 1px; }
   /* Full-height column: toolbar, then the paper workspace takes every
      remaining pixel down to just above the bottom navbar. */
   html, body, #root { width: 100%; }

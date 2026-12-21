@@ -153,6 +153,11 @@
 - [x] Labels cannot overflow their buttons (single line with ellipsis guard and zero min-width)
 - [x] E2E covers computed font size, icon size, and no horizontal overflow (92 checks green)
 
+## Phase 23 - Mobile URL bar minimize
+- [x] Nudge the page down 1px shortly after load on mobile so the browser URL bar minimizes
+- [x] Add viewport-fit cover so safe-area padding works with the minimized bar and notches
+- [x] E2E covers the post-load scroll nudge and viewport-fit on a mobile reload (94 checks green)
+
 ## Phase 22 - Mobile toolbar full-width rows
 - [x] Print, PDF, and PNG get their own row on mobile
 - [x] Zoom row stretches full width (minus, percentage, plus, Fit as equal segments)

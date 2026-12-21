@@ -402,7 +402,11 @@ try {
 
   // mobile viewport smoke test
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForSelector('.tile');
+  await page.waitForTimeout(800);
+  ok('mobile: app nudges scroll so the URL bar can minimize', await page.evaluate(() => window.scrollY >= 1));
+  ok('mobile: viewport-fit cover for safe areas', (await page.evaluate(() => document.querySelector('meta[name="viewport"]').content)).includes('viewport-fit=cover'));
   ok('mobile: toolbar visible', await page.locator('#pngBtn').isVisible());
   ok('mobile: PNG button drops the 300 DPI wording', !(await page.locator('#pngBtn').innerText()).includes('300 DPI'));
   const zoomBtnH = await page.locator('#zoomInBtn').boundingBox().then(b => b.height);

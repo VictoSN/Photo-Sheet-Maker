@@ -180,6 +180,16 @@ own row below, also stretched edge to edge with three equal buttons. No
 horizontal scrolling is needed for the toolbar anymore. Desktop keeps its
 single-row toolbar with natural button widths.
 
+## Update - Phase 23: mobile URL bar minimize
+
+The app shell is fixed height, so on mobile browsers the page cannot
+scroll and the URL bar has no reason to hide. A 1px body padding rule
+creates exactly 1px of scroll room, and the app nudges scroll to 1px
+shortly after load on narrow screens. Browsers that collapse their URL
+bar on scroll then keep it minimized, and the dvh-based shell reclaims
+the freed space. Viewport-fit cover was added so safe-area insets keep
+working in that state and on notched devices.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

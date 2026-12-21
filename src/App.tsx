@@ -295,6 +295,15 @@ export default function App() {
     document.title = t('appTitle');
   }, [lang, t]);
 
+  /* On mobile browsers, nudge the page down 1px shortly after load so the
+     browser URL bar minimizes. The app shell is fixed-height, so the page
+     has exactly 1px of scroll room from a body padding rule. */
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 900px)').matches) return;
+    const id = window.setTimeout(() => window.scrollTo(0, 1), 350);
+    return () => window.clearTimeout(id);
+  }, []);
+
   /* derived paper dims + layout (orientation swaps width/height) */
   const dims = useMemo(() => {
     const base =
