@@ -1373,6 +1373,7 @@ export default function App() {
                 })}
               </span>
             </div>
+            <div className="toolbar-buttons">
             <div className="btn-row zoom-ctrls" aria-label={t('zoom')}>
               <button
                 type="button"
@@ -1414,6 +1415,7 @@ export default function App() {
                 <span className="png-label-full">{t('downloadPng')}</span>
                 <span className="png-label-short">{t('downloadPng').replace(/\s*·.*$/, '')}</span>
               </button>
+            </div>
             </div>
           </div>
 

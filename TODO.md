@@ -142,6 +142,12 @@
 - [x] Tapping the active navbar item again closes the sheet, tapping a different item switches section
 - [x] E2E covers header absence, toggle close, and reopen (86 checks green)
 
+## Phase 20 - Mobile toolbar details row plus buttons row
+- [x] Mobile toolbar puts the summary details on their own first row
+- [x] Zoom, Fit, Print, PDF, and PNG buttons share a second row below it that scrolls sideways when narrow
+- [x] Zoom percentage wording stays visible at the start of the buttons row
+- [x] E2E covers details above buttons, same-row buttons, and horizontal scroll (91 checks green)
+
 ## Phase 17 - One-row mobile toolbar and GitHub link style
 - [x] Mobile toolbar is a single row (summary, zoom percentage wording kept visible, Fit, Print, PDF, PNG) that scrolls sideways instead of wrapping
 - [x] GitHub link uses the surrounding text color with only an underline, and the icon gap is tightened

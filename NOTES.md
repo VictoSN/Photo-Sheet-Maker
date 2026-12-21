@@ -152,6 +152,16 @@ The sticky Controls header with its close button is back at the top of
 the sheet. The Phase 16 behaviour that tapping the active navbar item
 closes the sheet is kept unchanged.
 
+## Update - Phase 20: mobile toolbar two rows
+
+The mobile toolbar no longer puts everything in one line. The summary
+details (photo and row count, paper size) take a full first row. Below
+them, the zoom controls, Fit, Print, PDF, and PNG buttons share a second
+row. That row is wider than a small phone screen, so it scrolls sideways
+instead of wrapping. A toolbar-buttons wrapper keeps the zoom and export
+groups on the same line on mobile while remaining display contents on
+desktop, so the desktop toolbar layout is unchanged.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

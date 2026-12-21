@@ -412,14 +412,16 @@ try {
     const zl = document.getElementById('zoomLevel').getBoundingClientRect();
     const zi = document.getElementById('zoomInBtn').getBoundingClientRect();
     const png = document.getElementById('pngBtn').getBoundingClientRect();
+    const info = document.querySelector('.toolbar-info').getBoundingClientRect();
     return {
       scrollable: bar.scrollWidth > bar.clientWidth,
       zoomWordingVisible: zl.left >= 0 && zl.right <= window.innerWidth && document.getElementById('zoomLevel').textContent.includes('%'),
       sameRow: Math.abs((zi.top + zi.height / 2) - (png.top + png.height / 2)) < 10,
+      detailsAboveButtons: info.bottom <= zi.top + 2,
       barH: bar.getBoundingClientRect().height,
     };
   });
-  ok('mobile: toolbar is one horizontally scrollable row', toolbarRow.scrollable && toolbarRow.sameRow && toolbarRow.barH <= 92, JSON.stringify(toolbarRow));
+  ok('mobile: details row above one horizontally scrollable buttons row', toolbarRow.scrollable && toolbarRow.sameRow && toolbarRow.detailsAboveButtons && toolbarRow.barH <= 125, JSON.stringify(toolbarRow));
   ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
   const fillInfo = await page.evaluate(() => {
     const ws = document.getElementById('previewScroll').getBoundingClientRect();
