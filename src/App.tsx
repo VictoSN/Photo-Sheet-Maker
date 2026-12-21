@@ -5,6 +5,10 @@ import { computeLayout, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layou
 import type { LayoutResult } from './layout';
 import { translate } from './i18n';
 import { downloadBlob, makePdfBlob } from './exportUtils';
+import {
+  IconCamera, IconDownload, IconFit, IconFlip, IconImage, IconLock,
+  IconMinus, IconPlus, IconPrint, IconReset, IconUpload,
+} from './icons';
 import type { StringKey } from './i18n';
 import type {
   CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, Settings, UserPreset,
@@ -254,7 +258,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = `${t('appTitle')} — Photo Sheet Maker`;
+    document.title = `${t('appTitle')} - Photo Sheet Maker`;
   }, [lang, t]);
 
   /* derived paper dims + layout (orientation swaps width/height) */
@@ -745,13 +749,13 @@ export default function App() {
   const dedupWarnings = warningMessages.filter((m, i) => warningMessages.indexOf(m) === i);
 
   const paperOptions: Array<{ value: PaperPresetKey; label: string }> = [
-    { value: 'A4', label: 'A4 — 210 × 297 mm' },
-    { value: 'F4', label: 'F4 — 215 × 330 mm' },
-    { value: 'A5', label: 'A5 — 148 × 210 mm' },
-    { value: 'Letter', label: 'Letter — 216 × 279 mm' },
-    { value: 'Legal', label: 'Legal — 216 × 356 mm' },
-    { value: '4R', label: '4R — 102 × 152 mm' },
-    { value: '5R', label: '5R — 127 × 178 mm' },
+    { value: 'A4', label: 'A4 - 210 × 297 mm' },
+    { value: 'F4', label: 'F4 - 215 × 330 mm' },
+    { value: 'A5', label: 'A5 - 148 × 210 mm' },
+    { value: 'Letter', label: 'Letter - 216 × 279 mm' },
+    { value: 'Legal', label: 'Legal - 216 × 356 mm' },
+    { value: '4R', label: '4R - 102 × 152 mm' },
+    { value: '5R', label: '5R - 127 × 178 mm' },
     { value: 'Custom', label: t('custom') },
   ];
 
@@ -784,19 +788,19 @@ export default function App() {
               onDragLeave={() => setDragOver(false)}
               onDrop={onDropZoneDrop}
             >
-              <p className="dz-icon" aria-hidden="true">🖼️</p>
+              <div className="dz-icon" aria-hidden="true"><IconImage size={34} /></div>
               <p>{t('dropHint')}</p>
               <div className="btn-row">
                 <button type="button" id="pickPhotoBtn" className="btn btn-primary" onClick={(e) => { e.stopPropagation(); photoInputRef.current?.click(); }}>
-                  {t('choosePhoto')}
+                  <IconUpload size={16} /> {t('choosePhoto')}
                 </button>
                 <button type="button" id="cameraBtn" className="btn" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
-                  {t('takePhoto')}
+                  <IconCamera size={16} /> {t('takePhoto')}
                 </button>
               </div>
               <p className="hint">{t('orSample')}</p>
               <button type="button" id="sampleBtn" className="btn btn-ghost" onClick={(e) => { e.stopPropagation(); makeSamplePhoto(); }}>
-                {t('useSample')}
+                <IconImage size={16} /> {t('useSample')}
               </button>
               <input
                 type="file"
@@ -817,7 +821,7 @@ export default function App() {
               />
             </div>
             <p id="photoInfo" className="hint" role="status">{notice || t('noPhoto')}</p>
-            <p className="hint privacy">{t('privacyNote')}</p>
+            <p className="hint privacy privacy-row"><IconLock size={14} /><span>{t('privacyNote')}</span></p>
           </section>
 
           <section className="card" id="cropCard">
@@ -883,7 +887,7 @@ export default function App() {
                   setSettings((s) => ({ ...s, crops: { ...s.crops, [activeSize.id]: { ...DEFAULT_CROP } } }));
                 }}
               >
-                {t('resetCrop')}
+                <IconReset size={15} /> {t('resetCrop')}
               </button>
               <button
                 type="button"
@@ -894,7 +898,7 @@ export default function App() {
                   if (activeSize) updateCrop(activeSize.id, { flip: !activeCrop.flip });
                 }}
               >
-                {t('flip')}
+                <IconFlip size={15} /> {t('flip')}
               </button>
             </div>
           </section>
@@ -1046,7 +1050,7 @@ export default function App() {
                           aria-label="−"
                           onClick={() => updateSize(s.id, { count: clampInt(s.count - 1, 0, MAX_COUNT, 0) })}
                         >
-                          −
+                          <IconMinus size={14} />
                         </button>
                         <NumberField
                           className="count-input"
@@ -1061,7 +1065,7 @@ export default function App() {
                           aria-label="+"
                           onClick={() => updateSize(s.id, { count: clampInt(s.count + 1, 0, MAX_COUNT, 0) })}
                         >
-                          +
+                          <IconPlus size={14} />
                         </button>
                       </div>
                     </div>
@@ -1195,7 +1199,7 @@ export default function App() {
                 aria-label={t('zoomOut')}
                 onClick={() => update({ previewZoom: clampNum(previewZoom / 1.25, 0.25, 4, 1) })}
               >
-                −
+                <IconMinus size={15} />
               </button>
               <span id="zoomLevel" className="zoom-level">{Math.round(previewZoom * 100)}%</span>
               <button
@@ -1205,7 +1209,7 @@ export default function App() {
                 aria-label={t('zoomIn')}
                 onClick={() => update({ previewZoom: clampNum(previewZoom * 1.25, 0.25, 4, 1) })}
               >
-                +
+                <IconPlus size={15} />
               </button>
               <button
                 type="button"
@@ -1213,18 +1217,18 @@ export default function App() {
                 className="btn btn-small"
                 onClick={() => update({ previewZoom: 1 })}
               >
-                {t('fitPage')}
+                <IconFit size={15} /> {t('fitPage')}
               </button>
             </div>
             <div className="btn-row">
               <button type="button" id="printBtn" className="btn" onClick={() => window.print()}>
-                🖨️ <span>{t('print')}</span>
+                <IconPrint size={16} /> <span>{t('print')}</span>
               </button>
               <button type="button" id="pdfBtn" className="btn" onClick={onDownloadPdf}>
-                ⬇️ <span>{t('downloadPdf')}</span>
+                <IconDownload size={16} /> <span>{t('downloadPdf')}</span>
               </button>
               <button type="button" id="pngBtn" className="btn btn-primary" onClick={onDownloadPng}>
-                ⬇️ <span>{t('downloadPng')}</span>
+                <IconDownload size={16} /> <span>{t('downloadPng')}</span>
               </button>
             </div>
           </div>

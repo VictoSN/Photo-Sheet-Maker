@@ -11,7 +11,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const url = 'http://127.0.0.1:4173/';
 
 if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) {
-  console.log('dist/ missing — running npm run build first…');
+  console.log('dist/ missing - running npm run build first…');
   execSync('npm run build', { cwd: root, stdio: 'inherit' });
 }
 const server = spawn('npm run preview -- --port 4173 --host 127.0.0.1', {
@@ -273,6 +273,17 @@ try {
   await page.click('#fitZoomBtn');
   await page.waitForTimeout(150);
   ok('fit resets zoom to 100%', (await page.locator('#zoomLevel').innerText()).includes('100'));
+
+  // Phase 5 polish: SVG icons (no emoji), solid section rules, short gap label
+  ok('toolbar buttons use SVG icons', await page.evaluate(() =>
+    ['#printBtn', '#pdfBtn', '#pngBtn'].every(s => document.querySelector(s + ' svg'))));
+  ok('dropzone and privacy note use SVG icons', await page.evaluate(() =>
+    !!document.querySelector('.dz-icon svg') && !!document.querySelector('.privacy-row svg')));
+  ok('no emoji in toolbar buttons', await page.evaluate(() =>
+    !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/u.test(document.querySelector('.toolbar').innerText)));
+  ok('section heading rule is solid', await page.evaluate(() =>
+    getComputedStyle(document.querySelector('#uploadCard h2')).borderBottomStyle === 'solid'));
+  ok('gap label shortened', (await page.locator('label[for="gapInput"]').innerText()).trim() === 'Gap (mm)');
 
   // Phase 3 shell (desktop viewport still active): sidebar scrolls
   // independently while the paper stays fixed in the workspace.

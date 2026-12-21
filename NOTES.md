@@ -1,6 +1,6 @@
-# NOTES — autonomous build log
+# NOTES - autonomous build log
 
-## Update — Phase 4: header removal, landscape, zoom, resizable sidebar
+## Update - Phase 4: header removal, landscape, zoom, resizable sidebar
 
 The app header was removed (it only repeated the title/tagline) and the
 language selector moved to a small card at the bottom of the sidebar.
@@ -11,7 +11,16 @@ the whole sheet in the workspace on desktop). The sidebar width is
 draggable via the handle between sidebar and workspace (260 to 560 px,
 arrow keys work too, persisted in settings).
 
-## Update — Phase 1: TypeScript + React migration (supersedes decision 1 below)
+## Update - Phase 5: icons, solid rules, shorter wording
+
+All emoji were replaced with inline SVG icons in `src/icons.tsx`
+(upload, camera, image, print, download, lock, plus, minus, fit, flip,
+reset). Section divider lines are now solid instead of dashed. The gap
+field label is now just "Gap (mm)" in English and "Jarak (mm)" in
+Indonesian. Copy and docs were scrubbed of em dashes and semicolons in
+prose (code syntax is untouched).
+
+## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +
 react"): the vanilla build was rewritten as a proper **React 19 +
@@ -19,30 +28,30 @@ TypeScript + Vite** app (`src/App.tsx`, `src/layout.ts`, `src/i18n.ts`,
 `src/types.ts`, `src/exportUtils.ts`, `src/main.tsx`). jsPDF is now an npm
 dependency instead of a CDN script (the built-in fallback PDF writer is
 kept and unit-tested in `tests/pdf.test.mjs`). Deployment: GitHub Pages via
-`.github/workflows/deploy.yml` (builds `dist/` in CI; enable once under
+`.github/workflows/deploy.yml` (builds `dist/` in CI. Enable once under
 Settings → Pages → GitHub Actions), Vercel via its Vite preset. Unit tests
-import the TS engine directly (Node type-stripping); e2e serves
+import the TS engine directly (Node type-stripping). E2e serves
 `vite preview`. All feature behaviour and test coverage carried over.
 
-## Update — Phase 2: warm retro redesign
+## Update - Phase 2: warm retro redesign
 
 UI restyled to a warm, retro photo-shop look (cream paper, brown ink,
 terracotta/mustard accents, serif headings, dashed coupon-style cards and
-buttons) — deliberately plain/hand-made feeling rather than glossy "AI"
-styling. CSS-only change in `src/index.css`; print styles deliberately
+buttons) - deliberately plain/hand-made feeling rather than glossy "AI"
+styling. CSS-only change in `src/index.css`. Print styles deliberately
 unchanged (forced white page, no textured backgrounds printed).
 
-## Update — Phase 3: fixed paper workspace, scrolling sidebar
+## Update - Phase 3: fixed paper workspace, scrolling sidebar
 
 Layout now behaves like a desktop app (cf. PhotoSheet screenshot): the
 left control sidebar scrolls independently (`overflow-y:auto` within the
-viewport height) while the paper/preview pane stays put; the preview area
+viewport height) while the paper/preview pane stays put. The preview area
 has its own scroll region for very tall sheets. On mobile the layout
 falls back to normal page flow (preview first, controls below).
 
 ## Decisions made without asking (user was asleep)
 
-1. **No React/TypeScript runtime; vanilla ES2020 in `app.js`.**
+1. **No React/TypeScript runtime. Vanilla ES2020 in `app.js`.**
    The spec asked for "TypeScript + React, no build step" *and* listed
    deliverables `index.html / style.css / app.js`. A no-build React app
    needs an in-browser transpiler or CDN imports, which makes the page
@@ -56,15 +65,15 @@ falls back to normal page flow (preview first, controls below).
    engine is isolated so Node can unit-test it exactly as the browser runs it.
 3. **"White-background replacement"** is interpreted as compositing:
    transparent areas of the (cropped) photo are filled white when the
-   toggle is on; when off, PNG keeps transparency and the preview shows a
+   toggle is on. When off, PNG keeps transparency and the preview shows a
    checkerboard. Page background outside photos behaves the same way.
 4. **Cut guides** are drawn in the preview *and* in PDF/PNG exports
-   (thin dashed border per photo) — turn the toggle off for clean prints.
+   (thin dashed border per photo) - turn the toggle off for clean prints.
 5. **Overflow copies** are shown in the preview with a red dashed outline
    and excluded from print/PDF/PNG, with a warning banner. A single photo
    wider/taller than the usable area is flagged separately.
-6. **Counters clamp to 0–99** per size (the spec's "0–N" needed a number).
-7. **PDF export**: jsPDF via CDN is primary; if the CDN is unreachable a
+6. **Counters clamp to 0-99** per size (the spec's "0-N" needed a number).
+7. **PDF export**: jsPDF via CDN is primary. If the CDN is unreachable a
    small built-in PDF writer embeds the same JPEG at the exact page size,
    so export never hard-fails offline. Both paths are tested.
 8. **Sample photo** is generated on a canvas (no binary asset to license).
@@ -76,9 +85,9 @@ falls back to normal page flow (preview first, controls below).
 ## Testing performed
 
 - **Unit (`node tests/layout.test.js`, 9 tests):** 300 DPI mm→px exactness;
-  A4/F4/Custom packing; grouping (new row per size); wrapping within a
-  group; margin/gap arithmetic; exact-fit boundary; oversized warning;
-  zero margin/gap; zero counts; no overlaps between any tiles.
+  A4/F4/Custom packing, grouping (new row per size), wrapping within a
+  group, margin/gap arithmetic, exact-fit boundary, oversized warning,
+  zero margin/gap, zero counts, no overlaps between any tiles.
 - **E2E (`node tests/e2e.mjs`, 40 checks, Playwright + Edge headless):**
   sample upload, file-picker upload, drag & drop, paper switch A4→F4→Custom,
   overflow warning, Mini/Passport presets, counter editing, user
@@ -93,7 +102,7 @@ falls back to normal page flow (preview first, controls below).
 ## Bugs found & fixed during testing
 
 - CSS class mismatch (`.tile:not(.fits)` vs the `.not-fit` class actually
-  applied) made *every* tile show the red overflow outline and — worse —
+  applied) made *every* tile show the red overflow outline and - worse -
   would have hidden all tiles in print. Fixed to `.tile.not-fit` and
   locked in with print-emulation assertions in the e2e test.
 - Cut-guide `::after` was offset outside the tile but clipped by
@@ -114,10 +123,10 @@ settings (photo itself is intentionally not persisted), mobile layout.
 - **Single photo only** (per spec): one image is tiled at all sizes.
   Different crops per photo are not supported.
 - Print exactness still depends on the printer/driver honouring
-  100% scale and zero margins — the README documents the required dialog
-  settings; PDF/PNG exports are exact regardless.
+  100% scale and zero margins - the README documents the required dialog
+  settings. PDF/PNG exports are exact regardless.
 - EXIF orientation is left to the browser's image decoder (Chrome/Edge
-  handle phone photos correctly in tests via `drawImage`); not verified
+  handle phone photos correctly in tests via `drawImage`). Not verified
   against a real camera file with rotation metadata.
 - Pinch zoom is implemented but was only exercised via the zoom
   slider/wheel in automated tests (no touch device available).

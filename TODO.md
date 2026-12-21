@@ -1,4 +1,4 @@
-# Photo Sheet Maker — TODO
+# Photo Sheet Maker - TODO
 
 ## Core
 - [x] Upload photo via file picker
@@ -17,7 +17,7 @@
 ## Photo sizes & layout engine
 - [x] Presets 2×3, 3×4, 4×6, 3×5, 2×1 cm, all editable (cm inputs)
 - [x] "Custom size" add button; remove-size button
-- [x] Per-size counter (+/− buttons + number input, clamped 0–99)
+- [x] Per-size counter (+/− buttons + number input, clamped 0-99)
 - [x] Layout: group by size, one size per row group, wrap within group when width exceeded, new row for each size
 - [x] Warning when items don't fit on the page (and when a single photo is wider than the usable width)
 
@@ -45,28 +45,35 @@
 - [x] `NOTES.md` with autonomous decisions and status summary
 
 ## Testing
-- [x] Unit test layout engine (Node): row wrapping, one row group per size, margins/gaps exact, no overflow past usable area, warning flags — for A4, F4, Custom, plus 4R/gap-0/margin-0 edge cases
+- [x] Unit test layout engine (Node): row wrapping, one row group per size, margins/gaps exact, no overflow past usable area, warning flags - for A4, F4, Custom, plus 4R/gap-0/margin-0 edge cases
 - [x] Verify mm→px conversion exact at 300 DPI (25.4 mm/in ⇒ 11.811023622 px/mm)
 - [x] Headless browser (Playwright if available): upload sample image, change paper, change counters, apply preset, save/delete user preset, switch language, crop zoom/pan, export PDF/PNG, print CSS present, zero console errors
 - [x] Final full test pass; update README/TODO/NOTES
 
-## Phase 1 — TypeScript + React migration
+## Phase 1 - TypeScript + React migration
 - [x] Rewrite as React + TypeScript + Vite (`src/*.tsx/ts`, typed layout engine, i18n, types)
 - [x] jsPDF as npm dependency (fallback writer kept + unit-tested); GitHub Pages Actions deploy; Vercel Vite preset
 - [x] Tests against the built React app (unit + e2e via vite preview), tsc clean
 
-## Phase 2 — Retro warm redesign
+## Phase 2 - Retro warm redesign
 - [x] Warm retro visual redesign (cream/terracotta/mustard, serif headings, hand-made photo-shop feel, not glossy/AI-like)
 - [x] Visual check (desktop + mobile screenshots inspected)
 
-## Phase 3 — Fixed paper workspace + scrolling sidebar
+## Phase 3 - Fixed paper workspace + scrolling sidebar
 - [x] Sidebar scrolls independently; paper stays fixed in viewport (desktop app-like shell, cf. reference screenshot)
 - [x] Mobile fallback keeps normal flow; print output unchanged
 - [x] E2E asserts sidebar scrolls while page/paper position is unchanged (44 checks green)
 
-## Phase 4 — Header removal, landscape paper, zoom, resizable sidebar
+## Phase 4 - Header removal, landscape paper, zoom, resizable sidebar
 - [x] Remove the Photo Sheet Maker header; language selector moved to the bottom of the sidebar
 - [x] Portrait/landscape paper orientation (custom sizes swap too, exports and print follow)
 - [x] Preview zoom controls (− / % / + / Fit) in the toolbar
 - [x] Draggable sidebar resize handle (keyboard arrows too, width persisted)
 - [x] E2E covers header absence, landscape swap, sidebar drag, zoom (51 checks green)
+
+## Phase 5 - Icons, solid rules, wording polish
+- [x] Replace all emoji with inline SVG icons (`src/icons.tsx`)
+- [x] Solid lines for borders between sections (headings and sidebar cards)
+- [x] Shorten gap wording (drop "between photos" / "antar foto")
+- [x] No em dashes or semicolons in UI copy and doc prose
+- [x] E2E asserts SVG icons present, no emoji in toolbar, solid rule, short gap label (56 checks green)

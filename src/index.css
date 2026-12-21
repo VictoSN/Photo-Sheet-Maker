@@ -1,4 +1,4 @@
-/* Photo Sheet Maker — warm retro photo-shop styling.
+/* Photo Sheet Maker - warm retro photo-shop styling.
    Cream paper, brown ink, terracotta + mustard, serif display type,
    dashed coupon borders and hard offset shadows. Print rules at the
    bottom force a plain white page and exact mm sizing. */
@@ -38,7 +38,7 @@ body {
 h1 { font-family: var(--serif); font-size: 1.45rem; margin: 0; letter-spacing: .01em; }
 h2 {
   font-family: var(--serif); font-size: 1.08rem; margin: 0 0 .65rem;
-  padding-bottom: .35rem; border-bottom: 2px dashed var(--line);
+  padding-bottom: .35rem; border-bottom: 1.5px solid var(--line-dark);
 }
 h3 {
   font-family: var(--serif); font-size: .95rem; margin: 1rem 0 .45rem;
@@ -56,29 +56,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 }
 .hint { font-size: .8rem; color: var(--muted); margin: .45rem 0 0; }
 .privacy { color: #5d6b2f; }
-
-/* ---------- header: the shop signboard ---------- */
-.app-header {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: .85rem 1.2rem; background: var(--sign-bg); color: var(--sign-ink);
-  border-bottom: 4px double var(--mustard);
-  position: sticky; top: 0; z-index: 20; flex-wrap: wrap;
-}
-.brand { display: flex; align-items: center; gap: .75rem; }
-.brand p { margin: 0; font-size: .85rem; font-style: italic; font-family: var(--serif); color: #d9c39c; }
-.brand-mark {
-  width: 38px; height: 38px; border-radius: 4px; flex: none; transform: rotate(-3deg);
-  background:
-    linear-gradient(#fffaf0 0 0) 4px 4px / 15px 13px no-repeat,
-    linear-gradient(#f3ddc8 0 0) 21px 4px / 13px 13px no-repeat,
-    linear-gradient(#f3ddc8 0 0) 4px 21px / 13px 13px no-repeat,
-    linear-gradient(#fffaf0 0 0) 21px 21px / 13px 13px no-repeat,
-    var(--accent);
-  border: 2px solid var(--mustard);
-}
-.header-ctrl { display: flex; align-items: center; gap: .5rem; }
-.header-ctrl label { margin: 0; color: #d9c39c; }
-.header-ctrl select { width: auto; background: #4a3626; color: var(--sign-ink); border-color: var(--mustard); }
+.privacy-row { display: flex; gap: .35rem; align-items: flex-start; }
+.privacy-row svg { flex: none; margin-top: 2px; }
 
 /* ---------- layout ---------- */
 .layout {
@@ -88,7 +67,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .panel { display: flex; flex-direction: column; gap: 1rem; }
 
 /* Desktop app shell (>900px): fixed header/footer, sidebar scrolls on its
-   own, paper workspace stays put — like the reference desktop app. */
+   own, paper workspace stays put - like the reference desktop app. */
 @media (min-width: 901px) {
   #root { display: flex; flex-direction: column; height: 100dvh; }
   .app-header { flex: none; position: static; }
@@ -108,7 +87,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   .panel::-webkit-scrollbar-thumb { background: var(--line-dark); border-radius: 4px; }
   .panel .card {
     background: transparent; border: none; box-shadow: none; border-radius: 0;
-    border-bottom: 2px dashed var(--line); padding: 1rem .15rem;
+    border-bottom: 1.5px solid var(--line); padding: 1rem .15rem;
   }
   .panel .card:last-child { border-bottom: none; }
   .preview-pane { display: flex; flex-direction: column; min-height: 0; }
@@ -154,6 +133,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .btn-row { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
 .btn-row.wrap { flex-wrap: wrap; }
 .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   font: inherit; font-size: .88rem; font-weight: 700; letter-spacing: .02em; cursor: pointer;
   border: 1.5px solid var(--line-dark); background: #fffdf6; color: var(--ink);
   border-radius: 4px; padding: .55rem .9rem;
@@ -161,6 +141,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 }
 .btn:hover { border-color: var(--accent); background: #fdf3e0; }
 .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(74, 52, 32, .2); }
+.btn svg { flex: none; }
 .btn-primary { background: var(--accent); border-color: var(--accent-dark); color: #fff7e8; }
 .btn-primary:hover { background: var(--accent-dark); }
 .btn-ghost { border-style: dashed; color: var(--accent-dark); background: transparent; box-shadow: none; }
@@ -175,7 +156,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .dropzone:hover, .dropzone:focus-visible { border-color: var(--accent); }
 .dropzone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
 .dropzone p { margin: .3rem 0; }
-.dz-icon { font-size: 2rem; margin: 0; filter: sepia(.45); }
+.dz-icon { margin: 0; color: var(--accent); display: flex; justify-content: center; }
 .dropzone .btn-row { justify-content: center; flex-wrap: wrap; }
 
 /* ---------- crop ---------- */
@@ -273,7 +254,6 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .layout { grid-template-columns: 1fr; padding: .7rem; }
   .panel { order: 2; }
   .preview-pane { order: 1; }
-  .app-header { position: static; }
 }
 @media (max-width: 480px) {
   .toolbar .btn-row { width: 100%; }
@@ -290,7 +270,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   @page { margin: 0; } /* size is injected by app.js to match the selected paper */
   html, body { background: #fff !important; }
   body { color: #000; }
-  .no-print, .app-header, footer, .preview-note { display: none !important; }
+  .no-print, footer, .preview-note { display: none !important; }
   .layout { display: block; padding: 0; margin: 0; max-width: none; }
   .preview-pane { margin: 0; }
   #previewScroll { overflow: visible; margin: 0; padding: 0; }

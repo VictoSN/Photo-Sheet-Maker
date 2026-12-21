@@ -1,0 +1,128 @@
+import type { ReactNode } from 'react';
+
+/** Small inline SVG icons (stroke style, currentColor). No emoji anywhere in the UI. */
+
+interface IconProps {
+  size?: number;
+  className?: string;
+}
+
+function Base({ size = 18, className, children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function IconImage(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M4 17l5-5 3.5 3.5L15 13l5 5" />
+    </Base>
+  );
+}
+
+export function IconCamera(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="8" width="18" height="11" rx="2" />
+      <path d="M9 8l1.5-2.5h3L15 8" />
+      <circle cx="12" cy="13.5" r="3.2" />
+    </Base>
+  );
+}
+
+export function IconUpload(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 16V5m0 0L8 9m4-4 4 4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </Base>
+  );
+}
+
+export function IconDownload(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 4v11m0 0l-4-4m4 4 4-4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </Base>
+  );
+}
+
+export function IconPrint(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M7 8V4h10v4" />
+      <rect x="4" y="8" width="16" height="7" rx="1" />
+      <rect x="7" y="13" width="10" height="7" rx="1" />
+    </Base>
+  );
+}
+
+export function IconLock(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      <circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
+    </Base>
+  );
+}
+
+export function IconPlus(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Base>
+  );
+}
+
+export function IconMinus(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 12h14" />
+    </Base>
+  );
+}
+
+export function IconFit(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />
+    </Base>
+  );
+}
+
+export function IconFlip(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 3v18" strokeDasharray="2.5 2.5" />
+      <path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4" />
+    </Base>
+  );
+}
+
+export function IconReset(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4.5 10a8 8 0 1 1-.6 5.5" />
+      <path d="M4 4v6h6" />
+    </Base>
+  );
+}
