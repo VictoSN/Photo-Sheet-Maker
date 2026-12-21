@@ -461,6 +461,8 @@ try {
     };
   });
   ok('mobile navbar font and icons are larger without overflow', navSize.fontPx >= 12.5 && navSize.iconW >= 22 && navSize.noOverflow, JSON.stringify(navSize));
+  const navH = await page.locator('.mobile-nav').boundingBox().then(b => b.height);
+  ok('mobile navbar height is fixed regardless of URL bar state', navH >= 60 && navH <= 76, String(navH));
   await page.locator('.mobile-nav-btn').nth(1).click(); // Paper
   await page.waitForTimeout(450);
   const sheet = await page.evaluate(() => {

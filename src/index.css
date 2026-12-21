@@ -341,11 +341,15 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
     background: var(--sign-bg); color: var(--sign-ink);
     border-top: 3px double var(--mustard);
-    padding-bottom: env(safe-area-inset-bottom);
+    /* Fixed height so the bar cannot balloon when the browser URL bar is
+       visible. Android Chrome can report a huge safe-area inset in that
+       state, which used to stretch the bar with empty brown padding. */
+    height: 4.3rem;
+    padding-bottom: min(env(safe-area-inset-bottom, 0px), 10px);
   }
   .mobile-nav-btn {
-    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; min-height: 4rem; padding: .45rem .1rem;
+    flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: .3rem .1rem;
     background: none; border: none; color: var(--sign-ink);
     font-size: .8rem; font-weight: 700; letter-spacing: .02em; cursor: pointer;
   }

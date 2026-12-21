@@ -202,6 +202,16 @@ Static assets use stale-while-revalidate. Installed or home-screen
 launches have no browser URL bar at all, which also solves the mobile
 chrome space problem from Phase 23 in browser mode.
 
+## Update - Phase 25: fixed mobile navbar height
+
+The bottom navbar used the full safe-area-inset-bottom value as padding.
+On Android Chrome that inset can balloon while the URL bar is visible,
+which stretched the bar with an empty brown strip under the buttons.
+The bar now has a fixed height of 4.3rem and the safe-area padding is
+capped at 10 px with min(). Buttons fill the fixed height with content
+centred, so the bar looks identical in both URL bar states. The sheet
+bottom offset already matched the old bar height, so nothing else moved.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

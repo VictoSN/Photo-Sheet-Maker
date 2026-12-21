@@ -182,6 +182,11 @@
 - [x] Document install steps for Android and iPhone in the README
 - [x] E2E covers service worker registration and manifest contents (96 checks green)
 
+## Phase 25 - Fixed mobile navbar height
+- [x] Cap safe-area bottom padding on the navbar at 10 px so it cannot balloon when the URL bar is visible
+- [x] Give the navbar a fixed height with buttons filling it, content centred
+- [x] E2E covers navbar height staying bounded (97 checks green)
+
 ## Phase 19 - Restore mobile sheet header, keep navbar toggle
 - [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
 - [x] Keep tap-to-close on the active navbar item from Phase 16
