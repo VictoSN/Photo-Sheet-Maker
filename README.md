@@ -84,6 +84,13 @@ loads always check the network first.
 - Millimetre math is exact: CSS `mm` units, PDF `MediaBox` in points
   (mm × 72 / 25.4), and PNG at 300 DPI (mm × 300 / 25.4 px, A4 ⇒ 2480 × 3508 px).
 - Cut guides, when enabled, are drawn on the sheet (and in PDF/PNG exports).
+- **Android:** Chrome's HTML print preview can shrink pages to the printer
+  printable area and ignore the requested paper size, so physical sizes
+  come out wrong. The Print button on Android therefore opens the
+  exact-size PDF instead. Print that PDF at 100% with the matching paper
+  size for exact millimetre output. HTML printing on other platforms also
+  converts dimensions to reference pixels at print time, which avoids a
+  known Android mm-unit miscalculation.
 
 ## Files
 

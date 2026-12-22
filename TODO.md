@@ -182,6 +182,12 @@
 - [x] Document install steps for Android and iPhone in the README
 - [x] E2E covers service worker registration and manifest contents (96 checks green)
 
+## Phase 27 - Android print size fix
+- [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
+- [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint
+- [x] Neutralize mobile full-height layout rules inside print media
+- [x] E2E covers mm-to-px conversion and the Android PDF print path with a spoofed Android user agent (101 checks green)
+
 ## Phase 25 - Fixed mobile navbar height
 - [x] Cap safe-area bottom padding on the navbar at 10 px so it cannot balloon when the URL bar is visible
 - [x] Give the navbar a fixed height with buttons filling it, content centred

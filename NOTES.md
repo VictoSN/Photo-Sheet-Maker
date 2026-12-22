@@ -221,6 +221,21 @@ same desaturation, with a CSS grayscale filter on preview tiles as a belt
 and braces layer for HTML printing. Canvas filter is used when available
 with a per-pixel luminance fallback for engines without it.
 
+## Update - Phase 27: Android print size fix
+
+Android Chrome print preview can shrink HTML content to the printer
+printable area, ignore the CSS page size for physical printers, and in
+some versions miscalculate CSS millimetres. Two mitigations were added.
+First, the Print button on Android now builds the exact-size PDF (the
+same blob as the PDF download) and opens it in a new tab, since browsers
+print a PDF whose page matches the selected paper at actual size instead
+of shrinking it. A notice explains this, and the download is the fallback
+if the popup is blocked. Second, the HTML print path converts page and
+tile dimensions from mm to reference pixels on beforeprint and restores
+them on afterprint, which sidesteps the mm miscalculation while staying
+physically identical at 96 px per inch. Print media rules also neutralize
+the mobile full-height layout so the sheet starts at the page corner.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

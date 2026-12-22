@@ -403,6 +403,44 @@ export default function App() {
     styleEl.textContent = `@page { size: ${dims.wMM}mm ${dims.hMM}mm; margin: 0; }`;
   }, [dims]);
 
+  /**
+   * Some Android print engines miscalculate CSS mm units. For HTML
+   * printing, convert page and tile dimensions from mm to reference px
+   * (96 per inch, physically identical) right before printing and put the
+   * mm values back afterwards. Screen layout is untouched.
+   */
+  useEffect(() => {
+    const saved = new Map<HTMLElement, string>();
+    const props = ['width', 'height', 'left', 'top'] as const;
+    const convert = () => {
+      const els: HTMLElement[] = [];
+      if (pageRef.current) els.push(pageRef.current);
+      document.querySelectorAll<HTMLElement>('.tile').forEach((el) => els.push(el));
+      els.forEach((el) => {
+        const original = props.map((p) => el.style.getPropertyValue(p)).join('|');
+        saved.set(el, original);
+        props.forEach((p) => {
+          const v = el.style.getPropertyValue(p);
+          if (v.endsWith('mm')) {
+            el.style.setProperty(p, `${(parseFloat(v) * 96) / 25.4}px`);
+          }
+        });
+      });
+    };
+    const restore = () => {
+      saved.forEach((original, el) => {
+        original.split('|').forEach((v, i) => el.style.setProperty(props[i], v));
+      });
+      saved.clear();
+    };
+    window.addEventListener('beforeprint', convert);
+    window.addEventListener('afterprint', restore);
+    return () => {
+      window.removeEventListener('beforeprint', convert);
+      window.removeEventListener('afterprint', restore);
+    };
+  }, []);
+
   /* preview scaling: page stays in real mm, wrapper scales it to fit.
      The whole sheet is fitted into the workspace (width and height) so
      the paper stays put, on desktop and on mobile alike. */
@@ -884,9 +922,9 @@ export default function App() {
     }, 'image/png');
   };
 
-  const onDownloadPdf = () => {
+  /** Build the exact-size PDF once, shared by download and Android print. */
+  const buildPdfBlob = useCallback((): Blob => {
     const canvas = buildExportCanvas();
-    const done = () => setNotice(t('exportedPdf'));
     try {
       const portrait = dims.wMM <= dims.hMM;
       const doc = new jsPDF({
@@ -896,15 +934,38 @@ export default function App() {
         compress: true,
       });
       doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, dims.wMM, dims.hMM, undefined, 'FAST');
-      doc.save(sheetBaseName('pdf'));
-      done();
+      return doc.output('blob');
     } catch {
-      downloadBlob(
-        makePdfBlob(canvas.toDataURL('image/jpeg', 0.92), canvas.width, canvas.height, dims.wMM, dims.hMM),
-        sheetBaseName('pdf'),
-      );
-      done();
+      return makePdfBlob(canvas.toDataURL('image/jpeg', 0.92), canvas.width, canvas.height, dims.wMM, dims.hMM);
     }
+  }, [buildExportCanvas, dims]);
+
+  const onDownloadPdf = () => {
+    downloadBlob(buildPdfBlob(), sheetBaseName('pdf'));
+    setNotice(t('exportedPdf'));
+  };
+
+  /**
+   * Android Chrome print preview can shrink HTML to the printer printable
+   * area and may ignore the CSS page size for physical printers, so sizes
+   * come out wrong. Route Android through the exact-size PDF instead,
+   * which browsers print at actual size when the paper matches. Other
+   * platforms keep the normal HTML print path.
+   */
+  const onPrint = () => {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (!isAndroid) {
+      window.print();
+      return;
+    }
+    const blob = buildPdfBlob();
+    const url = URL.createObjectURL(blob);
+    const opened = window.open(url, '_blank');
+    if (!opened) {
+      downloadBlob(blob, sheetBaseName('pdf'));
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+    setNotice(t('printAndroidHint'));
   };
 
   /* ---------------- warnings / summary ---------------- */
@@ -1459,7 +1520,7 @@ export default function App() {
               </button>
             </div>
             <div className="btn-row export-ctrls">
-              <button type="button" id="printBtn" className="btn" onClick={() => window.print()}>
+              <button type="button" id="printBtn" className="btn" onClick={onPrint}>
                 <IconPrint size={16} /> <span>{t('print')}</span>
               </button>
               <button type="button" id="pdfBtn" className="btn" onClick={onDownloadPdf}>

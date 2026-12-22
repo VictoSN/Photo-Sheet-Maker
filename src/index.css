@@ -383,8 +383,10 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   html, body { background: #fff !important; }
   body { color: #000; }
   .no-print, footer, .preview-note { display: none !important; }
-  .layout { display: block; padding: 0; margin: 0; max-width: none; }
-  .preview-pane { margin: 0; }
+  #root { height: auto !important; }
+  body { padding-bottom: 0 !important; }
+  .layout { display: block; padding: 0; margin: 0; max-width: none; height: auto !important; }
+  .preview-pane { margin: 0; height: auto !important; display: block !important; }
   #previewScroll { overflow: visible; margin: 0; padding: 0; max-height: none; }
   #previewScaler { width: auto !important; height: auto !important; margin: 0 !important; }
   #page {

@@ -252,6 +252,36 @@ try {
     document.querySelectorAll('.tile.not-fit').length === 0));
   await page.emulateMedia({ media: 'screen' });
 
+  // Phase 27: beforeprint converts mm dimensions to reference px, afterprint restores mm
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  const pxWidth = await page.evaluate(() => parseFloat(document.getElementById('page').style.width));
+  ok('beforeprint converts page width from mm to px', Math.abs(pxWidth - (210 * 96) / 25.4) < 0.5, String(pxWidth));
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  ok('afterprint restores mm page width', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
+
+  // Phase 27: Android print routes through the exact-size PDF
+  await page.evaluate(() => {
+    window.__origUA = navigator.userAgent;
+    window.__origOpen = window.open;
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', configurable: true });
+    window.open = (url) => { window.__openedPdfUrl = url; return {}; };
+  });
+  await page.click('#printBtn');
+  await page.waitForTimeout(600);
+  const androidPrint = await page.evaluate(async () => {
+    let header = '';
+    if (window.__openedPdfUrl) {
+      const buf = await (await fetch(window.__openedPdfUrl)).arrayBuffer();
+      header = new TextDecoder().decode(new Uint8Array(buf).slice(0, 4));
+    }
+    return { header, notice: document.getElementById('photoInfo').textContent };
+  });
+  ok('Android print opens exact-size PDF instead of HTML print', androidPrint.header === '%PDF' && androidPrint.notice.includes('exact-size'), JSON.stringify(androidPrint));
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: window.__origUA, configurable: true });
+    window.open = window.__origOpen;
+  });
+
   // (offline fallback PDF writer is unit-tested in tests/pdf.test.mjs;
   //  jsPDF is now bundled by Vite instead of loaded from a CDN)
 

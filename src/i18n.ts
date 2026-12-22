@@ -101,7 +101,8 @@ const BASE_STRINGS = {
     "other": "Other",
     "colorMode": "Color mode",
     "color": "Color",
-    "grayscale": "Grayscale"
+    "grayscale": "Grayscale",
+    "printAndroidHint": "Android print preview can shrink HTML pages. The exact-size PDF was opened instead. Print it at 100% scale."
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -184,7 +185,8 @@ const BASE_STRINGS = {
     "other": "Lainnya",
     "colorMode": "Mode warna",
     "color": "Warna",
-    "grayscale": "Skala abu"
+    "grayscale": "Skala abu",
+    "printAndroidHint": "Pratinjau cetak Android dapat mengecilkan halaman HTML. PDF ukuran tepat dibuka sebagai gantinya. Cetak pada skala 100%."
   }
 } as const;
 
