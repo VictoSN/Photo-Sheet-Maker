@@ -181,12 +181,21 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .crop-viewport:active { cursor: grabbing; }
 .crop-viewport img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
 .crop-viewport .flip { transform: scaleX(-1); }
+.crop-edge {
+  position: absolute; z-index: 3; touch-action: none;
+  background: rgba(180, 85, 29, .28);
+}
+.crop-edge:hover { background: rgba(180, 85, 29, .55); }
+.edge-left { left: 0; top: 0; bottom: 0; width: 16px; cursor: ew-resize; border-right: 2px solid var(--accent); }
+.edge-right { right: 0; top: 0; bottom: 0; width: 16px; cursor: ew-resize; border-left: 2px solid var(--accent); }
+.edge-top { top: 0; left: 0; right: 0; height: 16px; cursor: ns-resize; border-bottom: 2px solid var(--accent); }
+.edge-bottom { bottom: 0; left: 0; right: 0; height: 16px; cursor: ns-resize; border-top: 2px solid var(--accent); }
 .crop-empty {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   color: var(--muted); font-family: var(--serif); font-style: italic;
   font-size: .95rem; padding: 1rem; text-align: center;
 }
-.crop-ctrls { display: flex; align-items: center; gap: .5rem; margin-top: .6rem; }
+.crop-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
 .crop-ctrls label { margin: 0; flex: none; }
 .crop-ctrls input[type="range"] { flex: 1; accent-color: var(--accent); }
 

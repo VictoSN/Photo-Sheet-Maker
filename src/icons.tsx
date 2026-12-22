@@ -196,6 +196,15 @@ export function IconShare(props: IconProps) {
   );
 }
 
+export function IconRotate(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M21 12a9 9 0 1 1-2.6-6.3" />
+      <path d="M21 3v6h-6" />
+    </Base>
+  );
+}
+
 export function IconReset(props: IconProps) {
   return (
     <Base {...props}>

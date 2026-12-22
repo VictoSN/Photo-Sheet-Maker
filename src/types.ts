@@ -13,12 +13,29 @@ export interface PhotoSize {
   count: number;
 }
 
+export type RotationDeg = 0 | 90 | 180 | 270;
+
+export interface CropInsets {
+  /** Fraction of the rotated image width/height trimmed from each side, 0 to 0.45 */
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * One global crop for the whole photo, shared by every output size.
+ * The base image is the original after rotation, flip, and edge insets.
+ * Zoom and pan then cover-fit that base into each tile aspect ratio.
+ */
 export interface CropState {
   zoom: number;
   /** 0..1 fraction of the overflow the image is panned across */
   fx: number;
   fy: number;
   flip: boolean;
+  rotation: RotationDeg;
+  insets: CropInsets;
 }
 
 export interface UserPresetSize {
@@ -51,8 +68,7 @@ export interface Settings {
   whiteBg: boolean;
   sizes: PhotoSize[];
   userPresets: UserPreset[];
-  crops: Record<string, CropState>;
-  activeCropSizeId: string | null;
+  crop: CropState;
 }
 
 export interface LoadedImage {

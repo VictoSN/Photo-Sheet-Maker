@@ -201,6 +201,12 @@
 - [x] Mobile crop controls (zoom slider, Reset, Flip) move above the crop preview
 - [x] E2E covers hidden drag hint and controls above preview positioning (106 checks green)
 
+## Phase 34 - Global crop with edge cropping and rotate
+- [x] Replace per-size crops with one shared crop (zoom, pan, flip, rotation, edge insets) so adjustments apply to every photo size
+- [x] Add draggable edge handles on all four sides of the crop preview to trim left, right, top, and bottom
+- [x] Add a Rotate button cycling 0, 90, 180, and 270 degrees, kept alongside Zoom, Reset, and Flip
+- [x] E2E covers rotate changing every tile and edge drag changing the shared crop (108 checks green)
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

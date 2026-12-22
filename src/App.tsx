@@ -8,11 +8,11 @@ import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare,
+  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
-  ColorMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, Settings, UserPreset,
+  ColorMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, UserPreset,
 } from './types';
 
 const STORAGE_KEY = 'photoSheetMaker.v1';
@@ -40,7 +40,10 @@ function trimNum(v: number): string {
 function labelOf(size: { wCm: number; hCm: number }): string {
   return `${fmtCm(size.wCm)}×${fmtCm(size.hCm)}`;
 }
-const DEFAULT_CROP: CropState = { zoom: 1, fx: 0.5, fy: 0.5, flip: false };
+const DEFAULT_CROP: CropState = {
+  zoom: 1, fx: 0.5, fy: 0.5, flip: false, rotation: 0,
+  insets: { left: 0, right: 0, top: 0, bottom: 0 },
+};
 
 function defaultSizes(): PhotoSize[] {
   return [
@@ -68,8 +71,26 @@ function defaultSettings(): Settings {
     whiteBg: true,
     sizes: defaultSizes(),
     userPresets: [],
-    crops: {},
-    activeCropSizeId: null,
+    crop: { ...DEFAULT_CROP, insets: { ...DEFAULT_CROP.insets } },
+  };
+}
+
+function normalizeCrop(raw: Partial<CropState> | undefined): CropState {
+  const rotations: RotationDeg[] = [0, 90, 180, 270];
+  const rot = rotations.includes(raw?.rotation as RotationDeg) ? (raw?.rotation as RotationDeg) : 0;
+  const ins = raw?.insets;
+  return {
+    zoom: clampNum(Number(raw?.zoom), 1, 4, 1),
+    fx: clampNum(Number(raw?.fx), 0, 1, 0.5),
+    fy: clampNum(Number(raw?.fy), 0, 1, 0.5),
+    flip: !!raw?.flip,
+    rotation: rot,
+    insets: {
+      left: clampNum(Number(ins?.left), 0, 0.45, 0),
+      right: clampNum(Number(ins?.right), 0, 0.45, 0),
+      top: clampNum(Number(ins?.top), 0, 0.45, 0),
+      bottom: clampNum(Number(ins?.bottom), 0, 0.45, 0),
+    },
   };
 }
 
@@ -94,7 +115,7 @@ function loadInitialSettings(): Settings {
     if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
     if (merged.colorMode !== 'color' && merged.colorMode !== 'grayscale') merged.colorMode = 'color';
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
-    if (!merged.crops || typeof merged.crops !== 'object') merged.crops = {};
+    merged.crop = normalizeCrop(merged.crop);
     return merged;
   } catch {
     return base;
@@ -146,17 +167,63 @@ function applyGrayscale(ctx: CanvasRenderingContext2D, tw: number, th: number): 
   ctx.putImageData(imageData, 0, 0);
 }
 
+type CropSource = HTMLImageElement | HTMLCanvasElement;
+
+function sourceSize(src: CropSource): { w: number; h: number } {
+  return src instanceof HTMLCanvasElement
+    ? { w: src.width, h: src.height }
+    : { w: src.naturalWidth, h: src.naturalHeight };
+}
+
+/**
+ * Build the shared base image for one photo: rotate, flip, then trim the
+ * edge insets. Every output size cover-fits from this base, so zoom, pan,
+ * flip, rotation, and edge crops apply to all sizes at once. The result is
+ * capped at 2400 px on its long side to keep drag previews responsive.
+ */
+function makeBaseCanvas(img: HTMLImageElement, crop: CropState): HTMLCanvasElement {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const cap = Math.min(1, 2400 / Math.max(iw, ih));
+  const sw = Math.max(1, Math.round(iw * cap));
+  const sh = Math.max(1, Math.round(ih * cap));
+  const rotated = crop.rotation === 90 || crop.rotation === 270;
+  const rotW = rotated ? sh : sw;
+  const rotH = rotated ? sw : sh;
+  const rotCanvas = document.createElement('canvas');
+  rotCanvas.width = rotW;
+  rotCanvas.height = rotH;
+  const rctx = rotCanvas.getContext('2d');
+  if (!rctx) return rotCanvas;
+  rctx.translate(rotW / 2, rotH / 2);
+  rctx.rotate((crop.rotation * Math.PI) / 180);
+  if (crop.flip) rctx.scale(-1, 1);
+  rctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+
+  const ins = crop.insets;
+  const cx = Math.round(ins.left * rotW);
+  const cy = Math.round(ins.top * rotH);
+  const cw = Math.max(1, Math.round(rotW * (1 - ins.left - ins.right)));
+  const ch = Math.max(1, Math.round(rotH * (1 - ins.top - ins.bottom)));
+  const out = document.createElement('canvas');
+  out.width = cw;
+  out.height = ch;
+  const octx = out.getContext('2d');
+  if (octx) octx.drawImage(rotCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+  return out;
+}
+
 function drawCropToCanvas(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  source: CropSource,
   crop: CropState,
   whiteBg: boolean,
   tw: number,
   th: number,
   grayscale = false,
 ): void {
-  const iw = img.naturalWidth;
-  const ih = img.naturalHeight;
+  const { w: iw, h: ih } = sourceSize(source);
+  const img = source;
   const s0 = Math.max(tw / iw, th / ih);
   const s = s0 * crop.zoom;
   const dw = iw * s;
@@ -170,25 +237,9 @@ function drawCropToCanvas(
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, tw, th);
   }
-  if (!crop.flip) {
-    ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, tw, th);
-  } else {
-    const tmp = document.createElement('canvas');
-    tmp.width = tw;
-    tmp.height = th;
-    const tctx = tmp.getContext('2d');
-    if (!tctx) return;
-    if (whiteBg) {
-      tctx.fillStyle = '#ffffff';
-      tctx.fillRect(0, 0, tw, th);
-    }
-    tctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, tw, th);
-    ctx.save();
-    ctx.translate(tw, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(tmp, 0, 0);
-    ctx.restore();
-  }
+  // Flip and rotation already live in the base canvas. This draw only
+  // cover-fits the base into the tile aspect with shared zoom and pan.
+  ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, tw, th);
   if (grayscale) applyGrayscale(ctx, tw, th);
 }
 
@@ -273,6 +324,10 @@ export default function App() {
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const edgeDragRef = useRef<{
+    edge: keyof CropState['insets']; startX: number; startY: number;
+    startInsets: CropState['insets']; w: number; h: number;
+  } | null>(null);
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
   const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
   const previewPointersRef = useRef(new Map<number, { x: number; y: number }>());
@@ -281,7 +336,7 @@ export default function App() {
   const {
     lang, paperPreset, orientation, colorMode, sidebarWidth, previewZoom,
     customWMM, customHMM, marginMM, gapMM,
-    guides, whiteBg, sizes, userPresets, crops, activeCropSizeId,
+    guides, whiteBg, sizes, userPresets, crop: globalCrop,
   } = settings;
 
   const t = useCallback((key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
@@ -360,26 +415,26 @@ export default function App() {
     return m;
   }, [sizes]);
 
-  const activeSize: PhotoSize | null =
-    sizes.find((s) => s.id === activeCropSizeId) ?? sizes[0] ?? null;
-  const activeCrop: CropState = (activeSize && crops[activeSize.id]) || DEFAULT_CROP;
-
-  const updateCrop = useCallback((sizeId: string, partial: Partial<CropState>) => {
-    setSettings((s) => ({
-      ...s,
-      crops: {
-        ...s.crops,
-        [sizeId]: { ...(s.crops[sizeId] ?? DEFAULT_CROP), ...partial },
-      },
-    }));
+  const updateCrop = useCallback((partial: Partial<CropState>) => {
+    setSettings((s) => ({ ...s, crop: { ...s.crop, ...partial } }));
   }, []);
+
+  /* Shared base image after rotation, flip, and edge insets. */
+  const baseCanvas = useMemo<HTMLCanvasElement | null>(() => {
+    if (!loadedImage) return null;
+    return makeBaseCanvas(loadedImage.img, globalCrop);
+  }, [loadedImage, globalCrop]);
+
+  const baseUrl = useMemo(
+    () => (baseCanvas ? baseCanvas.toDataURL('image/jpeg', 0.9) : null),
+    [baseCanvas],
+  );
 
   /* preview crops per size (data URLs for <img> tiles) */
   const previewUrls = useMemo(() => {
     const map = new Map<string, string>();
-    if (!loadedImage) return map;
+    if (!baseCanvas) return map;
     for (const size of sizes) {
-      const crop = crops[size.id] ?? DEFAULT_CROP;
       const pxW = 600;
       const pxH = Math.max(1, Math.round((pxW * size.hCm) / size.wCm));
       const canvas = document.createElement('canvas');
@@ -387,11 +442,11 @@ export default function App() {
       canvas.height = pxH;
       const ctx = canvas.getContext('2d');
       if (!ctx) continue;
-      drawCropToCanvas(ctx, loadedImage.img, crop, whiteBg, pxW, pxH, colorMode === 'grayscale');
+      drawCropToCanvas(ctx, baseCanvas, globalCrop, whiteBg, pxW, pxH, colorMode === 'grayscale');
       map.set(size.id, canvas.toDataURL('image/jpeg', 0.88));
     }
     return map;
-  }, [loadedImage, sizes, crops, whiteBg, colorMode]);
+  }, [baseCanvas, sizes, globalCrop, whiteBg, colorMode]);
 
   /* dynamic @page size for exact-mm printing */
   useEffect(() => {
@@ -579,12 +634,10 @@ export default function App() {
     const vp = cropViewportRef.current;
     if (!vp) return;
     const onWheel = (e: WheelEvent) => {
-      const s = settingsRef.current;
-      const size = s.sizes.find((x) => x.id === s.activeCropSizeId) ?? s.sizes[0];
-      if (!loadedRef.current || !size) return;
+      if (!loadedRef.current) return;
       e.preventDefault();
-      const cur = s.crops[size.id] ?? DEFAULT_CROP;
-      updateCrop(size.id, { zoom: clampNum(cur.zoom * Math.exp(-e.deltaY * 0.0012), 1, 4, 1) });
+      const cur = settingsRef.current.crop;
+      updateCrop({ zoom: clampNum(cur.zoom * Math.exp(-e.deltaY * 0.0012), 1, 4, 1) });
     };
     vp.addEventListener('wheel', onWheel, { passive: false });
     return () => vp.removeEventListener('wheel', onWheel);
@@ -698,20 +751,20 @@ export default function App() {
   /* ---------------- crop pointer interactions ---------------- */
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!loadedImage || !activeSize) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (!baseCanvas) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointersRef.current.size === 2) {
       const pts = [...pointersRef.current.values()];
       pinchRef.current = {
         dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
-        zoom: activeCrop.zoom,
+        zoom: globalCrop.zoom,
       };
     }
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!pointersRef.current.has(e.pointerId) || !loadedImage || !activeSize) return;
+    if (!pointersRef.current.has(e.pointerId) || !baseCanvas) return;
     const prev = pointersRef.current.get(e.pointerId);
     if (!prev) return;
     const dx = e.clientX - prev.x;
@@ -719,23 +772,57 @@ export default function App() {
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const vw = cropViewportRef.current?.clientWidth ?? 0;
     const vh = cropViewportRef.current?.clientHeight ?? 0;
-    const iw = loadedImage.img.naturalWidth;
-    const ih = loadedImage.img.naturalHeight;
-    const s = Math.max(vw / iw, vh / ih) * activeCrop.zoom;
+    const iw = baseCanvas.width;
+    const ih = baseCanvas.height;
+    const s = Math.max(vw / iw, vh / ih) * globalCrop.zoom;
     const ox = Math.max(0, iw * s - vw);
     const oy = Math.max(0, ih * s - vh);
     if (pointersRef.current.size === 2 && pinchRef.current) {
       const pts = [...pointersRef.current.values()];
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       if (pinchRef.current.dist > 0) {
-        updateCrop(activeSize.id, { zoom: clampNum((pinchRef.current.zoom * dist) / pinchRef.current.dist, 1, 4, 1) });
+        updateCrop({ zoom: clampNum((pinchRef.current.zoom * dist) / pinchRef.current.dist, 1, 4, 1) });
       }
     } else if (pointersRef.current.size === 1) {
       const partial: Partial<CropState> = {};
-      if (ox > 1) partial.fx = clampNum(activeCrop.fx - dx / ox, 0, 1, 0.5);
-      if (oy > 1) partial.fy = clampNum(activeCrop.fy - dy / oy, 0, 1, 0.5);
-      if (Object.keys(partial).length) updateCrop(activeSize.id, partial);
+      if (ox > 1) partial.fx = clampNum(globalCrop.fx - dx / ox, 0, 1, 0.5);
+      if (oy > 1) partial.fy = clampNum(globalCrop.fy - dy / oy, 0, 1, 0.5);
+      if (Object.keys(partial).length) updateCrop(partial);
     }
+  };
+
+  /* Edge handles: drag a side inward to crop that side away. */
+  const onEdgePointerDown = (edge: keyof CropState['insets']) => (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
+    const vp = cropViewportRef.current;
+    edgeDragRef.current = {
+      edge,
+      startX: e.clientX,
+      startY: e.clientY,
+      startInsets: { ...globalCrop.insets },
+      w: Math.max(1, vp?.clientWidth ?? 1),
+      h: Math.max(1, vp?.clientHeight ?? 1),
+    };
+  };
+  const onEdgePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = edgeDragRef.current;
+    if (!drag) return;
+    const start = drag.startInsets;
+    const insets = { ...start };
+    if (drag.edge === 'left') {
+      insets.left = clampNum(start.left + (e.clientX - drag.startX) / drag.w, 0, 0.85 - start.right, 0);
+    } else if (drag.edge === 'right') {
+      insets.right = clampNum(start.right - (e.clientX - drag.startX) / drag.w, 0, 0.85 - start.left, 0);
+    } else if (drag.edge === 'top') {
+      insets.top = clampNum(start.top + (e.clientY - drag.startY) / drag.h, 0, 0.85 - start.bottom, 0);
+    } else {
+      insets.bottom = clampNum(start.bottom - (e.clientY - drag.startY) / drag.h, 0, 0.85 - start.top, 0);
+    }
+    updateCrop({ insets });
+  };
+  const onEdgePointerEnd = () => {
+    edgeDragRef.current = null;
   };
 
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -745,17 +832,17 @@ export default function App() {
 
   /* crop editor <img> geometry */
   let cropImgStyle: CSSProperties | undefined;
-  if (loadedImage && vpSize.w > 0 && activeSize) {
-    const iw = loadedImage.img.naturalWidth;
-    const ih = loadedImage.img.naturalHeight;
-    const s = Math.max(vpSize.w / iw, vpSize.h / ih) * activeCrop.zoom;
+  if (baseCanvas && vpSize.w > 0) {
+    const iw = baseCanvas.width;
+    const ih = baseCanvas.height;
+    const s = Math.max(vpSize.w / iw, vpSize.h / ih) * globalCrop.zoom;
     const dw = iw * s;
     const dh = ih * s;
     cropImgStyle = {
       width: dw,
       height: dh,
-      left: -activeCrop.fx * Math.max(0, dw - vpSize.w),
-      top: -activeCrop.fy * Math.max(0, dh - vpSize.h),
+      left: -globalCrop.fx * Math.max(0, dw - vpSize.w),
+      top: -globalCrop.fy * Math.max(0, dh - vpSize.h),
     };
   }
 
@@ -769,17 +856,7 @@ export default function App() {
   };
 
   const removeSize = (id: string) => {
-    setSettings((s) => {
-      const sizes = s.sizes.filter((x) => x.id !== id);
-      const crops = { ...s.crops };
-      delete crops[id];
-      return {
-        ...s,
-        sizes,
-        crops,
-        activeCropSizeId: s.activeCropSizeId === id ? (sizes[0]?.id ?? null) : s.activeCropSizeId,
-      };
-    });
+    setSettings((s) => ({ ...s, sizes: s.sizes.filter((x) => x.id !== id) }));
   };
 
   const SIZE_PRESETS: Array<{ wCm: number; hCm: number }> = [
@@ -798,20 +875,19 @@ export default function App() {
       if (existing) {
         return {
           ...s,
-          activeCropSizeId: existing.id,
           sizes: s.sizes.map((x) =>
             x.id === existing.id ? { ...x, count: clampInt(x.count + 1, 0, MAX_COUNT, 0) } : x,
           ),
         };
       }
       const created: PhotoSize = { id: uid(), wCm, hCm, count: 1 };
-      return { ...s, sizes: [...s.sizes, created], activeCropSizeId: created.id };
+      return { ...s, sizes: [...s.sizes, created] };
     });
   };
 
   const addCustomSize = () => {
     const s: PhotoSize = { id: uid(), wCm: 3.5, hCm: 4.5, count: 1 };
-    setSettings((prev) => ({ ...prev, sizes: [...prev.sizes, s], activeCropSizeId: s.id }));
+    setSettings((prev) => ({ ...prev, sizes: [...prev.sizes, s] }));
     window.setTimeout(() => {
       document.querySelector<HTMLInputElement>(`.size-row[data-size-id="${s.id}"] .dim-w`)?.focus();
     }, 0);
@@ -850,14 +926,11 @@ export default function App() {
   };
 
   const applyUserPreset = (preset: UserPreset) => {
+    // The photo crop is global now, so applying a size preset keeps it.
     setSettings((s) => ({
       ...s,
-      crops: {},
       sizes: preset.sizes.map((x) => ({ id: uid(), wCm: x.wCm, hCm: x.hCm, count: x.count })),
-      activeCropSizeId: preset.sizes[0] ? uid() : null,
     }));
-    // activeCropSizeId must reference a new size: fix up with the new first id
-    setSettings((s) => ({ ...s, activeCropSizeId: s.sizes[0]?.id ?? null }));
   };
 
   const deleteUserPreset = (idx: number) => {
@@ -890,13 +963,13 @@ export default function App() {
       const y = Math.round(item.yMM * pxPerMm);
       const w = Math.round(item.wMM * pxPerMm);
       const h = Math.round(item.hMM * pxPerMm);
-      if (loadedImage) {
+      if (loadedImage && baseCanvas) {
         const tileCanvas = document.createElement('canvas');
         tileCanvas.width = w;
         tileCanvas.height = h;
         const tctx = tileCanvas.getContext('2d');
         if (tctx) {
-          drawCropToCanvas(tctx, loadedImage.img, crops[size.id] ?? DEFAULT_CROP, whiteBg, w, h, colorMode === 'grayscale');
+          drawCropToCanvas(tctx, baseCanvas, globalCrop, whiteBg, w, h, colorMode === 'grayscale');
           ctx.drawImage(tileCanvas, x, y);
         }
       } else {
@@ -918,7 +991,7 @@ export default function App() {
       }
     }
     return canvas;
-  }, [dims, layout, sizeById, loadedImage, crops, whiteBg, guides, colorMode]);
+  }, [dims, layout, sizeById, loadedImage, baseCanvas, globalCrop, whiteBg, guides, colorMode]);
 
   const onDownloadPng = () => {
     const canvas = buildExportCanvas();
@@ -1116,39 +1189,64 @@ export default function App() {
           <section className="card" id="cropCard">
             <h2>{t('crop')}</h2>
             <p className="hint">{t('cropHint')}</p>
-            <div className="chips" role="tablist" aria-label={t('crop')}>
-              {sizes.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="chip"
-                  role="tab"
-                  aria-selected={activeSize?.id === s.id}
-                  onClick={() => update({ activeCropSizeId: s.id })}
-                >
-                  {labelOf(s)}
-                </button>
-              ))}
-            </div>
             <div
               id="cropViewport"
               className="crop-viewport"
               ref={cropViewportRef}
-              style={activeSize ? { aspectRatio: `${activeSize.wCm} / ${activeSize.hCm}` } : undefined}
+              style={baseCanvas ? { aspectRatio: `${baseCanvas.width} / ${baseCanvas.height}` } : undefined}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={endPointer}
               onPointerCancel={endPointer}
             >
-              {loadedImage && (
+              {loadedImage && baseUrl && (
                 <img
                   id="cropImg"
                   alt=""
                   draggable={false}
-                  src={loadedImage.url}
-                  className={activeCrop.flip ? 'flip' : undefined}
+                  src={baseUrl}
                   style={cropImgStyle}
                 />
+              )}
+              {loadedImage && (
+                <>
+                  <div
+                    className="crop-edge edge-left"
+                    data-edge="left"
+                    aria-hidden="true"
+                    onPointerDown={onEdgePointerDown('left')}
+                    onPointerMove={onEdgePointerMove}
+                    onPointerUp={onEdgePointerEnd}
+                    onPointerCancel={onEdgePointerEnd}
+                  />
+                  <div
+                    className="crop-edge edge-right"
+                    data-edge="right"
+                    aria-hidden="true"
+                    onPointerDown={onEdgePointerDown('right')}
+                    onPointerMove={onEdgePointerMove}
+                    onPointerUp={onEdgePointerEnd}
+                    onPointerCancel={onEdgePointerEnd}
+                  />
+                  <div
+                    className="crop-edge edge-top"
+                    data-edge="top"
+                    aria-hidden="true"
+                    onPointerDown={onEdgePointerDown('top')}
+                    onPointerMove={onEdgePointerMove}
+                    onPointerUp={onEdgePointerEnd}
+                    onPointerCancel={onEdgePointerEnd}
+                  />
+                  <div
+                    className="crop-edge edge-bottom"
+                    data-edge="bottom"
+                    aria-hidden="true"
+                    onPointerDown={onEdgePointerDown('bottom')}
+                    onPointerMove={onEdgePointerMove}
+                    onPointerUp={onEdgePointerEnd}
+                    onPointerCancel={onEdgePointerEnd}
+                  />
+                </>
               )}
               {!loadedImage && <div className="crop-empty">{t('cropEmpty')}</div>}
             </div>
@@ -1160,20 +1258,19 @@ export default function App() {
                 min={1}
                 max={4}
                 step={0.01}
-                value={activeCrop.zoom}
-                disabled={!loadedImage || !activeSize}
+                value={globalCrop.zoom}
+                disabled={!loadedImage}
                 onChange={(e) => {
-                  if (activeSize) updateCrop(activeSize.id, { zoom: clampNum(Number(e.target.value), 1, 4, 1) });
+                  updateCrop({ zoom: clampNum(Number(e.target.value), 1, 4, 1) });
                 }}
               />
               <button
                 type="button"
                 id="cropResetBtn"
                 className="btn btn-small"
-                disabled={!loadedImage || !activeSize}
+                disabled={!loadedImage}
                 onClick={() => {
-                  if (!activeSize) return;
-                  setSettings((s) => ({ ...s, crops: { ...s.crops, [activeSize.id]: { ...DEFAULT_CROP } } }));
+                  updateCrop({ ...DEFAULT_CROP, insets: { ...DEFAULT_CROP.insets } });
                 }}
               >
                 <IconReset size={15} /> {t('resetCrop')}
@@ -1182,12 +1279,24 @@ export default function App() {
                 type="button"
                 id="cropFlipBtn"
                 className="btn btn-small"
-                disabled={!loadedImage || !activeSize}
+                disabled={!loadedImage}
                 onClick={() => {
-                  if (activeSize) updateCrop(activeSize.id, { flip: !activeCrop.flip });
+                  updateCrop({ flip: !globalCrop.flip });
                 }}
               >
                 <IconFlip size={15} /> {t('flip')}
+              </button>
+              <button
+                type="button"
+                id="cropRotateBtn"
+                className="btn btn-small"
+                disabled={!loadedImage}
+                onClick={() => {
+                  const next = ((globalCrop.rotation + 90) % 360) as RotationDeg;
+                  updateCrop({ rotation: next });
+                }}
+              >
+                <IconRotate size={15} /> {t('rotate')}
               </button>
             </div>
           </section>

@@ -307,6 +307,20 @@ Flip under it on mobile) now renders above the crop preview in the card
 flex order, so pan and zoom adjustments happen right next to the image
 being adjusted.
 
+## Update - Phase 34: global crop with edge handles and rotate
+
+Crops used to be stored per photo size, so zooming one size left the
+others untouched, which read as a bug. There is now one shared crop for
+the whole photo. A base canvas is built from the original by applying
+rotation, horizontal flip, and the four edge insets, capped at 2400 px.
+Shared zoom and pan then cover-fit that base into each tile aspect, so
+every adjustment visibly affects all sizes at once while each size keeps
+its own aspect ratio. The editor lost its per-size chips. It shows the
+base image with four draggable edge handles that trim sides gallery
+style, plus Zoom, Reset, Flip, and a new Rotate button cycling every
+90 degrees. Old per-size crop settings in localStorage are ignored and
+replaced by the normalized global crop on load.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

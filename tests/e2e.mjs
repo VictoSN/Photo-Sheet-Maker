@@ -164,6 +164,32 @@ try {
   ok('tiles still render after crop zoom', (await page.locator('.tile img').count()) === 6);
   await page.click('#cropResetBtn');
 
+  // Phase 34: rotate and edge crop are global across all photo sizes
+  const tileSrcsBefore = await page.evaluate(() => [...document.querySelectorAll('.tile img')].map((i) => i.getAttribute('src')));
+  await page.click('#cropRotateBtn');
+  await page.waitForTimeout(300);
+  const tileSrcsRotated = await page.evaluate(() => [...document.querySelectorAll('.tile img')].map((i) => i.getAttribute('src')));
+  ok('rotate changes every tile, not just one size', tileSrcsRotated.length > 1 && tileSrcsRotated.every((s, i) => s !== tileSrcsBefore[i]));
+  await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn');
+  await page.waitForTimeout(300);
+  const edgeBox = await page.locator('.edge-left').boundingBox();
+  const srcBeforeEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
+  await page.evaluate(({ x, y }) => {
+    const el = document.querySelector('.edge-left');
+    const ev = (type, cx) => new PointerEvent(type, {
+      pointerId: 77, pointerType: 'touch', clientX: cx, clientY: y,
+      bubbles: true, cancelable: true, isPrimary: true,
+    });
+    el.dispatchEvent(ev('pointerdown', x + 4));
+    el.dispatchEvent(ev('pointermove', x + 44));
+    el.dispatchEvent(ev('pointerup', x + 44));
+  }, { x: edgeBox.x, y: edgeBox.y + edgeBox.height / 2 });
+  await page.waitForTimeout(350);
+  const srcAfterEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
+  ok('dragging left edge crops the photo for all sizes', srcAfterEdge !== srcBeforeEdge);
+  await page.click('#cropResetBtn');
+  await page.waitForTimeout(250);
+
   // Phase 26: grayscale mode desaturates preview tiles (sampled pixels)
   await page.click('#grayscaleModeBtn');
   await page.waitForTimeout(300);
@@ -648,7 +674,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.30'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.34'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
