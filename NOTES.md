@@ -262,6 +262,18 @@ exact-size PDF to the system share sheet through the Web Share file API,
 which lists installed printer vendor apps such as Epson iPrint on Android.
 Where file sharing is unavailable it downloads the PDF instead.
 
+## Update - Phase 30: PWA auto-update and version display
+
+Installed PWAs do update without reinstalling, but the timing depended on
+browser service worker update checks, which can lag by up to a day when
+`sw.js` itself is HTTP cached. Registration now uses updateViaCache none,
+rechecks for updates hourly while the app stays open, and reloads the page
+once when a new service worker takes control of a page that an older
+worker controlled. Navigation requests were already network-first, so new
+deploys normally appeared on the next launch regardless. The Other section
+now shows the phase-based version label (v1.30 for Phase 30), sourced from
+`src/version.ts` and mirrored in the package version.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

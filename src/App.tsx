@@ -4,6 +4,7 @@ import { jsPDF } from 'jspdf';
 import { computeLayout, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
 import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
+import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
@@ -1461,6 +1462,7 @@ export default function App() {
               <IconExternal size={14} />
               <a href="https://github.com/VictoSN/Photo-Sheet-Maker" target="_blank" rel="noreferrer">GitHub</a>
             </p>
+            <p className="hint version-line">{APP_VERSION_LABEL}</p>
           </section>
         </aside>
 

@@ -74,7 +74,11 @@ The deployed site is installable on phones and desktops:
 The installed version runs in standalone mode with no browser URL bar, so
 the paper gets the full screen height. After a first successful load it
 also works offline. Version updates arrive automatically because page
-loads always check the network first.
+loads always check the network first. The exact `sw.js` is always
+revalidated, long-open apps recheck hourly, and the page reloads once
+when a new service worker takes control, so an installed app updates on
+its next launch without reinstalling. The current version is shown in
+the Other section of the sidebar (for example v1.30).
 
 ## Printing tips (exact sizes)
 

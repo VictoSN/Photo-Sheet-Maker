@@ -182,6 +182,11 @@
 - [x] Document install steps for Android and iPhone in the README
 - [x] E2E covers service worker registration and manifest contents (96 checks green)
 
+## Phase 30 - PWA auto-update and version number
+- [x] Explain and strengthen update flow (updateViaCache none, hourly registration.update, reload once on controller change when an older worker controlled the page)
+- [x] Show the phase-based version (v1.30) in the Other section and bump package version to match
+- [x] E2E covers the version label in Other
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint
