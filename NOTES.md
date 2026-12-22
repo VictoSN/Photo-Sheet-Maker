@@ -365,6 +365,21 @@ support is read from track capabilities after each stream starts. Where
 torch is unavailable the flash button is disabled instead of failing
 silently, since most front cameras and some Android devices have no torch.
 
+## Update - Phase 39: exact crop box per size
+
+Phase 34 made crops global, but its cover-fit output could still cut past
+the edges the user trimmed, so the trim was not really the final image.
+The crop now follows the modern gallery model exactly. Each photo size
+has its own crop box with that sizes aspect ratio, stored as a centre and
+width fraction over the rotated and flipped photo. Dragging inside the
+box moves it over the photo in any direction. Protruding pill handles on
+the edge midpoints and corner handles resize it with aspect preserved.
+Tiles draw precisely the box rectangle with no additional cover-fit
+cropping, so the box seen in the editor is the image that prints. The
+zoom slider and pinch scale every size box by the same ratio so zoom
+still carries across sizes, and rotation and flip stay global. The editor
+frame stays fixed at 4:3 while the box moves inside it.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

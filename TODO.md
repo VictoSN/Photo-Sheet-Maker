@@ -223,6 +223,12 @@
 - [x] Sheet header stacks above crop handles on mobile (header z-index above handle z-index)
 - [x] E2E covers fixed frame aspect during edge drag and header stacking (113 checks green), version bumped to v1.37
 
+## Phase 39 - Exact modern crop box per size
+- [x] Replace cover-fit output with an exact crop box per size whose content is precisely what prints for that size
+- [x] Crop box moves by dragging its interior and resizes from protruding edge and corner handles, aspect locked to the selected size
+- [x] Zoom slider and pinch scale every size box proportionally, with rotation and flip kept global
+- [x] E2E covers rotate across sizes, edge drag, interior box drag, and fixed frame aspect (116 checks green), version bumped to v1.39
+
 ## Phase 38 - Camera switch and flash
 - [x] Add a switch-camera button that restarts the feed on the front or rear camera
 - [x] Add a flash toggle using the device torch when the camera track supports it, disabled otherwise

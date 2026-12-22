@@ -185,6 +185,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   background: repeating-conic-gradient(#e7dcc4 0% 25%, #f7efdc 0% 50%) 0 0 / 18px 18px;
 }
 .crop-window img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+.crop-box {
+  position: absolute; z-index: 2; touch-action: none; cursor: move;
+  border: 2px solid var(--accent);
+}
+.crop-mask { position: absolute; z-index: 1; background: rgba(28, 18, 10, .55); pointer-events: none; }
 .crop-handle {
   position: absolute; z-index: 2; touch-action: none;
   background: var(--accent); border: 2px solid #fffaf0;
@@ -194,7 +199,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .handle-left { left: 0; top: 50%; width: 18px; height: 52px; border-radius: 999px; transform: translate(-50%, -50%); cursor: ew-resize; }
 .handle-right { right: 0; top: 50%; width: 18px; height: 52px; border-radius: 999px; transform: translate(50%, -50%); cursor: ew-resize; }
 .handle-top { top: 0; left: 50%; width: 52px; height: 18px; border-radius: 999px; transform: translate(-50%, -50%); cursor: ns-resize; }
-.handle-bottom { bottom: 0; left: 50%; width: 52px; height: 18px; border-radius: 999px; transform: translate(-50%, -50%); cursor: ns-resize; }
+.handle-bottom { bottom: 0; left: 50%; width: 52px; height: 18px; border-radius: 999px; transform: translate(-50%, 50%); cursor: ns-resize; }
 .handle-tl, .handle-tr, .handle-bl, .handle-br {
   width: 22px; height: 22px; border-radius: 999px;
 }

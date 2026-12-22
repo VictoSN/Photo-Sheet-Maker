@@ -95,7 +95,11 @@ try {
   }, null, { timeout: 10000 });
   ok('in-app camera opens with a live video feed', true);
   await page.click('#cameraSwitchBtn');
-  await page.waitForFunction(() => document.querySelector('.camera-video')?.videoWidth > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('.camera-video');
+    const track = v?.srcObject?.getVideoTracks?.()[0];
+    return v && v.videoWidth > 0 && track && track.readyState === 'live';
+  }, null, { timeout: 10000 });
   ok('camera switch restarts the feed on the other camera', true);
   ok('flash button present and disabled without torch support', await page.evaluate(() => {
     const b = document.getElementById('cameraFlashBtn');
@@ -200,6 +204,11 @@ try {
   ok('rotate changes every tile, not just one size', tileSrcsRotated.length > 1 && tileSrcsRotated.every((s, i) => s !== tileSrcsBefore[i]));
   await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn');
   await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    const chip = [...document.querySelectorAll('#cropCard .chip')].find((c) => c.textContent.trim() === '3×4');
+    chip.click();
+  });
+  await page.waitForTimeout(250);
   const edgeBox = await page.locator('.handle-left').boundingBox();
   const srcBeforeEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
   await page.evaluate(({ x, y }) => {
@@ -215,6 +224,23 @@ try {
   await page.waitForTimeout(350);
   const srcAfterEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
   ok('dragging left edge crops the photo for all sizes', srcAfterEdge !== srcBeforeEdge);
+  const srcBeforeBoxDrag = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
+  await page.evaluate(() => {
+    const box = document.querySelector('.crop-box');
+    const r = box.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const ev = (type, x, y) => new PointerEvent(type, {
+      pointerId: 78, pointerType: 'touch', clientX: x, clientY: y,
+      bubbles: true, cancelable: true, isPrimary: true,
+    });
+    box.dispatchEvent(ev('pointerdown', cx, cy));
+    box.dispatchEvent(ev('pointermove', cx + 30, cy + 15));
+    box.dispatchEvent(ev('pointerup', cx + 30, cy + 15));
+  });
+  await page.waitForTimeout(350);
+  const srcAfterBoxDrag = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
+  ok('dragging inside the crop box moves the cropped area', srcAfterBoxDrag !== srcBeforeBoxDrag);
   const tripod = await page.evaluate(() => {
     const vp = document.getElementById('cropViewport').getBoundingClientRect();
     return {
@@ -721,7 +747,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.38'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.39'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
