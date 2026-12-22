@@ -11,7 +11,7 @@ import {
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
-  CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, Settings, UserPreset,
+  ColorMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, Settings, UserPreset,
 } from './types';
 
 const STORAGE_KEY = 'photoSheetMaker.v1';
@@ -56,6 +56,7 @@ function defaultSettings(): Settings {
     lang: 'en',
     paperPreset: 'A4',
     orientation: 'portrait',
+    colorMode: 'color',
     sidebarWidth: 360,
     previewZoom: 1,
     customWMM: 100,
@@ -90,6 +91,7 @@ function loadInitialSettings(): Settings {
       if (!merged.sizes.length) merged.sizes = base.sizes;
     }
     if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
+    if (merged.colorMode !== 'color' && merged.colorMode !== 'grayscale') merged.colorMode = 'color';
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
     if (!merged.crops || typeof merged.crops !== 'object') merged.crops = {};
     return merged;
@@ -122,6 +124,27 @@ const BUILTIN_PRESETS: BuiltinPreset[] = [
  * Draw the source rectangle implied by a size's crop into a tw×th canvas.
  * Cover-fit at zoom=1, panned by fx/fy (0..1 over the overflow), optional flip.
  */
+/** Convert an already drawn canvas to greyscale in place. */
+function applyGrayscale(ctx: CanvasRenderingContext2D, tw: number, th: number): void {
+  const hasFilter = typeof (ctx as unknown as { filter?: unknown }).filter === 'string';
+  if (hasFilter) {
+    ctx.save();
+    ctx.filter = 'grayscale(1)';
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.restore();
+    return;
+  }
+  const imageData = ctx.getImageData(0, 0, tw, th);
+  const px = imageData.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const lum = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+    px[i] = lum;
+    px[i + 1] = lum;
+    px[i + 2] = lum;
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
 function drawCropToCanvas(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -129,6 +152,7 @@ function drawCropToCanvas(
   whiteBg: boolean,
   tw: number,
   th: number,
+  grayscale = false,
 ): void {
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
@@ -164,6 +188,7 @@ function drawCropToCanvas(
     ctx.drawImage(tmp, 0, 0);
     ctx.restore();
   }
+  if (grayscale) applyGrayscale(ctx, tw, th);
 }
 
 /* ---------------- NumberField: text while editing, commits clamped ---------------- */
@@ -253,7 +278,7 @@ export default function App() {
   const previewPinchRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   const {
-    lang, paperPreset, orientation, sidebarWidth, previewZoom,
+    lang, paperPreset, orientation, colorMode, sidebarWidth, previewZoom,
     customWMM, customHMM, marginMM, gapMM,
     guides, whiteBg, sizes, userPresets, crops, activeCropSizeId,
   } = settings;
@@ -361,11 +386,11 @@ export default function App() {
       canvas.height = pxH;
       const ctx = canvas.getContext('2d');
       if (!ctx) continue;
-      drawCropToCanvas(ctx, loadedImage.img, crop, whiteBg, pxW, pxH);
+      drawCropToCanvas(ctx, loadedImage.img, crop, whiteBg, pxW, pxH, colorMode === 'grayscale');
       map.set(size.id, canvas.toDataURL('image/jpeg', 0.88));
     }
     return map;
-  }, [loadedImage, sizes, crops, whiteBg]);
+  }, [loadedImage, sizes, crops, whiteBg, colorMode]);
 
   /* dynamic @page size for exact-mm printing */
   useEffect(() => {
@@ -827,7 +852,7 @@ export default function App() {
         tileCanvas.height = h;
         const tctx = tileCanvas.getContext('2d');
         if (tctx) {
-          drawCropToCanvas(tctx, loadedImage.img, crops[size.id] ?? DEFAULT_CROP, whiteBg, w, h);
+          drawCropToCanvas(tctx, loadedImage.img, crops[size.id] ?? DEFAULT_CROP, whiteBg, w, h, colorMode === 'grayscale');
           ctx.drawImage(tileCanvas, x, y);
         }
       } else {
@@ -849,7 +874,7 @@ export default function App() {
       }
     }
     return canvas;
-  }, [dims, layout, sizeById, loadedImage, crops, whiteBg, guides]);
+  }, [dims, layout, sizeById, loadedImage, crops, whiteBg, guides, colorMode]);
 
   const onDownloadPng = () => {
     const canvas = buildExportCanvas();
@@ -984,6 +1009,27 @@ export default function App() {
                 hidden
                 onChange={onFileInput}
               />
+            </div>
+            <label>{t('colorMode')}</label>
+            <div className="chips" role="group" aria-label={t('colorMode')}>
+              <button
+                type="button"
+                id="colorModeColorBtn"
+                className="chip"
+                aria-pressed={colorMode === 'color'}
+                onClick={() => update({ colorMode: 'color' as ColorMode })}
+              >
+                {t('color')}
+              </button>
+              <button
+                type="button"
+                id="grayscaleModeBtn"
+                className="chip"
+                aria-pressed={colorMode === 'grayscale'}
+                onClick={() => update({ colorMode: 'grayscale' as ColorMode })}
+              >
+                {t('grayscale')}
+              </button>
             </div>
             <p id="photoInfo" className="hint" role="status">{notice || t('noPhoto')}</p>
             <p className="hint privacy privacy-row"><IconLock size={14} /><span>{t('privacyNote')}</span></p>
@@ -1472,6 +1518,7 @@ export default function App() {
                     item.fitsOnPage ? '' : 'not-fit',
                     guides ? 'guides' : '',
                     !whiteBg && loadedImage ? 'transparent-bg' : '',
+                    colorMode === 'grayscale' && loadedImage ? 'grayscale' : '',
                     loadedImage ? '' : 'placeholder',
                   ]
                     .filter(Boolean)

@@ -34,10 +34,13 @@ export interface UserPreset {
 
 export type Orientation = 'portrait' | 'landscape';
 
+export type ColorMode = 'color' | 'grayscale';
+
 export interface Settings {
   lang: Lang;
   paperPreset: PaperPresetKey;
   orientation: Orientation;
+  colorMode: ColorMode;
   sidebarWidth: number;
   previewZoom: number;
   customWMM: number;

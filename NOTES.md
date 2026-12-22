@@ -212,6 +212,15 @@ capped at 10 px with min(). Buttons fill the fixed height with content
 centred, so the bar looks identical in both URL bar states. The sheet
 bottom offset already matched the old bar height, so nothing else moved.
 
+## Update - Phase 26: color or greyscale option
+
+The Photo section gained a Color/Grayscale toggle backed by a persisted
+colorMode setting. Greyscale is applied inside the shared crop canvas
+renderer, so the preview crops, PNG export, and PDF export all bake the
+same desaturation, with a CSS grayscale filter on preview tiles as a belt
+and braces layer for HTML printing. Canvas filter is used when available
+with a per-pixel luminance fallback for engines without it.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

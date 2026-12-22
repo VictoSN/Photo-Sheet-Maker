@@ -187,6 +187,11 @@
 - [x] Give the navbar a fixed height with buttons filling it, content centred
 - [x] E2E covers navbar height staying bounded (97 checks green)
 
+## Phase 26 - Color or greyscale photo option
+- [x] Add a Color/Grayscale toggle in the Photo section, persisted in settings and translated in all 15 languages
+- [x] Greyscale applies to the live preview, HTML printing, PNG export, and PDF export through the shared crop renderer
+- [x] E2E samples tile pixels to prove desaturation and checks the pressed state (98 checks green)
+
 ## Phase 19 - Restore mobile sheet header, keep navbar toggle
 - [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
 - [x] Keep tap-to-close on the active navbar item from Phase 16

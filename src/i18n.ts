@@ -98,7 +98,10 @@ const BASE_STRINGS = {
     "builtinFull34": "3x4 Full Page",
     "builtinFull46": "4x6 Full Page",
     "builtinFullId": "ID Full Page",
-    "other": "Other"
+    "other": "Other",
+    "colorMode": "Color mode",
+    "color": "Color",
+    "grayscale": "Grayscale"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -178,7 +181,10 @@ const BASE_STRINGS = {
     "builtinFull34": "3x4 Satu Halaman",
     "builtinFull46": "4x6 Satu Halaman",
     "builtinFullId": "ID Satu Halaman",
-    "other": "Lainnya"
+    "other": "Lainnya",
+    "colorMode": "Mode warna",
+    "color": "Warna",
+    "grayscale": "Skala abu"
   }
 } as const;
 

@@ -164,6 +164,29 @@ try {
   ok('tiles still render after crop zoom', (await page.locator('.tile img').count()) === 6);
   await page.click('#cropResetBtn');
 
+  // Phase 26: grayscale mode desaturates preview tiles (sampled pixels)
+  await page.click('#grayscaleModeBtn');
+  await page.waitForTimeout(300);
+  const grayCheck = await page.evaluate(async () => {
+    const img = document.querySelector('.tile img');
+    const c = document.createElement('canvas');
+    c.width = 40; c.height = 40;
+    c.getContext('2d').drawImage(img, 0, 0, 40, 40);
+    const d = c.getContext('2d').getImageData(8, 8, 24, 24).data;
+    let maxDiff = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      maxDiff = Math.max(maxDiff, Math.abs(d[i] - d[i + 1]), Math.abs(d[i + 1] - d[i + 2]));
+    }
+    return {
+      maxDiff,
+      filter: getComputedStyle(img).filter,
+      pressed: document.getElementById('grayscaleModeBtn').getAttribute('aria-pressed'),
+    };
+  });
+  ok('grayscale mode desaturates tile pixels', grayCheck.maxDiff <= 2 && grayCheck.filter.includes('grayscale') && grayCheck.pressed === 'true', JSON.stringify(grayCheck));
+  await page.click('#colorModeColorBtn');
+  await page.waitForTimeout(200);
+
   // language switch to Indonesian
   await page.selectOption('#langSelect', 'id');
   await page.waitForTimeout(100);
