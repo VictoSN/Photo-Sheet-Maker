@@ -246,6 +246,22 @@ and calls print on that frame, which opens the system print dialog for
 the PDF itself with its exact page size preserved. The new-tab path was removed.
 If frame printing throws or fails to load, the PDF downloads instead.
 
+## Update - Phase 29: Android print prompt restored, Via app sharing
+
+The hidden-frame PDF printing from Phase 28 did not work on the real
+Android device. It fell back to downloading the PDF instead of opening a
+print dialog. The original browser print prompt actually works on Android,
+so Android uses window.print again on every platform. The size problem is
+addressed at the source instead. The @page size is now emitted in
+reference pixels rather than millimetres, complementing the Phase 27
+beforeprint conversion of element dimensions, and the README now spells
+out that the paper size selected in the Android print preview must match
+the app selection, since Android defaults to the printer tray size and
+shrinks content when they differ. A new Via app button hands the
+exact-size PDF to the system share sheet through the Web Share file API,
+which lists installed printer vendor apps such as Epson iPrint on Android.
+Where file sharing is unavailable it downloads the PDF instead.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

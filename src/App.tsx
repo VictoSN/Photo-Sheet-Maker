@@ -7,7 +7,7 @@ import { translate, LANGUAGES } from './i18n';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders,
+  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -400,7 +400,12 @@ export default function App() {
       styleEl.id = 'dynPageStyle';
       document.head.appendChild(styleEl);
     }
-    styleEl.textContent = `@page { size: ${dims.wMM}mm ${dims.hMM}mm; margin: 0; }`;
+    // Page size in reference px rather than mm. Some Android print engines
+    // miscalculate mm units, which shifts the whole page box. 96 px per inch
+    // is physically identical to the mm size in spec compliant engines.
+    const wPx = ((dims.wMM * 96) / 25.4).toFixed(2);
+    const hPx = ((dims.hMM * 96) / 25.4).toFixed(2);
+    styleEl.textContent = `@page { size: ${wPx}px ${hPx}px; margin: 0; }`;
   }, [dims]);
 
   /**
@@ -946,47 +951,37 @@ export default function App() {
   };
 
   /**
-   * Android Chrome print preview can shrink HTML to the printer printable
-   * area and may ignore the CSS page size for physical printers, so sizes
-   * come out wrong. Route Android through the exact-size PDF instead,
-   * printed via a hidden frame so the system print dialog opens for the
-   * PDF itself. Opening the PDF in a tab leaves Android users on its bare
-   * viewer with no print button. Other platforms keep the HTML print path.
+   * The browser print prompt itself works on Android. Its size errors came
+   * from mm units (see the beforeprint conversion) and from the page box
+   * being ignored when the printer paper differs, so the prompt stays and
+   * the size is fixed at the source instead. See NOTES Phase 29.
    */
   const onPrint = () => {
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    if (!isAndroid) {
-      window.print();
-      return;
-    }
+    window.print();
+  };
+
+  /**
+   * Hand the exact-size PDF to another app through the system share sheet
+   * (for example a printer vendor app such as Epson iPrint). Falls back to
+   * downloading the PDF where file sharing is unavailable.
+   */
+  const onSharePrint = async () => {
     const blob = buildPdfBlob();
-    const url = URL.createObjectURL(blob);
-    // Print the PDF through a hidden frame so the browser's own print
-    // dialog opens for the PDF itself. Opening the PDF in a tab instead
-    // lands on Android's bare viewer, which offers no print button.
-    const iframe = document.createElement('iframe');
-    iframe.className = 'print-frame';
-    iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.cssText =
-      'position:fixed;left:-10000px;top:0;width:800px;height:600px;opacity:0;pointer-events:none;border:0';
-    iframe.onload = () => {
+    const file = new File([blob], sheetBaseName('pdf'), { type: 'application/pdf' });
+    const canShareFiles =
+      typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    if (canShareFiles && typeof navigator.share === 'function') {
       try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } catch {
-        downloadBlob(blob, sheetBaseName('pdf'));
+        await navigator.share({ files: [file], title: t('appTitle') });
+        setNotice(t('sharePdfHint'));
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        // fall through to download
       }
-    };
-    iframe.onerror = () => {
-      downloadBlob(blob, sheetBaseName('pdf'));
-    };
-    iframe.src = url;
-    document.body.appendChild(iframe);
-    window.setTimeout(() => {
-      iframe.remove();
-      URL.revokeObjectURL(url);
-    }, 60 * 1000);
-    setNotice(t('printAndroidHint'));
+    }
+    downloadBlob(blob, sheetBaseName('pdf'));
+    setNotice(t('exportedPdf'));
   };
 
   /* ---------------- warnings / summary ---------------- */
@@ -1551,6 +1546,9 @@ export default function App() {
                 <IconDownload size={16} />
                 <span className="png-label-full">{t('downloadPng')}</span>
                 <span className="png-label-short">{t('downloadPng').replace(/\s*·.*$/, '')}</span>
+              </button>
+              <button type="button" id="sharePrintBtn" className="btn" onClick={() => { void onSharePrint(); }}>
+                <IconShare size={16} /> <span>{t('printViaApp')}</span>
               </button>
             </div>
             </div>

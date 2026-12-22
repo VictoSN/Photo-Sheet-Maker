@@ -193,6 +193,12 @@
 - [x] Keep download as the fallback when frame printing fails, and update the Android hint text in all 15 languages
 - [x] E2E covers the hidden print frame holding a real PDF blob
 
+## Phase 29 - Restore Android print prompt, add Via app share
+- [x] Android Print uses the original browser print prompt again (hidden-frame PDF printing removed after it fell back to download on real devices)
+- [x] Emit the @page size in reference px instead of mm to avoid Android mm miscalculation in the page box
+- [x] Add a Via app button that shares the exact-size PDF through the system share sheet for vendor print apps such as Epson iPrint, with download fallback
+- [x] E2E covers print prompt invocation on a spoofed Android agent and the shared PDF file contents (102 checks green)
+
 ## Phase 25 - Fixed mobile navbar height
 - [x] Cap safe-area bottom padding on the navbar at 10 px so it cannot balloon when the URL bar is visible
 - [x] Give the navbar a fixed height with buttons filling it, content centred

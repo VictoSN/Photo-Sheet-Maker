@@ -84,16 +84,14 @@ loads always check the network first.
 - Millimetre math is exact: CSS `mm` units, PDF `MediaBox` in points
   (mm × 72 / 25.4), and PNG at 300 DPI (mm × 300 / 25.4 px, A4 ⇒ 2480 × 3508 px).
 - Cut guides, when enabled, are drawn on the sheet (and in PDF/PNG exports).
-- **Android:** Chrome's HTML print preview can shrink pages to the printer
-  printable area and ignore the requested paper size, so physical sizes
-  come out wrong. The Print button on Android therefore prints the
-  exact-size PDF through a hidden frame, which opens the system print
-  dialog for the PDF itself. Select the same paper size in that dialog
-  for exact millimetre output. Opening the PDF in a new tab instead lands
-  on Android's bare PDF viewer with no print button, so the app never
-  does that. HTML printing on other platforms also converts dimensions
-  to reference pixels at print time, which avoids a known Android
-  mm-unit miscalculation.
+- **Android:** the normal print prompt works, but select the **same paper
+  size** in the Android print preview as the one chosen here (for example
+  A4 or F4). The preview defaults to the printer tray size and shrinks the
+  page to fit when they differ, which is what makes photo sizes come out
+  wrong. Sizes are also converted to reference pixels at print time to
+  avoid a known Android mm-unit miscalculation. Prefer a vendor app such
+  as Epson iPrint? Use the **Via app** button, which hands the exact-size
+  PDF to the Android share sheet so installed print apps can take it.
 
 ## Files
 

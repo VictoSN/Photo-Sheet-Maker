@@ -90,7 +90,7 @@ try {
   // paper change to F4
   await page.selectOption('#paperSelect', 'F4');
   ok('F4 page size 215mm', (await page.locator('#page').evaluate(e => e.style.width)) === '215mm');
-  ok('print @page follows F4', (await page.evaluate(() => document.getElementById('dynPageStyle').textContent)).includes('215mm 330mm'));
+  ok('print @page follows F4 in px', (await page.evaluate(() => document.getElementById('dynPageStyle').textContent)).includes(`${((215 * 96) / 25.4).toFixed(2)}px ${((330 * 96) / 25.4).toFixed(2)}px`));
 
   // custom paper + overflow warning
   await page.selectOption('#paperSelect', 'Custom');
@@ -259,25 +259,37 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   ok('afterprint restores mm page width', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
 
-  // Phase 27/28: Android print loads the exact-size PDF in a hidden frame and prints it
+  // Phase 29: Android print uses the original print prompt again, and the
+  // Via app button hands the exact-size PDF to the system share sheet.
   await page.evaluate(() => {
     window.__origUA = navigator.userAgent;
+    window.__origPrint = window.print;
+    window.__printCalls = 0;
+    window.print = () => { window.__printCalls += 1; };
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', {
+      value: async (data) => { window.__sharedFile = data.files && data.files[0]; },
+      configurable: true,
+    });
   });
   await page.click('#printBtn');
-  await page.waitForTimeout(800);
-  const androidPrint = await page.evaluate(async () => {
-    const frame = document.querySelector('iframe.print-frame');
-    let header = '';
-    if (frame && frame.src) {
-      const buf = await (await fetch(frame.src)).arrayBuffer();
-      header = new TextDecoder().decode(new Uint8Array(buf).slice(0, 4));
-    }
-    return { header, notice: document.getElementById('photoInfo').textContent, hasFrame: !!frame };
-  });
-  ok('Android print prints exact-size PDF via hidden frame', androidPrint.hasFrame && androidPrint.header === '%PDF' && androidPrint.notice.includes('exact-size'), JSON.stringify(androidPrint));
+  await page.waitForTimeout(250);
+  const printCalls = await page.evaluate(() => window.__printCalls);
+  ok('Android print uses the original print prompt', printCalls === 1, String(printCalls));
+  await page.click('#sharePrintBtn');
+  await page.waitForTimeout(700);
+  const shared = await page.evaluate(() => ({
+    name: window.__sharedFile ? window.__sharedFile.name : null,
+    type: window.__sharedFile ? window.__sharedFile.type : null,
+    notice: document.getElementById('photoInfo').textContent,
+  }));
+  ok('Via app shares the exact-size PDF file', !!shared.name && shared.name.endsWith('.pdf') && shared.type === 'application/pdf' && shared.notice.includes('share sheet'), JSON.stringify(shared));
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'userAgent', { value: window.__origUA, configurable: true });
+    window.print = window.__origPrint;
+    delete navigator.canShare;
+    delete navigator.share;
   });
 
   // (offline fallback PDF writer is unit-tested in tests/pdf.test.mjs;
@@ -471,13 +483,14 @@ try {
     const zo = document.getElementById('zoomOutBtn').getBoundingClientRect();
     const fit = document.getElementById('fitZoomBtn').getBoundingClientRect();
     const print = document.getElementById('printBtn').getBoundingClientRect();
+    const share = document.getElementById('sharePrintBtn').getBoundingClientRect();
     const barRect = bar.getBoundingClientRect();
     return {
       zoomWordingVisible: zl.left >= 0 && zl.right <= window.innerWidth && document.getElementById('zoomLevel').textContent.includes('%'),
       detailsAboveButtons: info.bottom <= zi.top + 2,
       exportsBelowZoom: png.top >= zi.bottom - 2,
       zoomRowFullWidth: Math.abs(zo.left - (barRect.left + 10)) < 6 && Math.abs(fit.right - (barRect.right - 10)) < 6,
-      exportsRowFullWidth: Math.abs(print.left - (barRect.left + 10)) < 6 && Math.abs(png.right - (barRect.right - 10)) < 6,
+      exportsRowFullWidth: Math.abs(print.left - (barRect.left + 10)) < 6 && Math.abs(share.right - (barRect.right - 10)) < 6,
       barH: barRect.height,
     };
   });
