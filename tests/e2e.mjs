@@ -250,6 +250,20 @@ try {
   ok('fitting tiles have no red overflow outline', await page.evaluate(() =>
     [...document.querySelectorAll('.tile')].every(t => !t.classList.contains('not-fit') || getComputedStyle(t).display === 'none') &&
     document.querySelectorAll('.tile.not-fit').length === 0));
+
+  // Phase 31: at print widths (under 900 px) the mobile centered grid must
+  // not push the sheet to the middle of the printed page.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  const printOrigin = await page.evaluate(() => {
+    const pageR = document.getElementById('page').getBoundingClientRect();
+    const scrollR = document.getElementById('previewScroll').getBoundingClientRect();
+    return { topOffset: pageR.top - scrollR.top, leftOffset: pageR.left - scrollR.left };
+  });
+  ok('printed sheet starts at the page corner at mobile print widths', printOrigin.topOffset <= 2 && printOrigin.leftOffset <= 2, JSON.stringify(printOrigin));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(200);
+
   await page.emulateMedia({ media: 'screen' });
 
   // Phase 27: beforeprint converts mm dimensions to reference px, afterprint restores mm

@@ -388,8 +388,21 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   body { padding-bottom: 0 !important; }
   .layout { display: block; padding: 0; margin: 0; max-width: none; height: auto !important; }
   .preview-pane { margin: 0; height: auto !important; display: block !important; }
-  #previewScroll { overflow: visible; margin: 0; padding: 0; max-height: none; }
-  #previewScaler { width: auto !important; height: auto !important; margin: 0 !important; }
+  /* Print viewport width equals the paper width in px (about 794 px for
+     A4), which falls inside the mobile and desktop-shell media queries.
+     Their centered grid placement for the preview must not apply here:
+     the scaler has zero height in print (the page is absolutely
+     positioned), so centering pushed the sheet to the middle of the
+     printed page and cut off its lower half. Force plain block flow. */
+  #previewScroll {
+    display: block !important; place-items: normal !important;
+    overflow: visible !important; margin: 0 !important; padding: 0 !important;
+    height: auto !important; max-height: none !important;
+  }
+  #previewScaler {
+    position: relative !important; left: 0 !important; top: 0 !important;
+    width: auto !important; height: auto !important; margin: 0 !important;
+  }
   #page {
     position: absolute; top: 0; left: 0; box-shadow: none;
     transform: none !important; margin: 0; background: #fff !important;

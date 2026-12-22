@@ -274,6 +274,22 @@ deploys normally appeared on the next launch regardless. The Other section
 now shows the phase-based version label (v1.30 for Phase 30), sourced from
 `src/version.ts` and mirrored in the package version.
 
+## Update - Phase 31: printed sheet starts at the page corner
+
+Printed output had the sheet starting in the middle of the page with the
+lower half cut off. The cause was the preview centering grid. Print
+viewport width equals the paper width in CSS pixels (about 794 px for
+A4), which falls inside the mobile media query whose preview scroll area
+uses centered grid placement. In print the scaler has zero height
+because the page inside it is absolutely positioned, so centering pushed
+the sheet down by half the printed page height. The PDF path was never
+affected because it draws from canvas coordinates directly, which matches
+the report that printing through the share sheet looked correct. Print
+media now forces plain block flow with no centering or placement for the
+scroll area, scaler, and page, with important flags so screen rules
+cannot leak in. Verified by a mobile-width print emulation measurement
+showing a 1 px origin offset and an exact 210 by 297 mm page box.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

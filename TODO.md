@@ -187,6 +187,10 @@
 - [x] Show the phase-based version (v1.30) in the Other section and bump package version to match
 - [x] E2E covers the version label in Other
 
+## Phase 31 - Print placement at the page corner
+- [x] Force plain block flow inside print media so screen centering rules cannot offset the sheet
+- [x] E2E covers sheet origin at mobile print widths (104 checks green)
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint
