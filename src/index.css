@@ -173,23 +173,35 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 }
 .chip:hover { border-color: var(--accent); }
 .chip[aria-selected="true"] { background: var(--accent); border-color: var(--accent-dark); color: #fff7e8; }
+/* Fixed 4:3 editor frame. Cropping changes the image inside the frame,
+   never the frame size, so thin crops do not make the editor tall. */
 .crop-viewport {
-  position: relative; width: 100%; overflow: hidden; border-radius: 4px;
-  background: repeating-conic-gradient(#e7dcc4 0% 25%, #f7efdc 0% 50%) 0 0 / 18px 18px;
-  border: 1.5px solid var(--line-dark); touch-action: none; cursor: grab; aspect-ratio: 3 / 4;
+  position: relative; width: 100%; overflow: visible; border-radius: 4px;
+  border: 1.5px solid var(--line-dark); touch-action: none; cursor: grab; aspect-ratio: 4 / 3;
 }
 .crop-viewport:active { cursor: grabbing; }
-.crop-viewport img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
-.crop-viewport .flip { transform: scaleX(-1); }
-.crop-edge {
-  position: absolute; z-index: 3; touch-action: none;
-  background: rgba(180, 85, 29, .28);
+.crop-window {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 4px;
+  background: repeating-conic-gradient(#e7dcc4 0% 25%, #f7efdc 0% 50%) 0 0 / 18px 18px;
 }
-.crop-edge:hover { background: rgba(180, 85, 29, .55); }
-.edge-left { left: 0; top: 0; bottom: 0; width: 16px; cursor: ew-resize; border-right: 2px solid var(--accent); }
-.edge-right { right: 0; top: 0; bottom: 0; width: 16px; cursor: ew-resize; border-left: 2px solid var(--accent); }
-.edge-top { top: 0; left: 0; right: 0; height: 16px; cursor: ns-resize; border-bottom: 2px solid var(--accent); }
-.edge-bottom { bottom: 0; left: 0; right: 0; height: 16px; cursor: ns-resize; border-top: 2px solid var(--accent); }
+.crop-window img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+.crop-handle {
+  position: absolute; z-index: 2; touch-action: none;
+  background: var(--accent); border: 2px solid #fffaf0;
+  box-shadow: 0 1px 4px rgba(51, 36, 26, .45);
+}
+.crop-handle:hover { background: var(--accent-dark); }
+.handle-left { left: 0; top: 50%; width: 18px; height: 52px; border-radius: 999px; transform: translate(-50%, -50%); cursor: ew-resize; }
+.handle-right { right: 0; top: 50%; width: 18px; height: 52px; border-radius: 999px; transform: translate(50%, -50%); cursor: ew-resize; }
+.handle-top { top: 0; left: 50%; width: 52px; height: 18px; border-radius: 999px; transform: translate(-50%, -50%); cursor: ns-resize; }
+.handle-bottom { bottom: 0; left: 50%; width: 52px; height: 18px; border-radius: 999px; transform: translate(-50%, -50%); cursor: ns-resize; }
+.handle-tl, .handle-tr, .handle-bl, .handle-br {
+  width: 22px; height: 22px; border-radius: 999px;
+}
+.handle-tl { left: 0; top: 0; transform: translate(-50%, -50%); cursor: nwse-resize; }
+.handle-tr { right: 0; top: 0; transform: translate(50%, -50%); cursor: nesw-resize; }
+.handle-bl { left: 0; bottom: 0; transform: translate(-50%, 50%); cursor: nesw-resize; }
+.handle-br { right: 0; bottom: 0; transform: translate(50%, 50%); cursor: nwse-resize; }
 .crop-empty {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   color: var(--muted); font-family: var(--serif); font-style: italic;
@@ -370,7 +382,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .crop-ctrls input[type="range"] { flex: 1 1 100%; order: -1; }
   .sheet-head {
     display: flex; align-items: center; justify-content: space-between;
-    position: sticky; top: 0; z-index: 2; background: var(--card);
+    position: sticky; top: 0; z-index: 10; background: var(--card);
     padding: .7rem 0 .5rem; border-bottom: 1.5px solid var(--line);
     font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
   }

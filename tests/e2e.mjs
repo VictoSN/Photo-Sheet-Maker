@@ -193,10 +193,10 @@ try {
   ok('rotate changes every tile, not just one size', tileSrcsRotated.length > 1 && tileSrcsRotated.every((s, i) => s !== tileSrcsBefore[i]));
   await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn');
   await page.waitForTimeout(300);
-  const edgeBox = await page.locator('.edge-left').boundingBox();
+  const edgeBox = await page.locator('.handle-left').boundingBox();
   const srcBeforeEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
   await page.evaluate(({ x, y }) => {
-    const el = document.querySelector('.edge-left');
+    const el = document.querySelector('.handle-left');
     const ev = (type, cx) => new PointerEvent(type, {
       pointerId: 77, pointerType: 'touch', clientX: cx, clientY: y,
       bubbles: true, cancelable: true, isPrimary: true,
@@ -208,6 +208,15 @@ try {
   await page.waitForTimeout(350);
   const srcAfterEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
   ok('dragging left edge crops the photo for all sizes', srcAfterEdge !== srcBeforeEdge);
+  const tripod = await page.evaluate(() => {
+    const vp = document.getElementById('cropViewport').getBoundingClientRect();
+    return {
+      aspect: vp.width / vp.height,
+      handleZ: parseInt(getComputedStyle(document.querySelector('.crop-handle')).zIndex, 10),
+      headZ: parseInt(getComputedStyle(document.querySelector('.sheet-head')).zIndex, 10),
+    };
+  });
+  ok('crop editor frame stays fixed 4:3 while cropping', tripod.aspect > 1.28 && tripod.aspect < 1.39, JSON.stringify(tripod));
   await page.click('#cropResetBtn');
   await page.waitForTimeout(250);
 
@@ -623,6 +632,16 @@ try {
     const btn = document.getElementById('mobileCloseSheetBtn');
     return !!head && head.textContent.includes('Controls') && !!btn && head.contains(btn);
   }));
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(350);
+  await page.click('#sampleBtn');
+  await page.waitForSelector('.tile img');
+  await page.waitForTimeout(300);
+  const stackZ = await page.evaluate(() => ({
+    headZ: parseInt(getComputedStyle(document.querySelector('.sheet-head')).zIndex, 10),
+    handleZ: parseInt(getComputedStyle(document.querySelector('.crop-handle')).zIndex, 10),
+  }));
+  ok('sheet header stacks above crop handles on mobile', stackZ.headZ > stackZ.handleZ, JSON.stringify(stackZ));
 
   // Photo nav shows Photo plus Crop together, nothing else.
   await page.locator('.mobile-nav-btn').nth(0).click();
@@ -695,7 +714,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.36'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.37'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

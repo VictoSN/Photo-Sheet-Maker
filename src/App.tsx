@@ -328,8 +328,8 @@ export default function App() {
   const pageRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const edgeDragRef = useRef<{
-    edge: keyof CropState['insets']; startX: number; startY: number;
-    startInsets: CropState['insets']; w: number; h: number;
+    target: string; startX: number; startY: number;
+    startInsets: CropState['insets']; dw: number; dh: number;
   } | null>(null);
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
   const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
@@ -845,18 +845,29 @@ export default function App() {
     }
   };
 
-  /* Edge handles: drag a side inward to crop that side away. */
-  const onEdgePointerDown = (edge: keyof CropState['insets']) => (e: ReactPointerEvent<HTMLDivElement>) => {
+  /* Protruding handles: drag a side or corner inward to crop that side away.
+     Deltas are measured against the displayed base image size, so handle
+     movement tracks the photo itself inside the fixed editor frame. */
+  const onEdgePointerDown = (target: string) => (e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
     const vp = cropViewportRef.current;
+    const vw = Math.max(1, vp?.clientWidth ?? 1);
+    const vh = Math.max(1, vp?.clientHeight ?? 1);
+    let dw = vw;
+    let dh = vh;
+    if (baseCanvas) {
+      const s = Math.max(vw / baseCanvas.width, vh / baseCanvas.height) * globalCrop.zoom;
+      dw = Math.max(1, baseCanvas.width * s);
+      dh = Math.max(1, baseCanvas.height * s);
+    }
     edgeDragRef.current = {
-      edge,
+      target,
       startX: e.clientX,
       startY: e.clientY,
       startInsets: { ...globalCrop.insets },
-      w: Math.max(1, vp?.clientWidth ?? 1),
-      h: Math.max(1, vp?.clientHeight ?? 1),
+      dw,
+      dh,
     };
   };
   const onEdgePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -864,14 +875,20 @@ export default function App() {
     if (!drag) return;
     const start = drag.startInsets;
     const insets = { ...start };
-    if (drag.edge === 'left') {
-      insets.left = clampNum(start.left + (e.clientX - drag.startX) / drag.w, 0, 0.85 - start.right, 0);
-    } else if (drag.edge === 'right') {
-      insets.right = clampNum(start.right - (e.clientX - drag.startX) / drag.w, 0, 0.85 - start.left, 0);
-    } else if (drag.edge === 'top') {
-      insets.top = clampNum(start.top + (e.clientY - drag.startY) / drag.h, 0, 0.85 - start.bottom, 0);
-    } else {
-      insets.bottom = clampNum(start.bottom - (e.clientY - drag.startY) / drag.h, 0, 0.85 - start.top, 0);
+    const dxFrac = (e.clientX - drag.startX) / drag.dw;
+    const dyFrac = (e.clientY - drag.startY) / drag.dh;
+    const t = drag.target;
+    if (t === 'left' || t === 'tl' || t === 'bl') {
+      insets.left = clampNum(start.left + dxFrac, 0, 0.85 - start.right, 0);
+    }
+    if (t === 'right' || t === 'tr' || t === 'br') {
+      insets.right = clampNum(start.right - dxFrac, 0, 0.85 - start.left, 0);
+    }
+    if (t === 'top' || t === 'tl' || t === 'tr') {
+      insets.top = clampNum(start.top + dyFrac, 0, 0.85 - start.bottom, 0);
+    }
+    if (t === 'bottom' || t === 'bl' || t === 'br') {
+      insets.bottom = clampNum(start.bottom - dyFrac, 0, 0.85 - start.top, 0);
     }
     updateCrop({ insets });
   };
@@ -899,6 +916,17 @@ export default function App() {
       top: -globalCrop.fy * Math.max(0, dh - vpSize.h),
     };
   }
+
+  const CROP_HANDLES = [
+    { t: 'left', cls: 'handle-left' },
+    { t: 'right', cls: 'handle-right' },
+    { t: 'top', cls: 'handle-top' },
+    { t: 'bottom', cls: 'handle-bottom' },
+    { t: 'tl', cls: 'handle-tl' },
+    { t: 'tr', cls: 'handle-tr' },
+    { t: 'bl', cls: 'handle-bl' },
+    { t: 'br', cls: 'handle-br' },
+  ];
 
   /* ---------------- sizes ---------------- */
 
@@ -1237,61 +1265,34 @@ export default function App() {
               id="cropViewport"
               className="crop-viewport"
               ref={cropViewportRef}
-              style={baseCanvas ? { aspectRatio: `${baseCanvas.width} / ${baseCanvas.height}` } : undefined}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={endPointer}
               onPointerCancel={endPointer}
             >
-              {loadedImage && baseUrl && (
-                <img
-                  id="cropImg"
-                  alt=""
-                  draggable={false}
-                  src={baseUrl}
-                  style={cropImgStyle}
+              <div className="crop-window">
+                {loadedImage && baseUrl && (
+                  <img
+                    id="cropImg"
+                    alt=""
+                    draggable={false}
+                    src={baseUrl}
+                    style={cropImgStyle}
+                  />
+                )}
+              </div>
+              {loadedImage && CROP_HANDLES.map((h) => (
+                <div
+                  key={h.t}
+                  className={`crop-handle ${h.cls}`}
+                  data-edge={h.t}
+                  aria-hidden="true"
+                  onPointerDown={onEdgePointerDown(h.t)}
+                  onPointerMove={onEdgePointerMove}
+                  onPointerUp={onEdgePointerEnd}
+                  onPointerCancel={onEdgePointerEnd}
                 />
-              )}
-              {loadedImage && (
-                <>
-                  <div
-                    className="crop-edge edge-left"
-                    data-edge="left"
-                    aria-hidden="true"
-                    onPointerDown={onEdgePointerDown('left')}
-                    onPointerMove={onEdgePointerMove}
-                    onPointerUp={onEdgePointerEnd}
-                    onPointerCancel={onEdgePointerEnd}
-                  />
-                  <div
-                    className="crop-edge edge-right"
-                    data-edge="right"
-                    aria-hidden="true"
-                    onPointerDown={onEdgePointerDown('right')}
-                    onPointerMove={onEdgePointerMove}
-                    onPointerUp={onEdgePointerEnd}
-                    onPointerCancel={onEdgePointerEnd}
-                  />
-                  <div
-                    className="crop-edge edge-top"
-                    data-edge="top"
-                    aria-hidden="true"
-                    onPointerDown={onEdgePointerDown('top')}
-                    onPointerMove={onEdgePointerMove}
-                    onPointerUp={onEdgePointerEnd}
-                    onPointerCancel={onEdgePointerEnd}
-                  />
-                  <div
-                    className="crop-edge edge-bottom"
-                    data-edge="bottom"
-                    aria-hidden="true"
-                    onPointerDown={onEdgePointerDown('bottom')}
-                    onPointerMove={onEdgePointerMove}
-                    onPointerUp={onEdgePointerEnd}
-                    onPointerCancel={onEdgePointerEnd}
-                  />
-                </>
-              )}
+              ))}
               {!loadedImage && <div className="crop-empty">{t('cropEmpty')}</div>}
             </div>
             <div className="crop-ctrls">

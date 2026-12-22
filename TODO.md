@@ -217,6 +217,12 @@
 - [x] Captured frames load through the same image pipeline as uploads, with the capture file input kept only as a fallback when no camera is available
 - [x] E2E covers live video opening and capture with the fake media device (111 checks green), version bumped to v1.36
 
+## Phase 37 - Fixed crop frame with protruding handles, header stacking
+- [x] Crop editor becomes a fixed 4:3 frame that never changes size while cropping, with protruding pill and corner handles to hold and drag
+- [x] Handle drags measure against the displayed photo size inside the fixed frame
+- [x] Sheet header stacks above crop handles on mobile (header z-index above handle z-index)
+- [x] E2E covers fixed frame aspect during edge drag and header stacking (113 checks green), version bumped to v1.37
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

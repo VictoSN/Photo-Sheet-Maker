@@ -342,6 +342,20 @@ loads it through the normal image pipeline. Camera tracks stop on capture
 or cancel. If the camera is unavailable or permission is denied, it falls
 back to the capture file input so older browsers still work.
 
+## Update - Phase 37: fixed crop frame with protruding handles
+
+The crop editor used to resize its viewport to the cropped image aspect,
+so trimming a photo into a thin slice made the editor extremely tall and
+forced long scrolling to reach the other handles. The editor is now a
+fixed 4:3 frame like gallery crop tools. The cropped photo cover-fits
+inside a clipped window within that frame, so the frame and the displayed
+photo size never change while cropping, only the image content does.
+Handles are protruding pills at the four edge midpoints plus circles at
+the four corners, matching the Android gallery pattern. Drag deltas are
+measured against the displayed base image size inside the frame. The
+mobile sheet header z-index was also raised above the handle z-index,
+fixing handles painting over the Controls header while scrolling the sheet.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +
