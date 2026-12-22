@@ -321,6 +321,17 @@ style, plus Zoom, Reset, Flip, and a new Rotate button cycling every
 90 degrees. Old per-size crop settings in localStorage are ignored and
 replaced by the normalized global crop on load.
 
+## Update - Phase 35: desktop crop buttons below slider
+
+On desktop the crop controls were one crowded row with the slider squeezed
+between the Zoom label and the buttons. The slider now takes a full-width
+row of its own and Reset, Flip, and Rotate sit below it, matching the
+mobile arrangement. The dropzone container also lost its button role,
+tabindex, and click handler. It held three real buttons inside a
+button-role div, so tapping any of them focused or outlined the whole
+group as one big rectangle on mobile. It is now a plain drag and drop
+region and only its buttons act as buttons.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

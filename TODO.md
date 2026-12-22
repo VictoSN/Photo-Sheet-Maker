@@ -207,6 +207,11 @@
 - [x] Add a Rotate button cycling 0, 90, 180, and 270 degrees, kept alongside Zoom, Reset, and Flip
 - [x] E2E covers rotate changing every tile and edge drag changing the shared crop (108 checks green)
 
+## Phase 35 - Desktop crop buttons below slider, dropzone semantics
+- [x] Desktop crop controls stack with the zoom slider on its own full-width row and Reset, Flip, Rotate below it
+- [x] Remove button role and click handling from the dropzone container so tapping a button no longer outlines the whole group
+- [x] E2E covers buttons below slider positioning (109 checks green), version bumped to v1.35
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

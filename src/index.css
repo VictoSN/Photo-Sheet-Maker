@@ -157,9 +157,9 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .dropzone {
   border: 2px dashed var(--line-dark); border-radius: var(--radius);
   padding: 1.1rem .8rem; text-align: center; background: var(--card-alt);
-  cursor: pointer; transition: border-color .15s, background .15s;
+  transition: border-color .15s, background .15s;
 }
-.dropzone:hover, .dropzone:focus-visible { border-color: var(--accent); }
+.dropzone:hover { border-color: var(--accent); }
 .dropzone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
 .dropzone p { margin: .3rem 0; }
 .dz-icon { margin: 0; color: var(--accent); display: flex; justify-content: center; }
@@ -197,7 +197,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 }
 .crop-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
 .crop-ctrls label { margin: 0; flex: none; }
-.crop-ctrls input[type="range"] { flex: 1; accent-color: var(--accent); }
+/* Slider gets its own full-width row, buttons sit below it. */
+.crop-ctrls input[type="range"] { flex: 1 1 100%; accent-color: var(--accent); }
 
 /* ---------- size rows: little paper coupons ---------- */
 .size-row {

@@ -162,6 +162,12 @@ try {
   });
   await page.waitForTimeout(200);
   ok('tiles still render after crop zoom', (await page.locator('.tile img').count()) === 6);
+  const ctrlRows = await page.evaluate(() => {
+    const slider = document.getElementById('cropZoom').getBoundingClientRect();
+    const reset = document.getElementById('cropResetBtn').getBoundingClientRect();
+    return { sliderBottom: slider.bottom, resetTop: reset.top };
+  });
+  ok('desktop crop buttons sit below the zoom slider', ctrlRows.resetTop >= ctrlRows.sliderBottom - 2, JSON.stringify(ctrlRows));
   await page.click('#cropResetBtn');
 
   // Phase 34: rotate and edge crop are global across all photo sizes
@@ -674,7 +680,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.34'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.35'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

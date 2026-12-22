@@ -1114,16 +1114,6 @@ export default function App() {
             <div
               id="dropZone"
               className={dragOver ? 'dropzone drag-over' : 'dropzone'}
-              tabIndex={0}
-              role="button"
-              aria-label={t('choosePhoto')}
-              onClick={() => photoInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  photoInputRef.current?.click();
-                }
-              }}
               onDragEnter={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
