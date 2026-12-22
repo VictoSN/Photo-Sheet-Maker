@@ -949,8 +949,9 @@ export default function App() {
    * Android Chrome print preview can shrink HTML to the printer printable
    * area and may ignore the CSS page size for physical printers, so sizes
    * come out wrong. Route Android through the exact-size PDF instead,
-   * which browsers print at actual size when the paper matches. Other
-   * platforms keep the normal HTML print path.
+   * printed via a hidden frame so the system print dialog opens for the
+   * PDF itself. Opening the PDF in a tab leaves Android users on its bare
+   * viewer with no print button. Other platforms keep the HTML print path.
    */
   const onPrint = () => {
     const isAndroid = /Android/i.test(navigator.userAgent);
@@ -960,11 +961,31 @@ export default function App() {
     }
     const blob = buildPdfBlob();
     const url = URL.createObjectURL(blob);
-    const opened = window.open(url, '_blank');
-    if (!opened) {
+    // Print the PDF through a hidden frame so the browser's own print
+    // dialog opens for the PDF itself. Opening the PDF in a tab instead
+    // lands on Android's bare viewer, which offers no print button.
+    const iframe = document.createElement('iframe');
+    iframe.className = 'print-frame';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.cssText =
+      'position:fixed;left:-10000px;top:0;width:800px;height:600px;opacity:0;pointer-events:none;border:0';
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        downloadBlob(blob, sheetBaseName('pdf'));
+      }
+    };
+    iframe.onerror = () => {
       downloadBlob(blob, sheetBaseName('pdf'));
-    }
-    window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+    };
+    iframe.src = url;
+    document.body.appendChild(iframe);
+    window.setTimeout(() => {
+      iframe.remove();
+      URL.revokeObjectURL(url);
+    }, 60 * 1000);
     setNotice(t('printAndroidHint'));
   };
 

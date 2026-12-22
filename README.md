@@ -86,11 +86,14 @@ loads always check the network first.
 - Cut guides, when enabled, are drawn on the sheet (and in PDF/PNG exports).
 - **Android:** Chrome's HTML print preview can shrink pages to the printer
   printable area and ignore the requested paper size, so physical sizes
-  come out wrong. The Print button on Android therefore opens the
-  exact-size PDF instead. Print that PDF at 100% with the matching paper
-  size for exact millimetre output. HTML printing on other platforms also
-  converts dimensions to reference pixels at print time, which avoids a
-  known Android mm-unit miscalculation.
+  come out wrong. The Print button on Android therefore prints the
+  exact-size PDF through a hidden frame, which opens the system print
+  dialog for the PDF itself. Select the same paper size in that dialog
+  for exact millimetre output. Opening the PDF in a new tab instead lands
+  on Android's bare PDF viewer with no print button, so the app never
+  does that. HTML printing on other platforms also converts dimensions
+  to reference pixels at print time, which avoids a known Android
+  mm-unit miscalculation.
 
 ## Files
 

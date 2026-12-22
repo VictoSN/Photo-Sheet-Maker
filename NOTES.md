@@ -236,6 +236,16 @@ them on afterprint, which sidesteps the mm miscalculation while staying
 physically identical at 96 px per inch. Print media rules also neutralize
 the mobile full-height layout so the sheet starts at the page corner.
 
+## Update - Phase 28: Android print via hidden PDF frame
+
+Phase 27 opened the exact-size PDF in a new tab on Android. In practice
+that lands on the Android PDF viewer which shows only the document with
+no print button in reach, so the user had no actual way to print. The
+Android path now loads the same PDF blob into a hidden offscreen iframe
+and calls print on that frame, which opens the system print dialog for
+the PDF itself with its exact page size preserved. The new-tab path was removed.
+If frame printing throws or fails to load, the PDF downloads instead.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

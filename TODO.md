@@ -188,6 +188,11 @@
 - [x] Neutralize mobile full-height layout rules inside print media
 - [x] E2E covers mm-to-px conversion and the Android PDF print path with a spoofed Android user agent (101 checks green)
 
+## Phase 28 - Android print through hidden PDF frame
+- [x] Replace the Android new-tab PDF open (bare viewer with no print button) with a hidden iframe that prints the exact-size PDF via the system print dialog
+- [x] Keep download as the fallback when frame printing fails, and update the Android hint text in all 15 languages
+- [x] E2E covers the hidden print frame holding a real PDF blob
+
 ## Phase 25 - Fixed mobile navbar height
 - [x] Cap safe-area bottom padding on the navbar at 10 px so it cannot balloon when the URL bar is visible
 - [x] Give the navbar a fixed height with buttons filling it, content centred

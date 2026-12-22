@@ -259,27 +259,25 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   ok('afterprint restores mm page width', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
 
-  // Phase 27: Android print routes through the exact-size PDF
+  // Phase 27/28: Android print loads the exact-size PDF in a hidden frame and prints it
   await page.evaluate(() => {
     window.__origUA = navigator.userAgent;
-    window.__origOpen = window.open;
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', configurable: true });
-    window.open = (url) => { window.__openedPdfUrl = url; return {}; };
   });
   await page.click('#printBtn');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(800);
   const androidPrint = await page.evaluate(async () => {
+    const frame = document.querySelector('iframe.print-frame');
     let header = '';
-    if (window.__openedPdfUrl) {
-      const buf = await (await fetch(window.__openedPdfUrl)).arrayBuffer();
+    if (frame && frame.src) {
+      const buf = await (await fetch(frame.src)).arrayBuffer();
       header = new TextDecoder().decode(new Uint8Array(buf).slice(0, 4));
     }
-    return { header, notice: document.getElementById('photoInfo').textContent };
+    return { header, notice: document.getElementById('photoInfo').textContent, hasFrame: !!frame };
   });
-  ok('Android print opens exact-size PDF instead of HTML print', androidPrint.header === '%PDF' && androidPrint.notice.includes('exact-size'), JSON.stringify(androidPrint));
+  ok('Android print prints exact-size PDF via hidden frame', androidPrint.hasFrame && androidPrint.header === '%PDF' && androidPrint.notice.includes('exact-size'), JSON.stringify(androidPrint));
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'userAgent', { value: window.__origUA, configurable: true });
-    window.open = window.__origOpen;
   });
 
   // (offline fallback PDF writer is unit-tested in tests/pdf.test.mjs;
