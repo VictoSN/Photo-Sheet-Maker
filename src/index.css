@@ -268,6 +268,18 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .preview-note { text-align: center; margin: .35rem 0 0; font-size: .75rem; }
 footer { text-align: center; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: .85rem; padding: 0 1rem 1.4rem; }
 
+/* ---------- in-app camera ---------- */
+.camera-modal {
+  position: fixed; inset: 0; z-index: 90; background: #1c130c;
+  display: flex; flex-direction: column;
+}
+.camera-video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+.camera-ctrls {
+  display: flex; gap: .6rem; justify-content: center; align-items: center;
+  padding: .9rem; padding-bottom: calc(.9rem + env(safe-area-inset-bottom, 0px));
+  background: var(--sign-bg);
+}
+
 /* Mobile bottom nav + controls sheet (hidden on desktop) */
 .mobile-nav, .sheet-backdrop, .sheet-head { display: none; }
 

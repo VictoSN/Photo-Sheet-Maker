@@ -212,6 +212,11 @@
 - [x] Remove button role and click handling from the dropzone container so tapping a button no longer outlines the whole group
 - [x] E2E covers buttons below slider positioning (109 checks green), version bumped to v1.35
 
+## Phase 36 - In-app camera capture
+- [x] Take Photo opens a real fullscreen camera view (rear camera preferred) with Cancel and Capture controls instead of delegating to the file picker
+- [x] Captured frames load through the same image pipeline as uploads, with the capture file input kept only as a fallback when no camera is available
+- [x] E2E covers live video opening and capture with the fake media device (111 checks green), version bumped to v1.36
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

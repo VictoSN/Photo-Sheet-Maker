@@ -332,6 +332,16 @@ button-role div, so tapping any of them focused or outlined the whole
 group as one big rectangle on mobile. It is now a plain drag and drop
 region and only its buttons act as buttons.
 
+## Update - Phase 36: in-app camera capture
+
+Take Photo used to trigger a file input with a capture attribute, which on
+many Android browsers just opens the regular chooser with a camera entry.
+It now opens a fullscreen in-app camera using getUserMedia with the rear
+camera preferred. Capture draws the current video frame to a canvas and
+loads it through the normal image pipeline. Camera tracks stop on capture
+or cancel. If the camera is unavailable or permission is denied, it falls
+back to the capture file input so older browsers still work.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

@@ -43,7 +43,10 @@ function ok(name, cond, extra = '') {
   passed++; console.log('ok -', name);
 }
 
-const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] });
+const browser = await chromium.launch({
+  executablePath, headless: true,
+  args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+});
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
 const consoleErrors = [];
@@ -82,6 +85,18 @@ try {
   await page.setInputFiles('#photoInput', tinyPngPath);
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('tiny.png'));
   ok('file picker upload loads', true);
+
+  // Phase 36: Take Photo opens the in-app camera and captures a frame
+  await page.click('#cameraBtn');
+  await page.waitForSelector('#cameraCaptureBtn', { state: 'visible', timeout: 10000 });
+  await page.waitForFunction(() => {
+    const v = document.querySelector('.camera-video');
+    return v && v.videoWidth > 0;
+  }, null, { timeout: 10000 });
+  ok('in-app camera opens with a live video feed', true);
+  await page.click('#cameraCaptureBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('camera-photo.jpg'), null, { timeout: 10000 });
+  ok('camera capture loads the captured photo', !(await page.locator('.camera-modal').count()));
 
   // re-load sample for crop/export steps (nicer pixels)
   await page.click('#sampleBtn');
@@ -680,7 +695,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.35'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.36'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

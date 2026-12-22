@@ -306,6 +306,7 @@ export default function App() {
   const [presetName, setPresetName] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [sheetSection, setSheetSection] = useState<'photo' | 'paper' | 'sizes' | 'other'>('photo');
   // Starts at 0 until measured, so the unscaled page width cannot blow
   // out the layout viewport on the first paint (seen on mobile).
@@ -317,6 +318,8 @@ export default function App() {
   const loadedRef = useRef(loadedImage);
   loadedRef.current = loadedImage;
   const imageUrlRef = useRef<string | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -669,6 +672,57 @@ export default function App() {
     img.onerror = () => setNotice(translate(settingsRef.current.lang, 'notAnImage'));
     img.src = url;
   }, []);
+
+  /* In-app camera capture. The file input capture attribute alone often
+     just opens the regular picker on Android, so Take Photo opens a real
+     camera view and falls back to the capture input only when the camera
+     is unavailable or permission is denied. */
+  const closeCamera = useCallback(() => {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    setCameraOpen(false);
+  }, []);
+
+  const openCamera = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      cameraInputRef.current?.click();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1920 } },
+        audio: false,
+      });
+      cameraStreamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      cameraInputRef.current?.click();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    const video = cameraVideoRef.current;
+    if (video && cameraStreamRef.current && video.srcObject !== cameraStreamRef.current) {
+      video.srcObject = cameraStreamRef.current;
+      void video.play().catch(() => undefined);
+    }
+  }, [cameraOpen]);
+
+  const captureFromCamera = useCallback(() => {
+    const video = cameraVideoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (blob) loadImageFile(blob, 'camera-photo.jpg');
+      closeCamera();
+    }, 'image/jpeg', 0.92);
+  }, [closeCamera, loadImageFile]);
 
   const loadRef = useRef(loadImageFile);
   loadRef.current = loadImageFile;
@@ -1125,7 +1179,7 @@ export default function App() {
                 <button type="button" id="pickPhotoBtn" className="btn btn-primary" onClick={(e) => { e.stopPropagation(); photoInputRef.current?.click(); }}>
                   <IconUpload size={16} /> {t('choosePhoto')}
                 </button>
-                <button type="button" id="cameraBtn" className="btn" onClick={(e) => { e.stopPropagation(); cameraInputRef.current?.click(); }}>
+                <button type="button" id="cameraBtn" className="btn" onClick={(e) => { e.stopPropagation(); void openCamera(); }}>
                   <IconCamera size={16} /> {t('takePhoto')}
                 </button>
               </div>
@@ -1738,6 +1792,20 @@ export default function App() {
           aria-label={t('close')}
           onClick={() => setSheetOpen(false)}
         />
+      )}
+
+      {cameraOpen && (
+        <div className="camera-modal no-print" role="dialog" aria-label={t('takePhoto')}>
+          <video ref={cameraVideoRef} className="camera-video" autoPlay playsInline muted />
+          <div className="camera-ctrls">
+            <button type="button" id="cameraCancelBtn" className="btn" onClick={closeCamera}>
+              {t('cancel')}
+            </button>
+            <button type="button" id="cameraCaptureBtn" className="btn btn-primary" onClick={captureFromCamera}>
+              <IconCamera size={18} /> {t('capturePhoto')}
+            </button>
+          </div>
+        </div>
       )}
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>

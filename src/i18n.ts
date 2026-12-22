@@ -105,7 +105,9 @@ const BASE_STRINGS = {
     "grayscale": "Grayscale",
     "printAndroidHint": "Printing the exact-size PDF. Select the same paper size in the print dialog.",
     "printViaApp": "App",
-    "sharePdfHint": "Choose your print app from the share sheet to print the exact-size PDF."
+    "sharePdfHint": "Choose your print app from the share sheet to print the exact-size PDF.",
+    "cancel": "Cancel",
+    "capturePhoto": "Capture photo"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -192,7 +194,9 @@ const BASE_STRINGS = {
     "grayscale": "Skala abu",
     "printAndroidHint": "Mencetak PDF ukuran tepat. Pilih ukuran kertas yang sama di dialog cetak.",
     "printViaApp": "Aplikasi",
-    "sharePdfHint": "Pilih aplikasi cetak Anda dari lembar berbagi untuk mencetak PDF ukuran tepat."
+    "sharePdfHint": "Pilih aplikasi cetak Anda dari lembar berbagi untuk mencetak PDF ukuran tepat.",
+    "cancel": "Batal",
+    "capturePhoto": "Ambil foto"
   }
 } as const;
 
