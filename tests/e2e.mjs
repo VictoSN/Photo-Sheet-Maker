@@ -611,6 +611,16 @@ try {
   await page.waitForTimeout(300);
   const flipBox = await page.locator('#cropFlipBtn').boundingBox();
   ok('flip button inside viewport on mobile', !!flipBox && flipBox.x >= 0 && flipBox.x + flipBox.width <= 390, JSON.stringify(flipBox));
+  const mobileCropLayout = await page.evaluate(() => {
+    const vp = document.getElementById('cropViewport').getBoundingClientRect();
+    const zoom = document.getElementById('cropZoom').getBoundingClientRect();
+    return {
+      controlsAbovePreview: zoom.bottom <= vp.top + 2,
+      dropHintHidden: getComputedStyle(document.querySelector('.drop-hint')).display === 'none',
+      dropIconHidden: getComputedStyle(document.querySelector('.dz-icon')).display === 'none',
+    };
+  });
+  ok('mobile crop controls above preview and photo section simplified', mobileCropLayout.controlsAbovePreview && mobileCropLayout.dropHintHidden && mobileCropLayout.dropIconHidden, JSON.stringify(mobileCropLayout));
 
   // Tapping the active navbar item again closes the sheet.
   await page.locator('.mobile-nav-btn').nth(0).click();

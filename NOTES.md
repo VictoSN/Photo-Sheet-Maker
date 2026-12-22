@@ -297,6 +297,16 @@ there are no installed vendor print apps in the share sheet. It is now
 hidden above the 901 px breakpoint and only appears in the mobile
 toolbar. Its label was shortened to just App with per-language equivalents.
 
+## Update - Phase 33: mobile Photo simplification and crop controls on top
+
+On mobile the Photo card drops the drag and drop hint and icon because
+touch devices do not drag files anyway. What remains is a plain row with
+Choose photo, Take photo, and the sample photo button, plus the color
+mode toggle below. The crop controls block (zoom slider with Reset and
+Flip under it on mobile) now renders above the crop preview in the card
+flex order, so pan and zoom adjustments happen right next to the image
+being adjusted.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

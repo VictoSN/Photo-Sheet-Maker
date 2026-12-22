@@ -196,6 +196,11 @@
 - [x] Shorten its label to just App (with per-language equivalents) in all 15 languages
 - [x] E2E covers desktop hiding and the mobile share flow still working (105 checks green)
 
+## Phase 33 - Mobile Photo simplification and crop controls on top
+- [x] Mobile Photo section shows only Choose, Take, and Sample buttons with the drag hint and icon hidden
+- [x] Mobile crop controls (zoom slider, Reset, Flip) move above the crop preview
+- [x] E2E covers hidden drag hint and controls above preview positioning (106 checks green)
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

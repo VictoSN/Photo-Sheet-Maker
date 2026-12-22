@@ -1057,7 +1057,7 @@ export default function App() {
               onDrop={onDropZoneDrop}
             >
               <div className="dz-icon" aria-hidden="true"><IconImage size={34} /></div>
-              <p>{t('dropHint')}</p>
+              <p className="drop-hint">{t('dropHint')}</p>
               <div className="btn-row">
                 <button type="button" id="pickPhotoBtn" className="btn btn-primary" onClick={(e) => { e.stopPropagation(); photoInputRef.current?.click(); }}>
                   <IconUpload size={16} /> {t('choosePhoto')}

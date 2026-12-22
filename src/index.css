@@ -331,6 +331,17 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
     padding-bottom: .35rem; scrollbar-width: thin;
   }
   #sizePresetButtons .btn, #builtinPresets .btn, .chip { flex: none; }
+  /* Mobile Photo section is just the three buttons. Drag and drop does
+     not exist on touch screens, so the hint and icon go away. */
+  .dz-icon, .drop-hint { display: none; }
+  .dropzone {
+    border: none; background: transparent; padding: .2rem 0 0; text-align: left;
+  }
+  .dropzone .btn-row { justify-content: flex-start; }
+  /* Crop controls sit above the preview on mobile. */
+  #cropCard { display: flex; flex-direction: column; }
+  #cropCard .crop-viewport { order: 3; }
+  #cropCard .crop-ctrls { order: 2; margin: .1rem 0 .6rem; }
   /* Crop controls: slider full width on its own row, buttons below it. */
   .crop-ctrls { flex-wrap: wrap; }
   .crop-ctrls label { display: none; }
