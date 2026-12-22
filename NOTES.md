@@ -356,6 +356,15 @@ measured against the displayed base image size inside the frame. The
 mobile sheet header z-index was also raised above the handle z-index,
 fixing handles painting over the Controls header while scrolling the sheet.
 
+## Update - Phase 38: camera switch and flash
+
+The in-app camera gained a switch button that stops the current stream
+and restarts it on the opposite facing camera, plus a flash toggle that
+drives the track torch constraint where the hardware supports it. Torch
+support is read from track capabilities after each stream starts. Where
+torch is unavailable the flash button is disabled instead of failing
+silently, since most front cameras and some Android devices have no torch.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

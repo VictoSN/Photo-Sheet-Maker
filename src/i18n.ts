@@ -107,7 +107,9 @@ const BASE_STRINGS = {
     "printViaApp": "App",
     "sharePdfHint": "Choose your print app from the share sheet to print the exact-size PDF.",
     "cancel": "Cancel",
-    "capturePhoto": "Capture photo"
+    "capturePhoto": "Capture photo",
+    "switchCamera": "Switch camera",
+    "flash": "Flash"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -196,7 +198,9 @@ const BASE_STRINGS = {
     "printViaApp": "Aplikasi",
     "sharePdfHint": "Pilih aplikasi cetak Anda dari lembar berbagi untuk mencetak PDF ukuran tepat.",
     "cancel": "Batal",
-    "capturePhoto": "Ambil foto"
+    "capturePhoto": "Ambil foto",
+    "switchCamera": "Ganti kamera",
+    "flash": "Lampu kilat"
   }
 } as const;
 

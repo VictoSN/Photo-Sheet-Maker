@@ -205,6 +205,23 @@ export function IconRotate(props: IconProps) {
   );
 }
 
+export function IconSwapCamera(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M7 4L3 8l4 4M3 8h14" />
+      <path d="M17 20l4-4-4-4M21 16H7" />
+    </Base>
+  );
+}
+
+export function IconFlash(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z" />
+    </Base>
+  );
+}
+
 export function IconReset(props: IconProps) {
   return (
     <Base {...props}>

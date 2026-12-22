@@ -223,6 +223,11 @@
 - [x] Sheet header stacks above crop handles on mobile (header z-index above handle z-index)
 - [x] E2E covers fixed frame aspect during edge drag and header stacking (113 checks green), version bumped to v1.37
 
+## Phase 38 - Camera switch and flash
+- [x] Add a switch-camera button that restarts the feed on the front or rear camera
+- [x] Add a flash toggle using the device torch when the camera track supports it, disabled otherwise
+- [x] E2E covers switch restart and flash button state with the fake media device (115 checks green), version bumped to v1.38
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

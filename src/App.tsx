@@ -8,7 +8,7 @@ import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate,
+  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -307,6 +307,9 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
   const [sheetSection, setSheetSection] = useState<'photo' | 'paper' | 'sizes' | 'other'>('photo');
   // Starts at 0 until measured, so the unscaled page width cannot blow
   // out the layout viewport on the first paint (seen on mobile).
@@ -681,24 +684,56 @@ export default function App() {
     cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
     cameraStreamRef.current = null;
     setCameraOpen(false);
+    setTorchOn(false);
+    setTorchSupported(false);
   }, []);
 
-  const openCamera = useCallback(async () => {
+  const startCamera = useCallback(async (facing: 'environment' | 'user') => {
     if (!navigator.mediaDevices?.getUserMedia) {
       cameraInputRef.current?.click();
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1920 } },
+        video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1920 } },
         audio: false,
       });
       cameraStreamRef.current = stream;
+      const track = stream.getVideoTracks()[0];
+      const caps = track?.getCapabilities() as unknown as { torch?: boolean } | undefined;
+      setTorchSupported(!!caps?.torch);
+      setTorchOn(false);
+      setCameraFacing(facing);
       setCameraOpen(true);
     } catch {
       cameraInputRef.current?.click();
     }
   }, []);
+
+  const openCamera = useCallback(() => {
+    void startCamera('environment');
+  }, [startCamera]);
+
+  const switchCamera = useCallback(async () => {
+    const next = cameraFacing === 'environment' ? 'user' : 'environment';
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    await startCamera(next);
+  }, [cameraFacing, startCamera]);
+
+  const toggleTorch = useCallback(async () => {
+    const track = cameraStreamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: next }],
+      } as unknown as MediaTrackConstraints);
+      setTorchOn(next);
+    } catch {
+      setTorchSupported(false);
+    }
+  }, [torchOn]);
 
   useEffect(() => {
     if (!cameraOpen) return;
@@ -1799,8 +1834,28 @@ export default function App() {
         <div className="camera-modal no-print" role="dialog" aria-label={t('takePhoto')}>
           <video ref={cameraVideoRef} className="camera-video" autoPlay playsInline muted />
           <div className="camera-ctrls">
+            <button
+              type="button"
+              id="cameraFlashBtn"
+              className="btn"
+              aria-label={t('flash')}
+              aria-pressed={torchOn}
+              disabled={!torchSupported}
+              onClick={() => { void toggleTorch(); }}
+            >
+              <IconFlash size={18} />
+            </button>
             <button type="button" id="cameraCancelBtn" className="btn" onClick={closeCamera}>
               {t('cancel')}
+            </button>
+            <button
+              type="button"
+              id="cameraSwitchBtn"
+              className="btn"
+              aria-label={t('switchCamera')}
+              onClick={() => { void switchCamera(); }}
+            >
+              <IconSwapCamera size={18} />
             </button>
             <button type="button" id="cameraCaptureBtn" className="btn btn-primary" onClick={captureFromCamera}>
               <IconCamera size={18} /> {t('capturePhoto')}
