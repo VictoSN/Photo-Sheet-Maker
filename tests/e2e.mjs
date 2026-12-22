@@ -291,6 +291,9 @@ try {
   await page.waitForTimeout(250);
   const printCalls = await page.evaluate(() => window.__printCalls);
   ok('Android print uses the original print prompt', printCalls === 1, String(printCalls));
+  ok('Via app button hidden on desktop', await page.evaluate(() => getComputedStyle(document.getElementById('sharePrintBtn')).display === 'none'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
   await page.click('#sharePrintBtn');
   await page.waitForTimeout(700);
   const shared = await page.evaluate(() => ({
@@ -305,6 +308,8 @@ try {
     delete navigator.canShare;
     delete navigator.share;
   });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(200);
 
   // (offline fallback PDF writer is unit-tested in tests/pdf.test.mjs;
   //  jsPDF is now bundled by Vite instead of loaded from a CDN)

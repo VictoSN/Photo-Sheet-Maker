@@ -191,6 +191,11 @@
 - [x] Force plain block flow inside print media so screen centering rules cannot offset the sheet
 - [x] E2E covers sheet origin at mobile print widths (104 checks green)
 
+## Phase 32 - Via app mobile only, shorter label
+- [x] Hide the Via app button on desktop widths where file sharing to print apps is not useful
+- [x] Shorten its label to just App (with per-language equivalents) in all 15 languages
+- [x] E2E covers desktop hiding and the mobile share flow still working (105 checks green)
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

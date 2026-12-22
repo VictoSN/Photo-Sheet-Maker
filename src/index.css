@@ -261,6 +261,12 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 /* Mobile bottom nav + controls sheet (hidden on desktop) */
 .mobile-nav, .sheet-backdrop, .sheet-head { display: none; }
 
+/* Via app hands the PDF to mobile share targets. It does nothing useful
+   on desktop browsers, so it is mobile-only. */
+@media (min-width: 901px) {
+  #sharePrintBtn { display: none; }
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   /* 1px of scroll room so the app can nudge the browser URL bar away. */

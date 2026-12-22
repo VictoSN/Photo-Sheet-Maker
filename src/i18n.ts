@@ -103,7 +103,7 @@ const BASE_STRINGS = {
     "color": "Color",
     "grayscale": "Grayscale",
     "printAndroidHint": "Printing the exact-size PDF. Select the same paper size in the print dialog.",
-    "printViaApp": "Via app",
+    "printViaApp": "App",
     "sharePdfHint": "Choose your print app from the share sheet to print the exact-size PDF."
   },
   "id": {
@@ -189,7 +189,7 @@ const BASE_STRINGS = {
     "color": "Warna",
     "grayscale": "Skala abu",
     "printAndroidHint": "Mencetak PDF ukuran tepat. Pilih ukuran kertas yang sama di dialog cetak.",
-    "printViaApp": "Via aplikasi",
+    "printViaApp": "Aplikasi",
     "sharePdfHint": "Pilih aplikasi cetak Anda dari lembar berbagi untuk mencetak PDF ukuran tepat."
   }
 } as const;

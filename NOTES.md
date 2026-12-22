@@ -290,6 +290,13 @@ scroll area, scaler, and page, with important flags so screen rules
 cannot leak in. Verified by a mobile-width print emulation measurement
 showing a 1 px origin offset and an exact 210 by 297 mm page box.
 
+## Update - Phase 32: Via app is mobile only
+
+The Via app share button does nothing useful on desktop browsers, where
+there are no installed vendor print apps in the share sheet. It is now
+hidden above the 901 px breakpoint and only appears in the mobile
+toolbar. Its label was shortened to just App with per-language equivalents.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +
