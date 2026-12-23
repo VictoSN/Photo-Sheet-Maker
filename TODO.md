@@ -259,6 +259,12 @@
 - [x] Fix the dropdown being disabled until a photo was loaded, which made it look unclickable
 - [x] E2E covers option order, no crop chips, the 2:3 size ratio, Native locking to the photo aspect, and freeform geometry, version bumped to v1.44
 
+## Phase 45 - Native default ratio, reset keeps ratio, smoother crop dragging
+- [x] Make Native the default crop ratio and list it above Free in the dropdown
+- [x] Reset keeps the ratio chosen before the press instead of falling back to the first size ratio
+- [x] Freeze tile preview regeneration during crop drags, pinch, and zoom slider drags so pointer moves stay smooth, refreshing once on release
+- [x] E2E covers the Native default, the new option order, and reset preserving 4:3, version bumped to v1.45
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

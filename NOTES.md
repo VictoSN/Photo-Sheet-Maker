@@ -380,6 +380,20 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 45: Native default ratio, reset keeps ratio, smoother crop dragging
+
+Native is now the default ratio mode when a box has no stored ratio, and
+the dropdown lists Native above Free. Reset used to clear all stored boxes,
+so the ratio fell back to the first photo size aspect and the dropdown
+showed that size ratio after a reset. Reset now writes a full framing box
+carrying the ratio and custom aspect that were chosen before the press,
+converting the legacy size mode to a custom aspect so the shown value
+survives. Crop dragging felt laggy because every pointer move recomputed
+tile previews for all sizes, including a canvas JPEG encode per size per
+move. Tile previews now stay frozen while a handle drag, pinch, or zoom
+slider drag is active and refresh once on release. The crop box and masks
+are plain styles, so they still follow the pointer every move.
+
 ## Update - Phase 44: one crop ratio dropdown with every ratio, no size buttons
 
 The Phase 43 dropdown was still disabled until a photo was loaded and sat

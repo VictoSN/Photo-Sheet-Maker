@@ -132,7 +132,7 @@ function resolveBox(
   photoH: number,
 ): ResolvedBox {
   const stored = crop.boxes[size.id];
-  const ratio: CropRatioMode = stored?.ratio ?? 'size';
+  const ratio: CropRatioMode = stored?.ratio ?? 'native';
   const sizeAspect = size.wCm / size.hCm;
   if (ratio === 'free' && stored?.hFrac) {
     const wFrac = clampNum(stored.wFrac, 0.02, 1, 1);
@@ -379,6 +379,10 @@ export default function App() {
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
+  // True while a crop drag, pinch, or zoom slider drag is running. Tile
+  // previews stay frozen until it ends so dragging does not re-encode every
+  // tile image on each pointer move.
+  const [draggingCrop, setDraggingCrop] = useState(false);
   const [sheetSection, setSheetSection] = useState<'photo' | 'paper' | 'sizes' | 'other'>('photo');
   // Starts at 0 until measured, so the unscaled page width cannot blow
   // out the layout viewport on the first paint (seen on mobile).
@@ -513,12 +517,12 @@ export default function App() {
       ? resolveBox(selectedSize, globalCrop, fullCanvas.width, fullCanvas.height)
       : null;
 
-  // Crop ratio dropdown options. Free and Native come first, then the fixed
-  // ratios, then every photo size ratio not already listed.
+  // Crop ratio dropdown options. Native (the default) and Free come first,
+  // then the fixed ratios, then every photo size ratio not already listed.
   const cropRatioOptions = (() => {
     const opts: Array<{ value: string; label: string; aspect: number | null }> = [
-      { value: 'free', label: t('ratioFree'), aspect: null },
       { value: 'native', label: t('ratioNative'), aspect: null },
+      { value: 'free', label: t('ratioFree'), aspect: null },
       { value: '34', label: '3:4', aspect: 3 / 4 },
       { value: '43', label: '4:3', aspect: 4 / 3 },
     ];
@@ -649,7 +653,9 @@ export default function App() {
       : 1;
 
   /* preview crops per size (data URLs for <img> tiles) */
+  const previewCacheRef = useRef<Map<string, string>>(new Map());
   const previewUrls = useMemo(() => {
+    if (draggingCrop) return previewCacheRef.current;
     const map = new Map<string, string>();
     if (!fullCanvas) return map;
     for (const size of sizes) {
@@ -664,8 +670,9 @@ export default function App() {
       drawBoxToCanvas(ctx, fullCanvas, box, whiteBg, pxW, pxH, colorMode === 'grayscale');
       map.set(size.id, canvas.toDataURL('image/jpeg', 0.88));
     }
+    previewCacheRef.current = map;
     return map;
-  }, [fullCanvas, sizes, globalCrop, whiteBg, colorMode]);
+  }, [fullCanvas, sizes, globalCrop, whiteBg, colorMode, draggingCrop]);
 
   /* dynamic @page size for exact-mm printing */
   useEffect(() => {
@@ -1089,6 +1096,7 @@ export default function App() {
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointersRef.current.size === 2) {
+      setDraggingCrop(true);
       const pts = [...pointersRef.current.values()];
       pinchRef.current = {
         dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
@@ -1113,7 +1121,10 @@ export default function App() {
 
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
     pointersRef.current.delete(e.pointerId);
-    if (pointersRef.current.size < 2) pinchRef.current = null;
+    if (pointersRef.current.size < 2) {
+      pinchRef.current = null;
+      setDraggingCrop(false);
+    }
   };
 
   /* Dragging inside the box moves it over the photo. Handles resize it. */
@@ -1139,6 +1150,7 @@ export default function App() {
       startBox: { ...selectedBox },
       photo: clientPhoto,
     };
+    setDraggingCrop(true);
   };
 
   const onCropDragMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -1215,6 +1227,7 @@ export default function App() {
 
   const onCropDragEnd = () => {
     edgeDragRef.current = null;
+    setDraggingCrop(false);
   };
 
   /* crop editor <img> geometry: full photo contained in the fixed frame */
@@ -1667,6 +1680,8 @@ export default function App() {
                 step={0.01}
                 value={zoomValue}
                 disabled={!loadedImage || !selectedSize}
+                onPointerDown={() => setDraggingCrop(true)}
+                onPointerUp={() => setDraggingCrop(false)}
                 onChange={(e) => {
                   applyZoom(clampNum(Number(e.target.value), 1, 4, 1));
                 }}
@@ -1677,8 +1692,23 @@ export default function App() {
                 className="btn btn-small"
                 disabled={!loadedImage}
                 onClick={() => {
-                  updateCrop({ flip: false, rotation: 0 });
-                  setSettings((st) => ({ ...st, crop: { ...st.crop, boxes: {} } }));
+                  // Reset the framing but keep the chosen crop ratio. Clearing
+                  // the boxes used to fall back to the first size ratio.
+                  setSettings((st) => {
+                    const refSize = st.sizes.find((x) => x.id === selectedCropSizeId) ?? st.sizes[0];
+                    const refBox = refSize ? st.crop.boxes[refSize.id] : undefined;
+                    let ratio: CropRatioMode = refBox?.ratio ?? 'native';
+                    let aspect = refBox?.aspect;
+                    if (ratio === 'size' && refSize) {
+                      ratio = 'custom';
+                      aspect = refSize.wCm / refSize.hCm;
+                    }
+                    const boxes: CropState['boxes'] = {};
+                    for (const size of st.sizes) {
+                      boxes[size.id] = { cx: 0.5, cy: 0.5, wFrac: 1, hFrac: 1, ratio, aspect };
+                    }
+                    return { ...st, crop: { flip: false, rotation: 0, boxes } };
+                  });
                 }}
               >
                 <IconReset size={15} /> {t('resetCrop')}

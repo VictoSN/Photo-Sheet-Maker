@@ -252,13 +252,14 @@ try {
     const r = document.querySelector('.crop-box').getBoundingClientRect();
     return r.width / r.height;
   });
-  ok('crop ratio is the only selector, no size buttons, Free and Native on top', await page.evaluate(() => {
+  ok('crop ratio is the only selector, no size buttons, Native and Free on top', await page.evaluate(() => {
     const sel = document.getElementById('cropRatioSelect');
     const labels = sel ? [...sel.options].map((o) => o.textContent.trim()) : [];
     return !!sel && !sel.disabled &&
       document.querySelectorAll('#cropCard .chip').length === 0 &&
-      JSON.stringify(labels) === JSON.stringify(['Free', 'Native', '3:4', '4:3', '2:3', '3:5', '2:1']);
+      JSON.stringify(labels) === JSON.stringify(['Native', 'Free', '3:4', '4:3', '2:3', '3:5', '2:1']);
   }));
+  ok('native is the default crop ratio', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'native');
   await page.selectOption('#cropRatioSelect', '43');
   await page.waitForTimeout(300);
   const aspect43 = await boxAspect();
@@ -319,8 +320,13 @@ try {
   const aspectNative = await boxAspect();
   ok('crop ratio native locks back to the photo aspect', aspectNative > 0.7 && aspectNative < 0.8 &&
     (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'native', String(aspectNative));
+  await page.selectOption('#cropRatioSelect', '43');
+  await page.waitForTimeout(300);
   await page.click('#cropResetBtn');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(300);
+  const aspectAfterReset = await boxAspect();
+  ok('reset keeps the chosen crop ratio', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === '43' &&
+    aspectAfterReset > 1.27 && aspectAfterReset < 1.4, String(aspectAfterReset));
 
   // Phase 26: grayscale mode desaturates preview tiles (sampled pixels)
   await page.click('#grayscaleModeBtn');
@@ -833,7 +839,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.44'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.45'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

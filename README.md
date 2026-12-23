@@ -11,10 +11,10 @@ in your browser.
   open the phone's own camera app, with its flash controls; desktop uses
   an in-app camera view); a generated sample photo is included for
   trying things out.
-- Crop tool: drag to pan, slider/scroll/pinch to zoom, flip, reset, plus
-  a Crop ratio dropdown (Free, Native, 3:4, 4:3, and every photo size
-  ratio). Freeform lets each edge move on its own. One crop applies to
-  every size on the sheet.
+- Crop tool: drag to pan, slider/scroll/pinch to zoom, flip, reset (reset
+  keeps the chosen ratio), plus a Crop ratio dropdown (Native, Free,
+  3:4, 4:3, and every photo size ratio). Freeform lets each edge move on
+  its own. One crop applies to every size on the sheet.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls and optional thin cut guides.
 - Editable photo sizes (cm) with counters (+/- and number input), plus
