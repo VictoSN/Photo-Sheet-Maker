@@ -532,7 +532,7 @@ try {
   const solidBefore = await cornerPixel();
   ok('solid backdrop photo starts opaque red', solidBefore.r > 200 && solidBefore.g < 80 && solidBefore.b < 80, JSON.stringify(solidBefore));
   await page.click('#removeSolidBgBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid-no-bg.png'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid-no-bg.png'), null, { timeout: 240000 });
   await page.waitForTimeout(300);
   const solidAfter = await cornerPixel();
   ok('solid background removal makes the backdrop transparent', solidAfter.r > 200 && solidAfter.g > 200 && solidAfter.b > 200, JSON.stringify(solidAfter));
@@ -561,7 +561,7 @@ try {
   await page.waitForSelector('.tile img');
   await page.waitForTimeout(300);
   await page.click('#removeSolidBgBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('gradient-no-bg.png'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('gradient-no-bg.png'), null, { timeout: 240000 });
   await page.waitForTimeout(300);
   const gradCorner = await cornerPixel();
   const gradCenter = await page.evaluate(async () => {
@@ -1257,7 +1257,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.60'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.61'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

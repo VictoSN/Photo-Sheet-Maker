@@ -380,6 +380,34 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 61: browser AI remover prototype behind the Remove background button
+
+The user approved prototyping a real model behind the existing button
+before deciding whether it earns its download size. The integration
+uses the imgly background removal library with the small quantized
+ISNet model (isnet_quint8, about 40 MB), imported dynamically so the
+initial page download is unchanged. A first use in headless Edge took
+about 85 seconds in this environment, almost all of it downloading
+model and runtime files from the imgly CDN at backup connection
+speeds, with the notice showing download progress once fetching
+starts. Inference itself on the small test image completed in a few
+seconds single threaded, since the preview host is not cross origin
+isolated and WebAssembly threads stay off. On broadband the download
+should take seconds rather than a minute, and the browser caches the
+files so later removals in the same browser skip it. The photo never
+leaves the device. Only model files are fetched.
+
+Any failure in that path, offline, CDN blocked, or a low memory
+device, falls back silently to the Phase 60 backdrop flood fill, so
+the button always produces a cutout. The trade-off to judge in use is
+quality on real portraits, especially hair and busy backgrounds,
+against that first download and the extra runtime chunks the build
+now emits but only fetches on demand. E2E exercises the real button
+with a long timeout for the first download and asserts the same
+corner and subject pixels as the flood fill tests. If the model
+download is unavailable in a test environment, the fallback path
+satisfies the same assertions, which is deliberate.
+
 ## Update - Phase 60: gradient aware background removal
 
 The first remover measured every pixel against the average of the

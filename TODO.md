@@ -377,3 +377,9 @@
 - [x] Derive the fill tolerance from the border residuals instead of a fixed threshold, and clean the mask with a majority pass for isolated speckles in both directions
 - [x] Soften the cut with distance based alpha and unblend boundary pixels against the modelled backdrop colour to remove the pale fringe halo
 - [x] E2E covers a noisy gradient backdrop being removed while the subject pixels survive, version bumped to v1.60
+
+## Phase 61 - Browser AI remover prototype behind the Remove background button
+- [x] Lazy load the imgly background removal library and its small quantized ISNet model on first button use, with download progress shown in the photo notice and translations in all 15 languages
+- [x] Keep the Phase 60 backdrop flood fill as an automatic fallback when the model download or inference fails for any reason
+- [x] Keep the photo on the device throughout. Only model files are downloaded, from the imgly CDN, and cached by the browser for later removals
+- [x] E2E exercises the real button path with a long timeout for the first model download, version bumped to v1.61

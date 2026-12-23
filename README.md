@@ -27,12 +27,14 @@ in your browser.
   print output, and both exports. The White paper background toggle in
   the Paper section only changes the surrounding sheet (white, or the
   checkerboard in the preview when off), never the photos themselves.
-  A built-in Remove background button
-  models the backdrop colour from the photo borders (so gradients and
-  lighting falloff are handled), flood fills it to transparency on the
-  device with a soft decontaminated edge, and an Alternative remover
-  link to removebg.net remains for complex photos where an AI cutout
-  is needed.
+  The Remove background button first tries a browser AI model (the
+  small quantized ISNet from the imgly library, lazy loaded on first
+  use at about 40 MB downloaded from the imgly CDN and cached by the
+  browser, with the photo itself never leaving the device), and falls
+  back to a built-in backdrop model that flood fills plain studio
+  backdrops to transparency with a soft decontaminated edge when the
+  model cannot load. An Alternative remover link to removebg.net
+  remains for cases where even that is not enough.
 - Export button beside Rotate in the Crop section downloads the single
   edited photo as a PNG at full resolution, with the current crop,
   rotation, flip, background colour, and colour mode applied.

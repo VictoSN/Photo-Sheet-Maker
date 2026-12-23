@@ -661,6 +661,7 @@ export default function App() {
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
+  const [removingBg, setRemovingBg] = useState(false);
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
   // tile image on each pointer move.
@@ -1374,18 +1375,48 @@ export default function App() {
     }
   }, [loadImageFile]);
 
-  /* In-app solid background removal. The result replaces the loaded
-     photo as a transparent PNG, so the background colour controls and
-     every export then apply to the cutout. */
-  const removeSolidBackgroundNow = useCallback(() => {
+  /* Background removal, prototype (Phase 61). The button first tries
+     the browser ML model from the imgly library, lazy loaded so the
+     initial download stays small. The model files come from the imgly
+     CDN and are cached by the browser after first use. The photo
+     itself never leaves the device. On any failure (offline, model
+     blocked, low memory device) it falls back to the solid backdrop
+     flood fill above, so the button always does something. Either way
+     the result replaces the loaded photo as a transparent PNG, so the
+     background colour controls and every export apply to the cutout. */
+  const removeBackgroundNow = useCallback(async () => {
     const current = loadedRef.current;
     if (!current) return;
-    const canvas = removeSolidBackgroundFromImage(current.img);
-    if (!canvas) return;
+    setRemovingBg(true);
     const base = (current.name || 'photo').replace(/\.[^.]+$/, '');
-    canvas.toBlob((blob) => {
-      if (blob) loadImageFile(blob, `${base}-no-bg.png`);
-    }, 'image/png');
+    try {
+      const langNow = settingsRef.current.lang;
+      setNotice(translate(langNow, 'aiRemovingBg'));
+      const [{ removeBackground }, sourceRes] = await Promise.all([
+        import('@imgly/background-removal'),
+        fetch(current.url),
+      ]);
+      const sourceBlob = await sourceRes.blob();
+      const blob = await removeBackground(sourceBlob, {
+        model: 'isnet_quint8',
+        output: { format: 'image/png' },
+        progress: (key: string, cur: number, total: number) => {
+          if (total > 0 && key.startsWith('fetch:')) {
+            setNotice(translate(langNow, 'aiDownloadingModel', { pct: Math.round((cur / total) * 100) }));
+          }
+        },
+      });
+      loadImageFile(blob, `${base}-no-bg.png`);
+    } catch {
+      const canvas = removeSolidBackgroundFromImage(current.img);
+      if (canvas) {
+        canvas.toBlob((blob) => {
+          if (blob) loadImageFile(blob, `${base}-no-bg.png`);
+        }, 'image/png');
+      }
+    } finally {
+      setRemovingBg(false);
+    }
   }, [loadImageFile]);
 
   const makeSamplePhoto = useCallback(() => {
@@ -2073,8 +2104,8 @@ export default function App() {
                 type="button"
                 id="removeSolidBgBtn"
                 className="btn btn-small"
-                disabled={!loadedImage}
-                onClick={() => removeSolidBackgroundNow()}
+                disabled={!loadedImage || removingBg}
+                onClick={() => { void removeBackgroundNow(); }}
               >
                 <IconWand size={15} /> {t('removeSolidBg')}
               </button>
