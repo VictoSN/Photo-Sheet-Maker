@@ -20,13 +20,20 @@ export type RotationDeg = 0 | 90 | 180 | 270;
  * The base image is the original after rotation, flip, and edge insets.
  * Zoom and pan then cover-fit that base into each tile aspect ratio.
  */
+/** Crop box aspect lock. `size` follows the photo size aspect. */
+export type CropRatioMode = 'size' | '34' | '43' | 'free';
+
 /** One size's crop box in fraction-of-photo coordinates. */
 export interface SizeCropBox {
   /** Centre of the box, as a fraction of photo width and height */
   cx: number;
   cy: number;
-  /** Box width as a fraction of photo width. Height follows the size aspect. */
+  /** Box width as a fraction of photo width. Height follows the ratio unless free. */
   wFrac: number;
+  /** Box height as a fraction of photo height. Only used when ratio is free. */
+  hFrac?: number;
+  /** Aspect lock for this box. Missing means size. */
+  ratio?: CropRatioMode;
 }
 
 /**

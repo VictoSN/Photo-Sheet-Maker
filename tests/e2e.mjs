@@ -250,6 +250,68 @@ try {
     };
   });
   ok('crop editor frame stays fixed 4:3 while cropping', tripod.aspect > 1.28 && tripod.aspect < 1.39, JSON.stringify(tripod));
+
+  // Phase 42: crop ratio modes 3:4, 4:3, and freeform per selected size
+  const boxAspect = async () => page.evaluate(() => {
+    const r = document.querySelector('.crop-box').getBoundingClientRect();
+    return r.width / r.height;
+  });
+  await page.click('#cropRatio43Btn');
+  await page.waitForTimeout(300);
+  const aspect43 = await boxAspect();
+  ok('crop ratio 4:3 makes a landscape box', aspect43 > 1.27 && aspect43 < 1.4 &&
+    (await page.evaluate(() => document.getElementById('cropRatio43Btn').getAttribute('aria-pressed'))) === 'true', String(aspect43));
+  await page.click('#cropRatio34Btn');
+  await page.waitForTimeout(300);
+  const aspect34 = await boxAspect();
+  ok('crop ratio 3:4 makes a portrait box', aspect34 > 0.7 && aspect34 < 0.8 &&
+    (await page.evaluate(() => document.getElementById('cropRatio34Btn').getAttribute('aria-pressed'))) === 'true', String(aspect34));
+  await page.click('#cropRatioFreeBtn');
+  await page.waitForTimeout(300);
+  ok('crop ratio free is selectable', (await page.evaluate(() => document.getElementById('cropRatioFreeBtn').getAttribute('aria-pressed'))) === 'true');
+  const freeBefore = await page.evaluate(() => {
+    const r = document.querySelector('.crop-box').getBoundingClientRect();
+    return { w: r.width, h: r.height };
+  });
+  const topHandle = await page.locator('.handle-top').boundingBox();
+  await page.evaluate(({ x, y }) => {
+    const el = document.querySelector('.handle-top');
+    const ev = (type, cx, cy) => new PointerEvent(type, {
+      pointerId: 79, pointerType: 'touch', clientX: cx, clientY: cy,
+      bubbles: true, cancelable: true, isPrimary: true,
+    });
+    el.dispatchEvent(ev('pointerdown', x, y));
+    el.dispatchEvent(ev('pointermove', x, y - 28));
+    el.dispatchEvent(ev('pointerup', x, y - 28));
+  }, { x: topHandle.x + topHandle.width / 2, y: topHandle.y + topHandle.height / 2 });
+  await page.waitForTimeout(350);
+  const freeAfterTop = await page.evaluate(() => {
+    const r = document.querySelector('.crop-box').getBoundingClientRect();
+    return { w: r.width, h: r.height };
+  });
+  ok('freeform top handle changes height only', freeAfterTop.h > freeBefore.h + 10 && Math.abs(freeAfterTop.w - freeBefore.w) <= 3, JSON.stringify({ freeBefore, freeAfterTop }));
+  const leftHandle = await page.locator('.handle-left').boundingBox();
+  await page.evaluate(({ x, y }) => {
+    const el = document.querySelector('.handle-left');
+    const ev = (type, cx, cy) => new PointerEvent(type, {
+      pointerId: 80, pointerType: 'touch', clientX: cx, clientY: cy,
+      bubbles: true, cancelable: true, isPrimary: true,
+    });
+    el.dispatchEvent(ev('pointerdown', x, y));
+    el.dispatchEvent(ev('pointermove', x + 36, y));
+    el.dispatchEvent(ev('pointerup', x + 36, y));
+  }, { x: leftHandle.x + leftHandle.width / 2, y: leftHandle.y + leftHandle.height / 2 });
+  await page.waitForTimeout(350);
+  const freeAfterLeft = await page.evaluate(() => {
+    const r = document.querySelector('.crop-box').getBoundingClientRect();
+    return { w: r.width, h: r.height };
+  });
+  ok('freeform left handle changes width only', freeAfterLeft.w < freeAfterTop.w - 10 && Math.abs(freeAfterLeft.h - freeAfterTop.h) <= 3, JSON.stringify({ freeAfterTop, freeAfterLeft }));
+  await page.click('#cropRatioSizeBtn');
+  await page.waitForTimeout(300);
+  const aspectSize = await boxAspect();
+  ok('crop ratio size locks back to the 3x4 size', aspectSize > 0.7 && aspectSize < 0.8 &&
+    (await page.evaluate(() => document.getElementById('cropRatioSizeBtn').getAttribute('aria-pressed'))) === 'true', String(aspectSize));
   await page.click('#cropResetBtn');
   await page.waitForTimeout(250);
 
@@ -764,7 +826,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.41'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.42'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

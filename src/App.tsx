@@ -12,7 +12,7 @@ import {
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
-  ColorMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, UserPreset,
+  ColorMode, CropRatioMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, UserPreset,
 } from './types';
 
 const STORAGE_KEY = 'photoSheetMaker.v1';
@@ -77,15 +77,19 @@ function defaultSettings(): Settings {
 function normalizeCrop(raw: Partial<CropState> | undefined): CropState {
   const rotations: RotationDeg[] = [0, 90, 180, 270];
   const rot = rotations.includes(raw?.rotation as RotationDeg) ? (raw?.rotation as RotationDeg) : 0;
-  const boxes: Record<string, { cx: number; cy: number; wFrac: number }> = {};
+  const ratios: CropRatioMode[] = ['size', '34', '43', 'free'];
+  const boxes: Record<string, { cx: number; cy: number; wFrac: number; hFrac?: number; ratio?: CropRatioMode }> = {};
   if (raw?.boxes && typeof raw.boxes === 'object') {
     for (const [id, b] of Object.entries(raw.boxes)) {
       if (!b || typeof b !== 'object') continue;
-      boxes[id] = {
+      const box: { cx: number; cy: number; wFrac: number; hFrac?: number; ratio?: CropRatioMode } = {
         cx: clampNum(Number(b.cx), 0, 1, 0.5),
         cy: clampNum(Number(b.cy), 0, 1, 0.5),
         wFrac: clampNum(Number(b.wFrac), 0.02, 1, 1),
       };
+      if (Number.isFinite(Number(b.hFrac))) box.hFrac = clampNum(Number(b.hFrac), 0.02, 1, 1);
+      if (ratios.includes(b.ratio as CropRatioMode)) box.ratio = b.ratio as CropRatioMode;
+      boxes[id] = box;
     }
   }
   return { flip: !!raw?.flip, rotation: rot, boxes };
@@ -101,6 +105,9 @@ interface ResolvedBox {
   cy: number;
   wFrac: number;
   hFrac: number;
+  /** Effective width over height aspect in photo pixels. */
+  aspect: number;
+  ratio: CropRatioMode;
 }
 
 /** Effective box for a size: stored box clamped inside the photo, else full fit. */
@@ -110,14 +117,30 @@ function resolveBox(
   photoW: number,
   photoH: number,
 ): ResolvedBox {
-  const aspect = size.wCm / size.hCm;
-  const fitW = fitWidthFraction(photoW, photoH, aspect);
   const stored = crop.boxes[size.id];
+  const ratio: CropRatioMode = stored?.ratio ?? 'size';
+  const sizeAspect = size.wCm / size.hCm;
+  if (ratio === 'free' && stored?.hFrac) {
+    const wFrac = clampNum(stored.wFrac, 0.02, 1, 1);
+    const hFrac = clampNum(stored.hFrac, 0.02, 1, 1);
+    return {
+      wFrac,
+      hFrac,
+      aspect: (wFrac * photoW) / Math.max(1, hFrac * photoH),
+      ratio,
+      cx: clampNum(stored.cx, wFrac / 2, 1 - wFrac / 2, 0.5),
+      cy: clampNum(stored.cy, hFrac / 2, 1 - hFrac / 2, 0.5),
+    };
+  }
+  const aspect = ratio === '34' ? 3 / 4 : ratio === '43' ? 4 / 3 : sizeAspect;
+  const fitW = fitWidthFraction(photoW, photoH, aspect);
   const wFrac = stored ? clampNum(stored.wFrac, 0.02, fitW, fitW) : fitW;
   const hFrac = (wFrac * photoW) / aspect / photoH;
   return {
     wFrac,
     hFrac,
+    aspect,
+    ratio,
     cx: clampNum(stored?.cx ?? 0.5, wFrac / 2, 1 - wFrac / 2, 0.5),
     cy: clampNum(stored?.cy ?? 0.5, hFrac / 2, 1 - hFrac / 2, 0.5),
   };
@@ -257,7 +280,16 @@ function drawBoxToCanvas(
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, tw, th);
   }
-  ctx.drawImage(full, sx, sy, sw, sh, 0, 0, tw, th);
+  // Fit the box inside the tile without distorting it. When the crop ratio
+  // matches the tile size this fills the tile exactly. A mismatched ratio
+  // (3:4, 4:3, or free on another size) letterboxes with clear bars.
+  const srcAspect = sw / Math.max(1, sh);
+  const dstAspect = tw / Math.max(1, th);
+  let dw = tw;
+  let dh = th;
+  if (srcAspect > dstAspect) dh = Math.max(1, Math.round(tw / srcAspect));
+  else if (srcAspect < dstAspect) dw = Math.max(1, Math.round(th * srcAspect));
+  ctx.drawImage(full, sx, sy, sw, sh, Math.round((tw - dw) / 2), Math.round((th - dh) / 2), dw, dh);
   if (grayscale) applyGrayscale(ctx, tw, th);
 }
 
@@ -354,7 +386,7 @@ export default function App() {
     mode: 'move' | 'resize'; target: string; startX: number; startY: number;
     startBox: ResolvedBox; photo: { ox: number; oy: number; dw: number; dh: number };
   } | null>(null);
-  const pinchRef = useRef<{ dist: number; w: number } | null>(null);
+  const pinchRef = useRef<{ dist: number; w: number; h: number } | null>(null);
   const sidebarDragRef = useRef<{ startX: number; startW: number } | null>(null);
   const previewPointersRef = useRef(new Map<number, { x: number; y: number }>());
   const previewPinchRef = useRef<{ dist: number; zoom: number } | null>(null);
@@ -464,17 +496,19 @@ export default function App() {
       : null;
 
   const updateBox = useCallback(
-    (sizeId: string, partial: { cx?: number; cy?: number; wFrac?: number }) => {
+    (sizeId: string, partial: { cx?: number; cy?: number; wFrac?: number; hFrac?: number; ratio?: CropRatioMode }) => {
       setSettings((s) => {
         if (!fullCanvas) return s;
         const size = s.sizes.find((x) => x.id === sizeId);
         if (!size) return s;
         const cur = resolveBox(size, s.crop, fullCanvas.width, fullCanvas.height);
-        const merged: ResolvedBox = { ...cur, ...partial };
+        const prev = s.crop.boxes[sizeId];
         const stored = {
-          cx: merged.cx,
-          cy: merged.cy,
-          wFrac: merged.wFrac,
+          cx: partial.cx ?? cur.cx,
+          cy: partial.cy ?? cur.cy,
+          wFrac: partial.wFrac ?? cur.wFrac,
+          hFrac: partial.hFrac ?? prev?.hFrac ?? cur.hFrac,
+          ratio: partial.ratio ?? prev?.ratio ?? cur.ratio,
         };
         const resolved = resolveBox(
           size,
@@ -488,7 +522,10 @@ export default function App() {
             ...s.crop,
             boxes: {
               ...s.crop.boxes,
-              [sizeId]: { cx: resolved.cx, cy: resolved.cy, wFrac: resolved.wFrac },
+              [sizeId]: {
+                cx: resolved.cx, cy: resolved.cy, wFrac: resolved.wFrac,
+                hFrac: resolved.hFrac, ratio: resolved.ratio,
+              },
             },
           },
         };
@@ -497,12 +534,19 @@ export default function App() {
     [fullCanvas],
   );
 
+  const setCropRatio = useCallback(
+    (ratio: CropRatioMode) => {
+      if (!selectedSize) return;
+      updateBox(selectedSize.id, { ratio });
+    },
+    [selectedSize, updateBox],
+  );
+
   /** Zoom slider: set the selected box width from a zoom factor and scale every other box by the same ratio. */
   const applyZoom = useCallback(
     (targetZoom: number) => {
       if (!fullCanvas || !selectedSize || !selectedBox) return;
-      const aspect = selectedSize.wCm / selectedSize.hCm;
-      const fitW = fitWidthFraction(fullCanvas.width, fullCanvas.height, aspect);
+      const fitW = fitWidthFraction(fullCanvas.width, fullCanvas.height, selectedBox.aspect);
       const newW = clampNum(fitW / clampNum(targetZoom, 1, 4, 1), 0.02, fitW, fitW);
       const oldW = selectedBox.wFrac;
       if (oldW <= 0) return;
@@ -511,14 +555,26 @@ export default function App() {
         const boxes = { ...s.crop.boxes };
         for (const size of s.sizes) {
           const cur = resolveBox(size, s.crop, fullCanvas.width, fullCanvas.height);
-          const sizeFitW = fitWidthFraction(fullCanvas.width, fullCanvas.height, size.wCm / size.hCm);
+          const maxW = cur.ratio === 'free' ? 1 : fitWidthFraction(fullCanvas.width, fullCanvas.height, cur.aspect);
           const scaled = resolveBox(
             size,
-            { ...s.crop, boxes: { [size.id]: { cx: cur.cx, cy: cur.cy, wFrac: clampNum(cur.wFrac * ratio, 0.02, sizeFitW, sizeFitW) } } },
+            {
+              ...s.crop,
+              boxes: {
+                [size.id]: {
+                  cx: cur.cx, cy: cur.cy,
+                  wFrac: clampNum(cur.wFrac * ratio, 0.02, maxW, maxW),
+                  hFrac: clampNum(cur.hFrac * ratio, 0.02, 1, 1),
+                  ratio: cur.ratio,
+                },
+              },
+            },
             fullCanvas.width,
             fullCanvas.height,
           );
-          boxes[size.id] = { cx: scaled.cx, cy: scaled.cy, wFrac: scaled.wFrac };
+          boxes[size.id] = {
+            cx: scaled.cx, cy: scaled.cy, wFrac: scaled.wFrac, hFrac: scaled.hFrac, ratio: scaled.ratio,
+          };
         }
         return { ...s, crop: { ...s.crop, boxes } };
       });
@@ -529,7 +585,7 @@ export default function App() {
   const zoomValue =
     fullCanvas && selectedSize && selectedBox
       ? clampNum(
-          fitWidthFraction(fullCanvas.width, fullCanvas.height, selectedSize.wCm / selectedSize.hCm) /
+          fitWidthFraction(fullCanvas.width, fullCanvas.height, selectedBox.aspect) /
             selectedBox.wFrac,
           1, 4, 1,
         )
@@ -980,6 +1036,7 @@ export default function App() {
       pinchRef.current = {
         dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
         w: selectedBox.wFrac,
+        h: selectedBox.hFrac,
       };
     }
   };
@@ -990,7 +1047,10 @@ export default function App() {
     if (pointersRef.current.size === 2 && pinchRef.current) {
       const pts = [...pointersRef.current.values()];
       const dist = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
-      updateBox(selectedSize.id, { wFrac: (pinchRef.current.w * pinchRef.current.dist) / dist });
+      updateBox(selectedSize.id, {
+        wFrac: (pinchRef.current.w * pinchRef.current.dist) / dist,
+        hFrac: clampNum((pinchRef.current.h * pinchRef.current.dist) / dist, 0.02, 1, 1),
+      });
     }
   };
 
@@ -1008,13 +1068,19 @@ export default function App() {
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
     const rect = photoRect();
     if (!rect || !selectedBox) return;
+    // Drag math works in client coordinates, so shift the photo rect by the
+    // viewport origin. The display rect alone is viewport relative.
+    const vpRect = cropViewportRef.current?.getBoundingClientRect();
+    const clientPhoto = vpRect
+      ? { ...rect, ox: vpRect.x + rect.ox, oy: vpRect.y + rect.oy }
+      : rect;
     edgeDragRef.current = {
       mode,
       target,
       startX: e.clientX,
       startY: e.clientY,
       startBox: { ...selectedBox },
-      photo: rect,
+      photo: clientPhoto,
     };
   };
 
@@ -1022,7 +1088,7 @@ export default function App() {
     const drag = edgeDragRef.current;
     if (!drag || !selectedSize || !fullCanvas) return;
     const start = drag.startBox;
-    const aspect = selectedSize.wCm / selectedSize.hCm;
+    const aspect = start.aspect;
     const fw = fullCanvas.width;
     const fh = fullCanvas.height;
     const fitW = fitWidthFraction(fw, fh, aspect);
@@ -1040,6 +1106,29 @@ export default function App() {
     const topF = start.cy - start.hFrac / 2;
     const bottomF = start.cy + start.hFrac / 2;
     const t = drag.target;
+    if (start.ratio === 'free') {
+      // Freeform: each handle moves only its own edges.
+      let wFrac = start.wFrac;
+      let hFrac = start.hFrac;
+      let cx = start.cx;
+      let cy = start.cy;
+      if (t === 'left' || t === 'tl' || t === 'bl') {
+        wFrac = clampNum(rightF - px, 0.02, 1, 1);
+        cx = rightF - wFrac / 2;
+      } else if (t === 'right' || t === 'tr' || t === 'br') {
+        wFrac = clampNum(px - leftF, 0.02, 1, 1);
+        cx = leftF + wFrac / 2;
+      }
+      if (t === 'top' || t === 'tl' || t === 'tr') {
+        hFrac = clampNum(bottomF - py, 0.02, 1, 1);
+        cy = bottomF - hFrac / 2;
+      } else if (t === 'bottom' || t === 'bl' || t === 'br') {
+        hFrac = clampNum(py - topF, 0.02, 1, 1);
+        cy = topF + hFrac / 2;
+      }
+      updateBox(selectedSize.id, { cx, cy, wFrac, hFrac });
+      return;
+    }
     let wFrac = start.wFrac;
     let cx = start.cx;
     let cy = start.cy;
@@ -1451,6 +1540,48 @@ export default function App() {
                   {labelOf(sz)}
                 </button>
               ))}
+            </div>
+            <div className="chips crop-ratio-chips" role="group" aria-label={t('cropRatio')}>
+              <button
+                type="button"
+                id="cropRatioSizeBtn"
+                className="chip"
+                aria-pressed={(selectedBox?.ratio ?? 'size') === 'size'}
+                disabled={!loadedImage || !selectedSize}
+                onClick={() => setCropRatio('size')}
+              >
+                {t('ratioSize')}
+              </button>
+              <button
+                type="button"
+                id="cropRatio34Btn"
+                className="chip"
+                aria-pressed={selectedBox?.ratio === '34'}
+                disabled={!loadedImage || !selectedSize}
+                onClick={() => setCropRatio('34')}
+              >
+                3:4
+              </button>
+              <button
+                type="button"
+                id="cropRatio43Btn"
+                className="chip"
+                aria-pressed={selectedBox?.ratio === '43'}
+                disabled={!loadedImage || !selectedSize}
+                onClick={() => setCropRatio('43')}
+              >
+                4:3
+              </button>
+              <button
+                type="button"
+                id="cropRatioFreeBtn"
+                className="chip"
+                aria-pressed={selectedBox?.ratio === 'free'}
+                disabled={!loadedImage || !selectedSize}
+                onClick={() => setCropRatio('free')}
+              >
+                {t('ratioFree')}
+              </button>
             </div>
             <div
               id="cropViewport"

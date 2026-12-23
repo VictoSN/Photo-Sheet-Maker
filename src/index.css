@@ -173,6 +173,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 }
 .chip:hover { border-color: var(--accent); }
 .chip[aria-selected="true"] { background: var(--accent); border-color: var(--accent-dark); color: #fff7e8; }
+.crop-ratio-chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent-dark); color: #fff7e8; }
+.crop-ratio-chips { margin-bottom: .45rem; }
 /* Fixed 4:3 editor frame. Cropping changes the image inside the frame,
    never the frame size, so thin crops do not make the editor tall. */
 .crop-viewport {

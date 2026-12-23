@@ -12,7 +12,8 @@ in your browser.
   an in-app camera view); a generated sample photo is included for
   trying things out.
 - Per-size crop tool: drag to pan, slider/scroll/pinch to zoom, flip,
-  reset - the crop aspect ratio is locked to the selected photo size.
+  reset, plus a crop ratio selector (Size, 3:4, 4:3, or Freeform where
+  each edge moves on its own).
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls and optional thin cut guides.
 - Editable photo sizes (cm) with counters (+/- and number input), plus

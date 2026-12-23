@@ -243,6 +243,12 @@
 - [x] Add AGENTS.md at the repo root stating the phase workflow, the version bump rule, testing rules, i18n rules, PWA and Pages deployment rules, and the key product invariants
 - [x] Version bumped to v1.41 in version.ts, package.json, and the e2e version assertion
 
+## Phase 42 - Crop ratio modes 3:4, 4:3, and freeform
+- [x] Add a crop ratio selector (Size, 3:4, 4:3, Free) stored per photo size, with the new strings in all 15 languages
+- [x] Locked ratios resize with the locked aspect, freeform edges and corners move independently, and tiles letterbox a mismatched ratio instead of stretching the photo
+- [x] Fix crop handle drags following the wrong pointer position when the crop card sits below the top of the window (client coordinates now offset by the viewport origin)
+- [x] E2E covers the 4:3 and 3:4 box aspects, freeform top and left handle independence, and switching back to Size, version bumped to v1.42
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

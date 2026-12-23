@@ -380,6 +380,29 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 42: crop ratio modes 3:4, 4:3, and freeform
+
+The crop box aspect was locked to the selected photo size, so a portrait
+size could only ever produce a portrait crop. Each size box now carries a
+ratio mode. Size keeps the previous behaviour and follows the size aspect.
+The 3:4 and 4:3 modes lock the box to that aspect instead. Freeform stores
+an independent box height fraction, and its edge and corner handles move
+only their own edges while the zoom slider and pinch scale both axes
+together. Old saved settings load unchanged because the new fields are
+optional and normalizeCrop tolerates their absence. When the crop ratio
+differs from the tile size, drawBoxToCanvas fits the box inside the tile
+preserving aspect with clear or white bars rather than stretching the
+photo, which keeps the Phase 39 rule that tiles show exactly the box
+content. Matching ratios fill the tile exactly as before. Writing geometry
+assertions for the freeform handles exposed a pre-existing drag bug. The
+handle math subtracted the viewport relative photo offset from window
+client coordinates, so edge drags landed at the wrong photo position
+whenever the crop card was not at the top of the window. The drag start
+now shifts the photo rect by the viewport origin into client coordinates.
+The move drag used deltas only and was unaffected. E2E covers the 4:3 and
+3:4 box aspects, freeform top and left handle independence, and switching
+back to Size, with 124 checks green.
+
 ## Update - Phase 41: AGENTS.md session rules file
 
 New sessions were losing the working rules established in chat, so they are

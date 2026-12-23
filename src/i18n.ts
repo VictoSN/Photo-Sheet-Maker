@@ -109,7 +109,10 @@ const BASE_STRINGS = {
     "cancel": "Cancel",
     "capturePhoto": "Capture photo",
     "switchCamera": "Switch camera",
-    "flash": "Flash"
+    "flash": "Flash",
+    "cropRatio": "Crop ratio",
+    "ratioSize": "Size",
+    "ratioFree": "Free"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -200,7 +203,10 @@ const BASE_STRINGS = {
     "cancel": "Batal",
     "capturePhoto": "Ambil foto",
     "switchCamera": "Ganti kamera",
-    "flash": "Lampu kilat"
+    "flash": "Lampu kilat",
+    "cropRatio": "Rasio pangkasan",
+    "ratioSize": "Ukuran",
+    "ratioFree": "Bebas"
   }
 } as const;
 
