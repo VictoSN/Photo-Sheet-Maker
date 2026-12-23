@@ -709,6 +709,26 @@ try {
   await page.waitForTimeout(120);
   ok('ID full page preset fills A4 with 36 tiles and no warning',
     (await page.locator('.tile').count()) === 36 && (await page.locator('#warningBar').count()) === 0);
+  // Phase 52: mixed sizes share rows, and the used strip height is shown above the sheet
+  await page.getByRole('button', { name: 'ID Mix', exact: true }).click();
+  await page.waitForTimeout(120);
+  const mixedRows = await page.evaluate(() => {
+    const byTop = new Map();
+    for (const t of document.querySelectorAll('.tile')) {
+      const top = Math.round(t.getBoundingClientRect().top);
+      if (!byTop.has(top)) byTop.set(top, []);
+      byTop.get(top).push(t.getAttribute('title') || '');
+    }
+    return [...byTop.values()];
+  });
+  ok('mixed sizes share a row (4x6 beside 3x4)',
+    mixedRows.some(labels => labels.includes('4×6 cm') && labels.includes('3×4 cm')), JSON.stringify(mixedRows));
+  ok('used height readout shows strip breakdown and leftover',
+    (await page.locator('#usedHeightInfo').innerText()).trim() ===
+      'Used height 122 mm (top margin 10 + photos and gaps 102 + bottom margin 10 mm). Leftover 175 mm.',
+    await page.locator('#usedHeightInfo').innerText());
+  ok('paper size readout shows paper width and height',
+    (await page.locator('#paperInfo').innerText()).includes('210 × 297 mm'));
   await page.getByRole('button', { name: 'Passport', exact: true }).click();
   await page.waitForTimeout(120);
 
@@ -783,7 +803,8 @@ try {
       barH: barRect.height,
     };
   });
-  ok('mobile: details, full-width zoom row, then full-width print row', toolbarRow.detailsAboveButtons && toolbarRow.exportsBelowZoom && toolbarRow.zoomRowFullWidth && toolbarRow.exportsRowFullWidth && toolbarRow.barH <= 155, JSON.stringify(toolbarRow));
+  // barH bound rose from 155 to 185 in Phase 52 for the used height readout line
+  ok('mobile: details, full-width zoom row, then full-width print row', toolbarRow.detailsAboveButtons && toolbarRow.exportsBelowZoom && toolbarRow.zoomRowFullWidth && toolbarRow.exportsRowFullWidth && toolbarRow.barH <= 185, JSON.stringify(toolbarRow));
   ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
   const fillInfo = await page.evaluate(() => {
     const ws = document.getElementById('previewScroll').getBoundingClientRect();
@@ -952,7 +973,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.51'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.52'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

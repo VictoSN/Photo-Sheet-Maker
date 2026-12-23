@@ -18,7 +18,7 @@
 - [x] Presets 2×3, 3×4, 4×6, 3×5, 2×1 cm, all editable (cm inputs)
 - [x] "Custom size" add button; remove-size button
 - [x] Per-size counter (+/− buttons + number input, clamped 0-99)
-- [x] Layout: group by size, one size per row group, wrap within group when width exceeded, new row for each size
+- [x] Layout: tallest copies first, mixed sizes share one row band, wrap when the next copy exceeds the usable width (Phase 52)
 - [x] Warning when items don't fit on the page (and when a single photo is wider than the usable width)
 
 ## Presets (localStorage)
@@ -45,7 +45,7 @@
 - [x] `NOTES.md` with autonomous decisions and status summary
 
 ## Testing
-- [x] Unit test layout engine (Node): row wrapping, one row group per size, margins/gaps exact, no overflow past usable area, warning flags - for A4, F4, Custom, plus 4R/gap-0/margin-0 edge cases
+- [x] Unit test layout engine (Node): row wrapping, mixed sizes sharing rows, margins/gaps exact, no overflow past usable area, warning flags - for A4, F4, Custom, plus 4R/gap-0/margin-0 edge cases
 - [x] Verify mm→px conversion exact at 300 DPI (25.4 mm/in ⇒ 11.811023622 px/mm)
 - [x] Headless browser (Playwright if available): upload sample image, change paper, change counters, apply preset, save/delete user preset, switch language, crop zoom/pan, export PDF/PNG, print CSS present, zero console errors
 - [x] Final full test pass; update README/TODO/NOTES
@@ -325,3 +325,8 @@
 - [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
 - [x] Keep tap-to-close on the active navbar item from Phase 16
 - [x] E2E covers header presence and toggle close still working
+
+## Phase 52 - Mixed sizes share rows, used strip height readout
+- [x] Pack tallest copies first so mixed sizes fill the same row band and wrap only when the usable width is exceeded, shrinking the stacked height
+- [x] Show the used strip height above the sheet as top margin plus photos and gaps plus bottom margin, with the leftover paper height, in all 15 languages
+- [x] Unit tests cover shared rows and strip maths, and e2e covers a mixed row plus the readout text, version bumped to v1.52

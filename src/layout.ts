@@ -56,6 +56,11 @@ export interface LayoutResult {
   usableWMM: number;
   usableHMM: number;
   contentHeightMM: number;
+  /** Top margin + stacked photos and row gaps + bottom margin. Cutting a
+   *  strip of this height from scrap paper reprints the whole sheet. */
+  stripHeightMM: number;
+  /** Paper height left over after the strip, never below zero. */
+  leftoverHeightMM: number;
   marginMM: number;
   gapMM: number;
 }
@@ -67,11 +72,15 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 /**
- * Pack copies on one page:
- *  - grouped by size in the given order;
- *  - each size group starts on a fresh row;
- *  - within a group, copies fill a row left→right and wrap when the next
- *    copy would exceed the usable width: n·w + (n−1)·gap ≤ usableW;
+ * Pack copies on one page (Phase 52):
+ *  - copies are queued tallest first (ties broken by width, then input
+ *    order), so the tallest photos define each row height;
+ *  - copies fill a row left→right across size boundaries, wrapping to a
+ *    fresh row only when the next copy would exceed the usable width, so
+ *    shorter sizes reuse the width beside taller ones and the stacked
+ *    height shrinks to the minimum the rows need;
+ *  - rows stay aligned bands, which keeps straight horizontal cuts
+ *    possible between rows;
  *  - items below the usable height are still returned, flagged
  *    fitsOnPage:false, so the UI can warn and show them clipped.
  */
@@ -87,12 +96,10 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
 
   const warnings: string[] = [];
   const items: PlacedItem[] = [];
-  let rowY = 0; // top of current row, from usable-area top
-  let rowIndex = -1;
-  let prevRowH = 0;
-  let firstRow = true;
-  let contentHeightMM = 0;
 
+  interface QueuedCopy { sizeId: string; index: number; wMM: number; hMM: number; seq: number }
+  const queue: QueuedCopy[] = [];
+  let seq = 0;
   for (const size of sizes) {
     const wMM = Number(size.wMM) || 0;
     const hMM = Number(size.hMM) || 0;
@@ -102,28 +109,45 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
     if (wMM > usableWMM + EPS) warnings.push(`oversized-width:${size.id}`);
     if (hMM > usableHMM + EPS) warnings.push(`oversized-height:${size.id}`);
 
-    // perRow from n·w + (n−1)·gap ≤ usableW  ⇔  n ≤ (usableW+gap)/(w+gap);
-    // at least 1 so an oversized photo is still placed (and flagged).
-    const perRow = Math.max(1, Math.floor((usableWMM + gapMM + EPS) / (wMM + gapMM)));
+    for (let i = 0; i < count; i++) queue.push({ sizeId: size.id, index: i, wMM, hMM, seq: seq++ });
+  }
+  // Tallest first so each row height is set by its first copy and shorter
+  // copies only ever fill leftover width beside taller ones (Phase 52).
+  queue.sort((a, b) => b.hMM - a.hMM || b.wMM - a.wMM || a.seq - b.seq);
 
-    for (let i = 0; i < count; i++) {
-      const col = i % perRow;
-      if (col === 0) {
-        if (!firstRow) rowY += prevRowH + gapMM;
-        firstRow = false;
-        rowIndex += 1;
-        prevRowH = hMM;
-      }
-      const xMM = marginMM + col * (wMM + gapMM);
-      const yMM = marginMM + rowY;
-      const fitsOnPage =
-        xMM + wMM <= paperWMM - marginMM + EPS &&
-        yMM + hMM <= paperHMM - marginMM + EPS &&
-        wMM <= usableWMM + EPS &&
-        hMM <= usableHMM + EPS;
-      items.push({ sizeId: size.id, index: i, xMM, yMM, wMM, hMM, row: rowIndex, fitsOnPage });
-      contentHeightMM = Math.max(contentHeightMM, rowY + hMM);
+  let rowY = 0; // top of current row, from usable-area top
+  let rowIndex = -1;
+  let rowH = 0;
+  let cursorX = 0; // right edge of the last copy placed in the row
+  let rowEmpty = true;
+  let contentHeightMM = 0;
+
+  for (const copy of queue) {
+    const { wMM, hMM } = copy;
+    if (rowEmpty) {
+      rowIndex += 1;
+      rowH = hMM;
+      cursorX = 0;
+      rowEmpty = false;
+    } else if (cursorX + gapMM + wMM > usableWMM + EPS) {
+      rowY += rowH + gapMM;
+      rowIndex += 1;
+      rowH = hMM;
+      cursorX = 0;
+    } else {
+      cursorX += gapMM;
+      rowH = Math.max(rowH, hMM);
     }
+    const xMM = marginMM + cursorX;
+    const yMM = marginMM + rowY;
+    const fitsOnPage =
+      xMM + wMM <= paperWMM - marginMM + EPS &&
+      yMM + hMM <= paperHMM - marginMM + EPS &&
+      wMM <= usableWMM + EPS &&
+      hMM <= usableHMM + EPS;
+    items.push({ sizeId: copy.sizeId, index: copy.index, xMM, yMM, wMM, hMM, row: rowIndex, fitsOnPage });
+    cursorX += wMM;
+    contentHeightMM = Math.max(contentHeightMM, rowY + rowH);
   }
 
   const fits =
@@ -140,6 +164,8 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
     usableWMM,
     usableHMM,
     contentHeightMM,
+    stripHeightMM: 2 * marginMM + contentHeightMM,
+    leftoverHeightMM: Math.max(0, paperHMM - (2 * marginMM + contentHeightMM)),
     marginMM,
     gapMM,
   };

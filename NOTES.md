@@ -380,6 +380,30 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 52: mixed sizes share rows, used strip height readout
+
+Packing used to start a fresh row for every size group, so the width left
+beside a short row stayed empty and the sheet stacked taller than needed.
+Copies are now queued tallest first (ties by width, then input order) and
+fill each row across size boundaries, wrapping only when the next copy
+would exceed the usable width. Tallest first matters. Plain input order
+can make the stack taller, because a tall copy placed beside a short row
+extends that row while its own size still needs a full row below. With
+the tallest copies setting each row height, shorter sizes only reuse
+leftover width. Rows stay aligned bands, so straight cuts between rows
+still work and a cut strip keeps every copy whole. The ID Mix preset now
+stacks in 102mm instead of 134mm. The single size full page presets are
+unchanged. The layout result also reports the strip height, meaning top
+margin plus photos and gaps plus bottom margin, and the leftover paper
+height clamped at zero. The toolbar above the sheet shows both next to
+the paper size, so a scrap strip of exactly the used height can be
+measured, loaded again, and reused for more prints. The readout is
+hidden when there are no copies, and all 15 languages carry the new
+string with the same placeholders. The mobile toolbar height bound in
+e2e rose from 155 to 185px to cover the extra readout line, and desktop
+and mobile screenshots confirmed the mixed rows and the wrapped readout
+look right.
+
 ## Update - Phase 51: edge guides print again, gap lines ring every photo
 
 Phase 50 hid the dashed edge guides from print and exports at the

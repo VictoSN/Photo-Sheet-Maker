@@ -15,27 +15,28 @@ check('300 DPI: 25.4mm = 300px, 210mm A4 width = 2480.314...px', () => {
   assert.ok(approx(mmToPxAtDpi(297, 300), 3507.8740157480315, 1e-9));
 });
 
-// --- A4: Passport preset packs in rows, one group per row block -------------------
-check('A4 Passport (3x4 x4 + 4x6 x4, m10 g2) fits, grouped by size', () => {
+// --- A4: Passport preset packs tallest first, one row per size here ----------------
+check('A4 Passport (3x4 x4 + 4x6 x4, m10 g2) fits, tallest row first', () => {
   const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
     { id: 'a', wMM: 30, hMM: 40, count: 4 },
     { id: 'b', wMM: 40, hMM: 60, count: 4 },
   ]});
   assert.equal(r.totalCopies, 8);
   assert.equal(r.fits, true); assert.equal(r.warning, false);
-  // usable 190 wide: 3x4cm -> 5/row (5*30+4*2=158, 6 would be 190? 6*30+5*2=190 exactly -> 6/row)
-  // 4 copies in one row at x = 10,42,74,106
+  // tallest first: 4x6 copies fill row 1 at x = 10,52,94,136, y = 10.
+  // The remaining 24mm cannot fit a 30mm copy, so 3x4 copies take row 2:
+  // y = 10 + 60 + 2 = 72, x = 10,42,74,106.
+  assert.deepEqual(r.items.filter(i => i.sizeId === 'b').map(i => i.xMM), [10, 52, 94, 136]);
+  assert.ok(r.items.filter(i => i.sizeId === 'b').every(i => i.yMM === 10));
   assert.deepEqual(r.items.filter(i => i.sizeId === 'a').map(i => i.xMM), [10, 42, 74, 106]);
-  assert.ok(r.items.filter(i => i.sizeId === 'a').every(i => i.yMM === 10));
-  // second group starts a fresh row BELOW first: y = 10 + 40 + 2 = 52
-  assert.ok(r.items.filter(i => i.sizeId === 'b').every(i => i.yMM === 52));
-  assert.ok(approx(r.contentHeightMM, 40 + 2 + 60));
+  assert.ok(r.items.filter(i => i.sizeId === 'a').every(i => i.yMM === 72));
+  assert.ok(approx(r.contentHeightMM, 60 + 2 + 40));
   // right/bottom edges inside usable area
   const right = 210 - 10, bottom = 297 - 10;
   assert.ok(r.items.every(i => i.xMM + i.wMM <= right + 1e-9 && i.yMM + i.hMM <= bottom + 1e-9));
 });
 
-// --- Wrapping: copies wrap within group, each size starts new row -----------------
+// --- Wrapping: copies wrap when the row is full -----------------------------------
 check('A4 wrap: 4x6cm x12 wraps 4+4+4 (usable 190, per row floor(192/42)=4)', () => {
   const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
     { id: 'a', wMM: 40, hMM: 60, count: 12 },
@@ -43,12 +44,55 @@ check('A4 wrap: 4x6cm x12 wraps 4+4+4 (usable 190, per row floor(192/42)=4)', ()
   const ys = [...new Set(r.items.map(i => i.yMM))];
   assert.deepEqual(ys, [10, 72, 134]); // 10, 10+62, 10+124
   assert.equal(r.fits, true);
-  // second size must start below, not beside the wrapped remainder
+  // a shorter size fills the width left beside the wrapped remainder:
+  // row 2 holds one 4x6 at x=10, then the 3x4 beside it at x=52, same y=72
   const r2 = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
     { id: 'a', wMM: 40, hMM: 60, count: 5 },
     { id: 'b', wMM: 30, hMM: 40, count: 1 },
   ]});
-  assert.equal(r2.items[5].yMM, 10 + 62 + 62); // after row2 of group a: y=10+62(group a second row)+62
+  assert.equal(r2.items[5].sizeId, 'b');
+  assert.equal(r2.items[5].yMM, 72);
+  assert.equal(r2.items[5].xMM, 52);
+  assert.equal(r2.items[5].row, r2.items[4].row);
+});
+
+// --- Mixed sizes share rows and shrink the stacked height (Phase 52) ----------------
+check('Mixed sizes share rows by height (ID Mix packs in 2 rows, 102mm)', () => {
+  const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
+    { id: 'a', wMM: 20, hMM: 30, count: 6 },
+    { id: 'b', wMM: 30, hMM: 40, count: 4 },
+    { id: 'c', wMM: 40, hMM: 60, count: 2 },
+  ]});
+  assert.equal(r.rows, 2);
+  assert.ok(approx(r.contentHeightMM, 60 + 2 + 40));
+  // row 0 mixes the two 4x6 copies with three 3x4 copies at the same y
+  const row0 = r.items.filter(i => i.row === 0);
+  assert.deepEqual([...new Set(row0.map(i => i.sizeId))].sort(), ['b', 'c']);
+  // the leftover 3x4 and all six 2x3 copies share row 1
+  const row1 = r.items.filter(i => i.row === 1);
+  assert.equal(row1.length, 7);
+  assert.deepEqual([...new Set(row1.map(i => i.sizeId))].sort(), ['a', 'b']);
+  assert.ok(row1.every(i => i.yMM === 72));
+});
+
+// --- Strip height for scrap reuse (Phase 52) -----------------------------------------
+check('Strip height = top margin + content + bottom margin, leftover clamped', () => {
+  const one = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 4 },
+  ]});
+  assert.ok(approx(one.contentHeightMM, 40));
+  assert.ok(approx(one.stripHeightMM, 10 + 40 + 10));
+  assert.ok(approx(one.leftoverHeightMM, 297 - 60));
+  const over = computeLayout({ paperWMM: 100, paperHMM: 150, marginMM: 5, gapMM: 0, sizes: [
+    { id: 'a', wMM: 45, hMM: 70, count: 5 },
+  ]});
+  assert.equal(over.fits, false);
+  assert.equal(over.leftoverHeightMM, 0);
+  const empty = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 0 },
+  ]});
+  assert.ok(approx(empty.contentHeightMM, 0));
+  assert.ok(approx(empty.stripHeightMM, 20));
 });
 
 // --- F4 ---------------------------------------------------------------------------

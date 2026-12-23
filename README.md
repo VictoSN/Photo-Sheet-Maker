@@ -27,7 +27,12 @@ in your browser.
 - One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* -
   plus your own presets saved in `localStorage`.
 - Live preview at true aspect ratio/multiple sizes, with a warning when
-  copies don't fit the page.
+  copies don't fit the page. Copies pack tallest first, so different
+  sizes share a row band and the stacked height stays as small as the
+  rows allow. Above the sheet the toolbar shows the paper size and the
+  used strip height (top margin + photos and gaps + bottom margin) plus
+  the leftover height, so a scrap strip of exactly that height can be
+  cut, kept, and reused for the next print.
 - Print at exact millimetre size (`@page` = paper size, zero margins),
   download PDF (jsPDF, with a built-in fallback writer), or
   download PNG at exactly 300 DPI.
