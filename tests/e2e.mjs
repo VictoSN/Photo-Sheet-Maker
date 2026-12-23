@@ -453,11 +453,26 @@ try {
   await page.waitForTimeout(300);
   const redCorner = await cornerPixel();
   ok('red background fills transparent photo areas', redCorner.r > 200 && redCorner.g < 80 && redCorner.b < 80, JSON.stringify(redCorner));
-  const cropBg = await page.evaluate(() => ({
-    win: getComputedStyle(document.querySelector('.crop-window')).backgroundColor,
-    isPng: document.getElementById('cropImg')?.src.startsWith('data:image/png') ?? false,
-  }));
-  ok('crop editor shows the chosen background', cropBg.win === 'rgb(255, 0, 0)' && cropBg.isPng, JSON.stringify(cropBg));
+  const cropBg = await page.evaluate(() => {
+    const bg = document.querySelector('.crop-photo-bg');
+    const img = document.getElementById('cropImg');
+    const win = document.querySelector('.crop-window');
+    const br = bg?.getBoundingClientRect();
+    const ir = img?.getBoundingClientRect();
+    return {
+      bgColor: bg ? getComputedStyle(bg).backgroundColor : null,
+      rectMatchesImg: !!br && !!ir && Math.abs(br.left - ir.left) < 1 && Math.abs(br.top - ir.top) < 1 &&
+        Math.abs(br.width - ir.width) < 1 && Math.abs(br.height - ir.height) < 1,
+      winHasChecker: getComputedStyle(win).backgroundImage.includes('conic-gradient'),
+      isPng: img?.src.startsWith('data:image/png') ?? false,
+    };
+  });
+  ok('crop editor shows the chosen background only behind the photo', cropBg.bgColor === 'rgb(255, 0, 0)' && cropBg.rectMatchesImg && cropBg.winHasChecker && cropBg.isPng, JSON.stringify(cropBg));
+  await page.locator('#whiteBgToggle').click();
+  await page.waitForTimeout(200);
+  ok('crop editor background colour gone when replacement is off', await page.evaluate(() => document.querySelector('.crop-photo-bg') === null));
+  await page.locator('#whiteBgToggle').click();
+  await page.waitForTimeout(200);
   await page.selectOption('#bgSelect', 'custom');
   ok('custom background shows colour and hex inputs', await page.locator('#bgCustomColor').isVisible() && await page.locator('#bgHex').isVisible());
   await page.fill('#bgHex', '#00ff00');
@@ -1170,7 +1185,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.57'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.58'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

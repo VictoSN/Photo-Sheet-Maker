@@ -22,10 +22,12 @@ in your browser.
 - Background colour dropdown in the Photo section (white, red, blue, or a
   custom colour picked with the colour control or typed as a hex value)
   fills the transparent areas of a photo with that colour in the crop
-  editor, the preview, the print output, and both exports. A built-in
-  remove solid background button flood fills plain studio backdrops to
-  transparency on the device, and a link to removebg.net remains for
-  complex photos where an AI cutout is needed.
+  editor (behind the photo rectangle only, with the checkerboard kept
+  in the frame margins so the photo bounds stay clear), the preview, the
+  print output, and both exports. A built-in Remove background button
+  flood fills plain studio backdrops to transparency on the device, and
+  an Alternative remover link to removebg.net remains for complex photos
+  where an AI cutout is needed.
 - Export button beside Rotate in the Crop section downloads the single
   edited photo as a PNG at full resolution, with the current crop,
   rotation, flip, background colour, and colour mode applied.

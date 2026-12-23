@@ -192,6 +192,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   background: repeating-conic-gradient(#e7dcc4 0% 25%, #f7efdc 0% 50%) 0 0 / 18px 18px;
 }
 .crop-window img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+.crop-photo-bg { position: absolute; }
 .crop-box {
   position: absolute; z-index: 2; touch-action: none; cursor: move;
   border: 2px solid var(--accent);

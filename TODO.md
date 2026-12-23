@@ -359,3 +359,9 @@
 - [x] Add an Export button beside Rotate in the Crop section that downloads the single edited photo as a PNG at full source resolution with rotation, flip, crop, background colour, and colour mode applied
 - [x] Add an in-app Remove solid background button that flood fills plain backdrops to transparency on the device as an alternative to removebg.net for studio style photos, keeping the removebg.net link for complex scenes
 - [x] E2E covers the crop editor background, the paste event and mobile paste button, the exported photo dimensions, and solid background removal, version bumped to v1.57
+
+## Phase 58 - Crop background confined to the photo, remover renamed
+- [x] Apply the chosen background colour in the crop editor only behind the photo rectangle, keeping the checkerboard in the frame margins so the original image bounds stay obvious
+- [x] With background replacement off, show no colour fill in the crop editor at all, only the checkerboard behind transparent photo areas
+- [x] Rename the in-app button to Remove background and the removebg.net link to Alternative remover in all 15 languages
+- [x] E2E covers the photo sized crop background, its absence with replacement off, version bumped to v1.58

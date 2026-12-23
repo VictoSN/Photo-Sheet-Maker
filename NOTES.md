@@ -380,6 +380,22 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 58: crop background confined to the photo, remover renamed
+
+Phase 57 filled the whole crop editor frame with the chosen colour,
+which hid where the photo itself started and ended inside the fixed
+4 to 3 frame. The colour now sits on a backing rectangle sized exactly
+to the displayed photo, the same rectangle the dimming masks already
+clip to, so the checkerboard margins frame the image and its true
+bounds stay obvious. With replacement off, no colour rectangle is
+rendered at all and the checkerboard shows behind transparent photo
+areas as it did before Phase 57. The in-app button is now labelled
+Remove background and the removebg.net link Alternative remover in all
+15 languages, which separates the on-device flood fill from the
+external AI service at a glance. E2E asserts the backing rectangle
+matches the editor image rectangle, the frame keeps its checkerboard,
+and the rectangle disappears when replacement is unticked.
+
 ## Update - Phase 57: paste photo, crop editor background, photo export, solid background removal
 
 The crop editor still showed transparent cutouts on black because its

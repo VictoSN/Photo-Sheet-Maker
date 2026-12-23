@@ -1965,7 +1965,7 @@ export default function App() {
             </div>
             <p className="bg-remove-link">
               <IconExternal size={14} />
-              <a href="https://removebg.net/" target="_blank" rel="noreferrer">{t('removeBackground')}</a>
+              <a href="https://removebg.net/" target="_blank" rel="noreferrer">{t('alternativeRemover')}</a>
             </p>
           </section>
 
@@ -2007,10 +2007,24 @@ export default function App() {
               onPointerUp={endPointer}
               onPointerCancel={endPointer}
             >
-              <div
-                className="crop-window"
-                style={whiteBg ? { backgroundColor: backgroundColor, backgroundImage: 'none' } : undefined}
-              >
+              <div className="crop-window">
+                {/* The chosen background colour covers only the photo
+                    rectangle itself. The frame margins keep the
+                    checkerboard, so the photo bounds stay obvious, and
+                    with replacement off the checkerboard also shows
+                    behind transparent parts of the photo. */}
+                {loadedImage && whiteBg && displayRect && (
+                  <div
+                    className="crop-photo-bg"
+                    style={{
+                      left: displayRect.ox,
+                      top: displayRect.oy,
+                      width: displayRect.dw,
+                      height: displayRect.dh,
+                      backgroundColor,
+                    }}
+                  />
+                )}
                 {loadedImage && fullUrl && (
                   <img
                     id="cropImg"
