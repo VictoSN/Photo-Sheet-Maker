@@ -335,3 +335,8 @@
 - [x] Stack shorter copies below earlier copies inside the same row band when they fit the band height, so several 2x1 copies pile in one column beside a 3x4 instead of each forcing a new row
 - [x] Remove the used strip height readout from the toolbar and all 15 languages, and drop the strip fields from the layout result
 - [x] Unit tests cover three-high stacking, and e2e covers the stacked columns plus the restored mobile toolbar height bound, version bumped to v1.53
+
+## Phase 54 - Used height bracket on the left of the sheet
+- [x] Draw a bracket in the left margin spanning top margin plus stacked content plus bottom margin, labelled in cm, so a scrap strip of at least that height can be picked before printing
+- [x] Keep the bracket preview only, hidden from print and from exports, and cap it at the paper edge when copies overflow
+- [x] Unit tests cover the strip height value, and e2e covers the bracket span and label, version bumped to v1.54

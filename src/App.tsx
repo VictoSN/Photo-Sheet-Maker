@@ -1576,6 +1576,13 @@ export default function App() {
   }
   const dedupWarnings = warningMessages.filter((m, i) => warningMessages.indexOf(m) === i);
 
+  /* Used strip height bracket in the left margin (Phase 54). It spans the
+     top margin, the stacked content, and the bottom margin, capped at the
+     paper edge when copies overflow. Preview only, never printed. */
+  const bracketTopMM = 0;
+  const bracketHeightMM = Math.max(0, Math.min(layout.stripHeightMM, dims.hMM));
+  const bracketLeftMM = Math.min(4, Math.max(1.5, layout.marginMM / 2));
+
   const paperOptions: Array<{ value: PaperPresetKey; label: string }> = [
     { value: 'A4', label: 'A4 - 210 × 297 mm' },
     { value: 'F4', label: 'F4 - 215 × 330 mm' },
@@ -2277,6 +2284,26 @@ export default function App() {
                     </div>
                   );
                 })}
+                {layout.totalCopies > 0 && bracketHeightMM > 0 && (
+                  <div
+                    id="usedHeightBracket"
+                    className="used-height-bracket no-print"
+                    style={{
+                      left: `${bracketLeftMM}mm`,
+                      top: `${bracketTopMM}mm`,
+                      height: `${bracketHeightMM}mm`,
+                    }}
+                  >
+                    <span
+                      className="used-height-bracket-label"
+                      style={{
+                        fontSize: `${previewScale > 0 ? Math.min(56, Math.max(12, 13 / previewScale)) : 13}px`,
+                      }}
+                    >
+                      {`${trimNum(layout.stripHeightMM / 10)} cm`}
+                    </span>
+                  </div>
+                )}
                 {gapGuideSegments.map((seg, i) => (
                   <div
                     key={i}

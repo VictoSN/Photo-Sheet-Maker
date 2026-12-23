@@ -380,6 +380,20 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 54: used height bracket on the left of the sheet
+
+The user asked for the used height back, but as a bracket drawn on the
+left side of the paper like a dimension line, instead of the toolbar
+readout reverted in Phase 53. The layout result again reports the strip
+height in mm (top margin plus stacked content plus bottom margin). The
+preview draws a terracotta bracket with end ticks in the left margin,
+spanning exactly that strip and capped at the paper edge when copies
+overflow, with a rotated label in cm such as "12.2 cm" so a scrap strip
+of at least that height can be found before printing. The label font is
+counter scaled by the preview scale so it stays readable at fit zoom.
+The bracket is a preview aid only. Print CSS hides it and the canvas
+exports never drew it, so printed sheets stay clean.
+
 ## Update - Phase 53: short copies stack in columns, readout reverted
 
 The Phase 52 shelf put only one short copy in the width beside a tall

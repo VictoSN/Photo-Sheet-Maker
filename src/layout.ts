@@ -56,6 +56,9 @@ export interface LayoutResult {
   usableWMM: number;
   usableHMM: number;
   contentHeightMM: number;
+  /** Top margin + stacked photos and row gaps + bottom margin. This is
+   *  the scrap strip height the preview bracket shows (Phase 54). */
+  stripHeightMM: number;
   marginMM: number;
   gapMM: number;
 }
@@ -198,6 +201,7 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
     usableWMM,
     usableHMM,
     contentHeightMM,
+    stripHeightMM: 2 * marginMM + contentHeightMM,
     marginMM,
     gapMM,
   };

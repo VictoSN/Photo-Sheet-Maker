@@ -290,6 +290,24 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .gap-guide { position: absolute; pointer-events: none; }
 .gap-guide.vertical { width: 0; border-left: .22mm dashed #8b99b3; opacity: .9; }
 .gap-guide.horizontal { height: 0; border-top: .22mm dashed #8b99b3; opacity: .9; }
+/* Used strip height bracket in the left margin (preview only, Phase 54) */
+.used-height-bracket {
+  position: absolute; width: 0; pointer-events: none;
+  border-left: .55mm solid #b34a26;
+}
+.used-height-bracket::before, .used-height-bracket::after {
+  content: ""; position: absolute; left: -1.7mm; width: 3.4mm; height: 0;
+  border-top: .55mm solid #b34a26;
+}
+.used-height-bracket::before { top: 0; }
+.used-height-bracket::after { bottom: 0; }
+.used-height-bracket-label {
+  position: absolute; top: 50%; left: .2mm;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl; white-space: nowrap;
+  font-family: var(--serif); font-weight: 700; color: #b34a26;
+  background: rgba(255, 250, 240, .88); padding: .4mm 1mm; border-radius: 1mm;
+}
 .preview-note { text-align: center; margin: .35rem 0 0; font-size: .75rem; }
 footer { text-align: center; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: .85rem; padding: 0 1rem 1.4rem; }
 
@@ -477,5 +495,6 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
     transform: none !important; margin: 0; background: #fff !important;
   }
   .tile.not-fit { display: none; } /* never print clipped overflow copies */
+  .used-height-bracket { display: none; } /* preview aid only, never printed */
   .tile { opacity: 1 !important; outline: none !important; }
 }

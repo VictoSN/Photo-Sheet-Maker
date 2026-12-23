@@ -723,6 +723,24 @@ try {
   });
   ok('mixed sizes share a row (4x6 beside 3x4)',
     mixedRows.some(labels => labels.includes('4×6 cm') && labels.includes('3×4 cm')), JSON.stringify(mixedRows));
+  // Phase 54: used strip height bracket on the left of the sheet (12.2 cm here)
+  const bracket = await page.evaluate(() => {
+    const el = document.getElementById('usedHeightBracket');
+    const tile = [...document.querySelectorAll('.tile')]
+      .find(t => (t.getAttribute('title') || '') === '3×4 cm');
+    if (!el || !tile) return null;
+    const b = el.getBoundingClientRect();
+    const t = tile.getBoundingClientRect();
+    return {
+      text: el.innerText.trim(),
+      ratio: b.height / t.height,
+      leftOfTile: b.left < t.left,
+      topAboveTile: b.top < t.top,
+    };
+  });
+  ok('used height bracket spans the strip on the left of the paper',
+    bracket !== null && bracket.text === '12.2 cm' && Math.abs(bracket.ratio - 122 / 40) < 0.15 &&
+      bracket.leftOfTile && bracket.topAboveTile, JSON.stringify(bracket));
   // Phase 53: short copies stack in a column beside tall ones (regression
   // for 2x1 copies each taking a fresh row under a 3x4 photo)
   await page.evaluate(() => {
@@ -1007,7 +1025,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.53'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.54'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

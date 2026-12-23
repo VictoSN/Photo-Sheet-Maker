@@ -31,6 +31,8 @@ check('A4 Passport (3x4 x4 + 4x6 x4, m10 g2) fits, tallest row first', () => {
   assert.deepEqual(r.items.filter(i => i.sizeId === 'a').map(i => i.xMM), [10, 42, 74, 106]);
   assert.ok(r.items.filter(i => i.sizeId === 'a').every(i => i.yMM === 72));
   assert.ok(approx(r.contentHeightMM, 60 + 2 + 40));
+  // strip height for the preview bracket: top margin + content + bottom margin
+  assert.ok(approx(r.stripHeightMM, 10 + 102 + 10));
   // right/bottom edges inside usable area
   const right = 210 - 10, bottom = 297 - 10;
   assert.ok(r.items.every(i => i.xMM + i.wMM <= right + 1e-9 && i.yMM + i.hMM <= bottom + 1e-9));
