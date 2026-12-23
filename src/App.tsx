@@ -12,7 +12,7 @@ import {
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
-  ColorMode, CropRatioMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, UserPreset,
+  ColorMode, CropRatioMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, SizeCropBox, UserPreset,
 } from './types';
 
 const STORAGE_KEY = 'photoSheetMaker.v1';
@@ -124,6 +124,15 @@ interface ResolvedBox {
   ratio: CropRatioMode;
 }
 
+/**
+ * The shared crop box stored on any size, if one exists. Since Phase 44
+ * every edit mirrors the same box onto all sizes, so any stored box
+ * represents the current crop. Used to seed sizes created after cropping.
+ */
+function sharedCropBox(crop: CropState): SizeCropBox | undefined {
+  return Object.values(crop.boxes).find((b) => b && typeof b === 'object');
+}
+
 /** Effective box for a size: stored box clamped inside the photo, else full fit. */
 function resolveBox(
   size: { id: string; wCm: number; hCm: number },
@@ -131,7 +140,7 @@ function resolveBox(
   photoW: number,
   photoH: number,
 ): ResolvedBox {
-  const stored = crop.boxes[size.id];
+  const stored = crop.boxes[size.id] ?? sharedCropBox(crop);
   const ratio: CropRatioMode = stored?.ratio ?? 'native';
   const sizeAspect = size.wCm / size.hCm;
   if (ratio === 'free' && stored?.hFrac) {
@@ -1308,13 +1317,19 @@ export default function App() {
         };
       }
       const created: PhotoSize = { id: uid(), wCm, hCm, count: 1 };
-      return { ...s, sizes: [...s.sizes, created] };
+      const shared = sharedCropBox(s.crop);
+      const boxes = shared ? { ...s.crop.boxes, [created.id]: { ...shared } } : s.crop.boxes;
+      return { ...s, sizes: [...s.sizes, created], crop: { ...s.crop, boxes } };
     });
   };
 
   const addCustomSize = () => {
     const s: PhotoSize = { id: uid(), wCm: 3.5, hCm: 4.5, count: 1 };
-    setSettings((prev) => ({ ...prev, sizes: [...prev.sizes, s] }));
+    setSettings((prev) => {
+      const shared = sharedCropBox(prev.crop);
+      const boxes = shared ? { ...prev.crop.boxes, [s.id]: { ...shared } } : prev.crop.boxes;
+      return { ...prev, sizes: [...prev.sizes, s], crop: { ...prev.crop, boxes } };
+    });
     window.setTimeout(() => {
       document.querySelector<HTMLInputElement>(`.size-row[data-size-id="${s.id}"] .dim-w`)?.focus();
     }, 0);
@@ -1330,7 +1345,14 @@ export default function App() {
         if (existing) existing.count = clampInt(p.count, 0, MAX_COUNT, 0);
         else sizes.push({ id: uid(), wCm: p.wCm, hCm: p.hCm, count: clampInt(p.count, 0, MAX_COUNT, 0) });
       }
-      return { ...s, sizes };
+      const shared = sharedCropBox(s.crop);
+      const boxes = { ...s.crop.boxes };
+      if (shared) {
+        for (const size of sizes) {
+          if (!boxes[size.id]) boxes[size.id] = { ...shared };
+        }
+      }
+      return { ...s, sizes, crop: { ...s.crop, boxes } };
     });
   };
 
@@ -1354,10 +1376,15 @@ export default function App() {
 
   const applyUserPreset = (preset: UserPreset) => {
     // The photo crop is global now, so applying a size preset keeps it.
-    setSettings((s) => ({
-      ...s,
-      sizes: preset.sizes.map((x) => ({ id: uid(), wCm: x.wCm, hCm: x.hCm, count: x.count })),
-    }));
+    setSettings((s) => {
+      const sizes = preset.sizes.map((x) => ({ id: uid(), wCm: x.wCm, hCm: x.hCm, count: x.count }));
+      const shared = sharedCropBox(s.crop);
+      const boxes = { ...s.crop.boxes };
+      if (shared) {
+        for (const size of sizes) boxes[size.id] = { ...shared };
+      }
+      return { ...s, sizes, crop: { ...s.crop, boxes } };
+    });
   };
 
   const deleteUserPreset = (idx: number) => {

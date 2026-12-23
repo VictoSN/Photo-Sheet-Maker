@@ -270,6 +270,10 @@
 - [x] Add a 4x3 button to the Add a preset size buttons in the Photo size section
 - [x] E2E samples tile pixels to prove a mismatched ratio fills portrait tiles edge to edge, and covers the 4x3 preset button, version bumped to v1.46
 
+## Phase 47 - Sizes added after cropping inherit the crop
+- [x] Seed the shared crop box onto sizes created by preset buttons, custom size, and built-in or user presets, and fall back to any stored shared box when resolving a size with no box of its own
+- [x] E2E crops first, adds a 4x3 size second, and asserts the new size stored the chosen ratio, version bumped to v1.47
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

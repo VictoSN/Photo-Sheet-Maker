@@ -14,8 +14,9 @@ in your browser.
 - Crop tool: drag to pan, slider/scroll/pinch to zoom, flip, reset (reset
   keeps the chosen ratio), plus a Crop ratio dropdown (Native, Free,
   3:4, 4:3, and every photo size ratio). Freeform lets each edge move on
-  its own. One crop applies to every size on the sheet, and tiles fill
-  their size by a centred zoom when the crop ratio differs.
+  its own. One crop applies to every size on the sheet, including sizes
+  added after cropping, and tiles fill their size by a centred zoom when
+  the crop ratio differs.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls and optional thin cut guides.
 - Editable photo sizes (cm) with counters (+/- and number input), plus

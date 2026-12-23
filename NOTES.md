@@ -380,6 +380,19 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 47: sizes added after cropping inherit the crop
+
+Cropping mirrored the shared box onto every size that existed at crop
+time, keyed by size id. A size added afterwards by a preset button, a
+custom size, or a preset with fresh ids had no stored box, so it resolved
+to a full framing of the original photo and the crop appeared lost when
+the user picked a size after cropping. New sizes are now seeded with a
+copy of the shared stored box at creation time in all four creation
+paths. resolveBox also falls back to any stored shared box when a size
+has none of its own, which covers user preset application and any future
+creation path. Sizes created before any crop still seed nothing and show
+the uncropped photo, which is correct.
+
 ## Update - Phase 46: cover-fit tiles and a 4x3 preset size button
 
 Tiles used to letterbox the shared crop box when the crop ratio differed

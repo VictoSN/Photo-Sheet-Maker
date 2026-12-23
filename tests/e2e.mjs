@@ -343,6 +343,26 @@ try {
   ok('reset keeps the chosen crop ratio', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === '43' &&
     aspectAfterReset > 1.27 && aspectAfterReset < 1.4, String(aspectAfterReset));
 
+  // Phase 47: a size added after cropping inherits the current crop
+  await page.selectOption('#cropRatioSelect', '34');
+  await page.waitForTimeout(300);
+  await page.locator('.preset-size-btn[data-w-cm="4"][data-h-cm="3"]').click();
+  await page.waitForTimeout(450);
+  const seededRatio = await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('photoSheetMaker.v1'));
+    const sz = st.sizes.find((x) => x.wCm === 4 && x.hCm === 3);
+    return sz ? st.crop.boxes[sz.id]?.ratio : null;
+  });
+  ok('size added after cropping inherits the crop ratio', seededRatio === '34', String(seededRatio));
+  await page.evaluate(() => {
+    const r = [...document.querySelectorAll('.size-row')].find(
+      (x) => x.querySelector('.size-label').textContent === '4×3',
+    );
+    r.querySelector('.remove-size').click();
+  });
+  await page.selectOption('#cropRatioSelect', 'native');
+  await page.waitForTimeout(250);
+
   // Phase 26: grayscale mode desaturates preview tiles (sampled pixels)
   await page.click('#grayscaleModeBtn');
   await page.waitForTimeout(300);
@@ -857,7 +877,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.46'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.47'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
