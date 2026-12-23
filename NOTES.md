@@ -380,6 +380,36 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 60: gradient aware background removal
+
+The first remover measured every pixel against the average of the
+four corner colours with one fixed tolerance. Real backdrops failed
+it in predictable ways. A left to right lighting gradient put the far
+corners further from the average than the tolerance allowed, so the
+fill stopped partway and left a backdrop slab behind. Noise on an
+otherwise clean backdrop needed the tolerance loosened, which then
+ate pale subjects. Hard binary edges left a pale halo of blended
+pixels around hair and shoulders.
+
+The remover now works in three steps. First it fits a smooth colour
+surface with constant, linear, and quadratic terms in x and y to
+border samples by least squares, so the expected backdrop colour is
+known at every pixel including gradient falloff towards the corners.
+Second it flood fills from border pixels matching that surface,
+spreading to neighbours that match the surface or walk gradually from
+a similar parent, with the tolerance derived from the border
+residuals themselves instead of a magic constant, followed by a
+majority pass that flips isolated speckles in both directions.
+Third, boundary pixels get alpha from their distance to the surface
+and their colour is unblended against the modelled backdrop colour,
+which removes most of the fringe. A subject touching the border in a
+different colour is still never seeded. This is still a backdrop
+remover, not a general matting tool. Busy scenes and hair against
+clutter remain the Alternative remover link territory, and processing
+stays local at the 2400px cap. E2E adds a noisy red gradient backdrop
+with a blue centre subject and asserts the corners clear to the white
+fill while the subject pixels survive.
+
 ## Update - Phase 59: white paper toggle affects only the sheet, saved colour after reload fixed
 
 Phase 58 took the correction the wrong way on the toggle. The user

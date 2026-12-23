@@ -371,3 +371,9 @@
 - [x] Limit the toggle to the surrounding paper, showing the checkerboard sheet in the preview when off and a white page fill in the PNG export, and rename its label to White paper background in all 15 languages
 - [x] Fix a saved background colour not showing on a photo inserted after a reload when the toggle had been left off, which was the same gate persisting across sessions and only clearing when the colour was re-picked
 - [x] E2E covers the photo background staying on with the toggle off and the reload with a saved red colour, version bumped to v1.59
+
+## Phase 60 - Gradient aware background removal
+- [x] Fit a smooth quadratic colour surface to border samples by least squares and flood fill against the modelled backdrop colour at each pixel, so gradient and falloff backdrops are removed where a single corner colour stopped
+- [x] Derive the fill tolerance from the border residuals instead of a fixed threshold, and clean the mask with a majority pass for isolated speckles in both directions
+- [x] Soften the cut with distance based alpha and unblend boundary pixels against the modelled backdrop colour to remove the pale fringe halo
+- [x] E2E covers a noisy gradient backdrop being removed while the subject pixels survive, version bumped to v1.60

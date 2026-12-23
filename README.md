@@ -28,9 +28,11 @@ in your browser.
   the Paper section only changes the surrounding sheet (white, or the
   checkerboard in the preview when off), never the photos themselves.
   A built-in Remove background button
-  flood fills plain studio backdrops to transparency on the device, and
-  an Alternative remover link to removebg.net remains for complex photos
-  where an AI cutout is needed.
+  models the backdrop colour from the photo borders (so gradients and
+  lighting falloff are handled), flood fills it to transparency on the
+  device with a soft decontaminated edge, and an Alternative remover
+  link to removebg.net remains for complex photos where an AI cutout
+  is needed.
 - Export button beside Rotate in the Crop section downloads the single
   edited photo as a PNG at full resolution, with the current crop,
   rotation, flip, background colour, and colour mode applied.

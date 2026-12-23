@@ -536,6 +536,46 @@ try {
   await page.waitForTimeout(300);
   const solidAfter = await cornerPixel();
   ok('solid background removal makes the backdrop transparent', solidAfter.r > 200 && solidAfter.g > 200 && solidAfter.b > 200, JSON.stringify(solidAfter));
+  // Phase 60: a gradient backdrop with noise is modelled, not one flat colour
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+    const x = c.getContext('2d');
+    const grad = x.createLinearGradient(0, 0, 200, 0);
+    grad.addColorStop(0, '#ff2020'); grad.addColorStop(1, '#7a0505');
+    x.fillStyle = grad; x.fillRect(0, 0, 200, 200);
+    const imgData = x.getImageData(0, 0, 200, 200);
+    for (let i = 0; i < imgData.data.length; i += 4) {
+      const n = ((i / 4) % 17) - 8;
+      imgData.data[i] = Math.max(0, Math.min(255, imgData.data[i] + n));
+      imgData.data[i + 1] = Math.max(0, Math.min(255, imgData.data[i + 1] + n));
+      imgData.data[i + 2] = Math.max(0, Math.min(255, imgData.data[i + 2] + n));
+    }
+    x.putImageData(imgData, 0, 0);
+    x.fillStyle = '#0000ff'; x.fillRect(75, 75, 50, 50);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'gradient.png', { type: 'image/png' });
+    const dt = new DataTransfer(); dt.items.add(file);
+    document.getElementById('dropZone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('gradient.png'));
+  await page.waitForSelector('.tile img');
+  await page.waitForTimeout(300);
+  await page.click('#removeSolidBgBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('gradient-no-bg.png'));
+  await page.waitForTimeout(300);
+  const gradCorner = await cornerPixel();
+  const gradCenter = await page.evaluate(async () => {
+    const img = document.querySelector('.tile img');
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    c.getContext('2d').drawImage(img, 0, 0, 40, 40);
+    const d = c.getContext('2d').getImageData(18, 18, 4, 4).data;
+    let r = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; b += d[i + 2]; }
+    return { r: r / 16, b: b / 16 };
+  });
+  ok('gradient backdrop is removed and the subject survives',
+    gradCorner.r > 200 && gradCorner.g > 200 && gradCorner.b > 200 && gradCenter.b > gradCenter.r + 60,
+    JSON.stringify({ gradCorner, gradCenter }));
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(200);
@@ -1217,7 +1257,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.59'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.60'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

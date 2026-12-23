@@ -317,15 +317,31 @@ function makeFullCanvas(img: HTMLImageElement, rotation: RotationDeg, flip: bool
 }
 
 /**
- * Remove a solid studio background by flood filling from the borders.
- * Seeds are border pixels close to one of the four corner colours, and
- * the fill spreads to similar neighbours, so a subject that merely
- * touches the edge in a different colour stays intact. Removed pixels
- * become transparent, with a soft alpha falloff on the boundary so the
- * chosen background colour does not leave a hard halo. This suits the
- * plain backdrop photos passport style pictures are taken against.
- * Complex scenes still belong in an AI remover such as removebg.net.
- * Capped at 2400 px on its long side like the preview canvas.
+ * Remove a plain studio background in three steps.
+ *
+ * 1. Fit a smooth colour surface (constant, linear, and quadratic terms
+ *    in x and y, solved by least squares) to samples along the photo
+ *    borders. Real backdrops are rarely one flat colour. Lighting
+ *    falls off towards the edges and corners, so a single reference
+ *    colour misses the far side of a gradient. The fitted surface
+ *    predicts the backdrop colour at every pixel instead.
+ * 2. Flood fill from border pixels that match the surface, spreading
+ *    to neighbours that match the surface or walk gradually away from
+ *    a similar parent pixel. The tolerance adapts to how noisy the
+ *    border samples actually are, so JPEG artefacts and sensor noise
+ *    on a clean backdrop do not need a loose fixed threshold that
+ *    would eat pale subjects. A subject touching the border in a
+ *    different colour is never seeded, so it stays intact. A majority
+ *    pass then clears isolated speckles in both directions.
+ * 3. Soften the boundary. Pixels next to the cut get an alpha from
+ *    their distance to the modelled backdrop colour, and their colour
+ *    is unblended against that modelled colour, which removes most of
+ *    the pale fringe a hard cut leaves on hair and edges.
+ *
+ * This suits plain backdrop passport style photos. Busy scenes, hair
+ * against clutter, and reflections still belong in an AI remover such
+ * as the alternative remover link. Processing is local and capped at
+ * 2400 px on its long side like the preview canvas.
  */
 function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElement | null {
   const iw = img.naturalWidth;
@@ -342,43 +358,106 @@ function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElemen
   ctx.drawImage(img, 0, 0, w, h);
   const imageData = ctx.getImageData(0, 0, w, h);
   const px = imageData.data;
-  const patch = Math.max(1, Math.min(8, Math.floor(Math.min(w, h) / 20)));
-  const cornerAvg = (cx: number, cy: number): [number, number, number] => {
-    let r = 0, g = 0, b = 0, n = 0;
-    for (let y = cy; y < cy + patch && y < h; y++) {
-      for (let x = cx; x < cx + patch && x < w; x++) {
-        const i = (y * w + x) * 4;
-        r += px[i]; g += px[i + 1]; b += px[i + 2]; n += 1;
+
+  // --- 1. Fit the backdrop colour surface to border samples. ---
+  const basis = (x: number, y: number, out: number[]): void => {
+    const xn = w > 1 ? (x / (w - 1)) * 2 - 1 : 0;
+    const yn = h > 1 ? (y / (h - 1)) * 2 - 1 : 0;
+    out[0] = 1; out[1] = xn; out[2] = yn;
+    out[3] = xn * yn; out[4] = xn * xn; out[5] = yn * yn;
+  };
+  const sampleIdx: number[] = [];
+  const perimeter = 2 * (w + h);
+  const step = Math.max(1, Math.floor(perimeter / 2400));
+  for (let x = 0; x < w; x += step) {
+    sampleIdx.push(x);
+    sampleIdx.push((h - 1) * w + x);
+  }
+  for (let y = 0; y < h; y += step) {
+    sampleIdx.push(y * w);
+    sampleIdx.push(y * w + w - 1);
+  }
+  // Normal equations with three right hand sides, one per channel.
+  const M = new Float64Array(36);
+  const B = new Float64Array(18);
+  const bv = new Array<number>(6).fill(0);
+  for (const p of sampleIdx) {
+    const x = p % w;
+    const y = Math.floor(p / w);
+    basis(x, y, bv);
+    const i = p * 4;
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 6; c++) M[r * 6 + c] += bv[r] * bv[c];
+      B[r * 3] += bv[r] * px[i];
+      B[r * 3 + 1] += bv[r] * px[i + 1];
+      B[r * 3 + 2] += bv[r] * px[i + 2];
+    }
+  }
+  // Gauss-Jordan elimination with partial pivoting.
+  const A = new Float64Array(54);
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) A[r * 9 + c] = M[r * 6 + c];
+    for (let c = 0; c < 3; c++) A[r * 9 + 6 + c] = B[r * 3 + c];
+  }
+  for (let col = 0; col < 6; col++) {
+    let piv = col;
+    for (let r = col + 1; r < 6; r++) {
+      if (Math.abs(A[r * 9 + col]) > Math.abs(A[piv * 9 + col])) piv = r;
+    }
+    if (piv !== col) {
+      for (let c = 0; c < 9; c++) {
+        const tmp = A[col * 9 + c];
+        A[col * 9 + c] = A[piv * 9 + c];
+        A[piv * 9 + c] = tmp;
       }
     }
-    return n ? [r / n, g / n, b / n] : [0, 0, 0];
-  };
-  const corners: Array<[number, number, number]> = [
-    cornerAvg(0, 0),
-    cornerAvg(w - patch, 0),
-    cornerAvg(0, h - patch),
-    cornerAvg(w - patch, h - patch),
-  ];
-  const cornerDistSq = (i: number): number => {
-    let best = Infinity;
-    for (const [cr, cg, cb] of corners) {
-      const dr = px[i] - cr;
-      const dg = px[i + 1] - cg;
-      const db = px[i + 2] - cb;
-      const d = dr * dr + dg * dg + db * db;
-      if (d < best) best = d;
+    const div = A[col * 9 + col];
+    if (Math.abs(div) < 1e-12) continue;
+    for (let c = 0; c < 9; c++) A[col * 9 + c] /= div;
+    for (let r = 0; r < 6; r++) {
+      if (r === col) continue;
+      const factor = A[r * 9 + col];
+      if (factor === 0) continue;
+      for (let c = 0; c < 9; c++) A[r * 9 + c] -= factor * A[col * 9 + c];
     }
-    return best;
+  }
+  const coeff = new Float64Array(18);
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 3; c++) coeff[r * 3 + c] = A[r * 9 + 6 + c];
+  }
+  const modelColor = (x: number, y: number, out: number[]): void => {
+    basis(x, y, bv);
+    for (let ch = 0; ch < 3; ch++) {
+      let s = 0;
+      for (let k = 0; k < 6; k++) s += bv[k] * coeff[k * 3 + ch];
+      out[ch] = s;
+    }
   };
-  const TOL = 42;
-  const SOFT = 96;
+  const mdBuf = [0, 0, 0];
+  const modelDistSq = (p: number): number => {
+    const x = p % w;
+    const y = Math.floor(p / w);
+    modelColor(x, y, mdBuf);
+    const i = p * 4;
+    const dr = px[i] - mdBuf[0];
+    const dg = px[i + 1] - mdBuf[1];
+    const db = px[i + 2] - mdBuf[2];
+    return dr * dr + dg * dg + db * db;
+  };
+
+  // Tolerance from how well the surface explains the border itself.
+  const residuals = sampleIdx.map((p) => Math.sqrt(modelDistSq(p))).sort((a, b) => a - b);
+  const p90 = residuals.length ? residuals[Math.min(residuals.length - 1, Math.floor(residuals.length * 0.9))] : 20;
+  const TOL = clampNum(p90 * 1.9 + 8, 30, 72, 42);
+
+  // --- 2. Flood fill from matching border pixels. ---
   const count = w * h;
   const visited = new Uint8Array(count);
   const queue = new Int32Array(count);
   let head = 0;
   let tail = 0;
   const seed = (p: number) => {
-    if (visited[p] || cornerDistSq(p * 4) > TOL * TOL) return;
+    if (visited[p] || px[p * 4 + 3] === 0 || modelDistSq(p) > TOL * TOL) return;
     visited[p] = 1;
     queue[tail++] = p;
   };
@@ -393,12 +472,13 @@ function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElemen
       if (visited[q]) return;
       const qi = q * 4;
       if (px[qi + 3] === 0) return;
-      const cd = cornerDistSq(qi);
+      const md = modelDistSq(q);
       const pr = px[qi] - px[pi];
       const pg = px[qi + 1] - px[pi + 1];
       const pb = px[qi + 2] - px[pi + 2];
       const parentDistSq = pr * pr + pg * pg + pb * pb;
-      if (cd <= TOL * TOL || (parentDistSq <= 18 * 18 && cd <= SOFT * SOFT)) {
+      const walkTol = Math.max(12, TOL * 0.4);
+      if (md <= TOL * TOL || (parentDistSq <= walkTol * walkTol && md <= (TOL * 2.1) * (TOL * 2.1))) {
         visited[q] = 1;
         queue[tail++] = q;
       }
@@ -408,23 +488,61 @@ function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElemen
     if (y > 0) tryAdd(p - w);
     if (y < h - 1) tryAdd(p + w);
   }
+
+  // Majority pass. Isolated kept pixels inside the backdrop and
+  // isolated removed speckles inside the subject both flip.
+  const before = visited.slice();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      let neighbours = 0;
+      let total = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          total++;
+          if (before[ny * w + nx]) neighbours++;
+        }
+      }
+      if (!before[p] && total > 0 && neighbours >= total - 1 && modelDistSq(p) <= (TOL * 2) * (TOL * 2)) {
+        visited[p] = 1;
+      } else if (before[p] && neighbours <= 1 && modelDistSq(p) > TOL * TOL) {
+        visited[p] = 0;
+      }
+    }
+  }
+
+  // --- 3. Alpha falloff with colour unblending on the boundary. ---
+  const mc = [0, 0, 0];
   for (let p = 0; p < count; p++) {
     const i = p * 4;
     if (visited[p]) {
       px[i + 3] = 0;
       continue;
     }
-    // Soften the boundary so similar coloured edge pixels blend into
-    // the chosen background instead of leaving a coloured fringe.
+    if (px[i + 3] === 0) continue;
     const x = p % w;
     const y = Math.floor(p / w);
     const nearBg = (x > 0 && visited[p - 1]) || (x < w - 1 && visited[p + 1]) ||
       (y > 0 && visited[p - w]) || (y < h - 1 && visited[p + w]);
-    if (nearBg && px[i + 3] > 0) {
-      const d = Math.sqrt(cornerDistSq(i));
-      if (d < SOFT) {
-        const f = clampNum((d - 30) / (SOFT - 30), 0, 1, 1);
-        px[i + 3] = Math.round(px[i + 3] * f);
+    if (!nearBg) continue;
+    modelColor(x, y, mc);
+    const dr = px[i] - mc[0];
+    const dg = px[i + 1] - mc[1];
+    const db = px[i + 2] - mc[2];
+    const d = Math.sqrt(dr * dr + dg * dg + db * db);
+    const aFrac = clampNum((d - TOL * 0.5) / (TOL * 1.5), 0, 1, 1);
+    if (aFrac >= 1) continue;
+    px[i + 3] = Math.round(px[i + 3] * aFrac);
+    if (aFrac > 0.05) {
+      // Undo the blend with the backdrop colour so the surviving
+      // edge pixels carry subject colour, not a pale halo.
+      for (let ch = 0; ch < 3; ch++) {
+        const fg = (px[i + ch] - (1 - aFrac) * mc[ch]) / aFrac;
+        px[i + ch] = Math.round(clampNum(fg, 0, 255, px[i + ch]));
       }
     }
   }
