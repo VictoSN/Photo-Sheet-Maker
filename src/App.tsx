@@ -277,7 +277,12 @@ function makeFullCanvas(img: HTMLImageElement, rotation: RotationDeg, flip: bool
   return rotCanvas;
 }
 
-/** Draw exactly the crop box content into a tile. No cover-fit beyond the box. */
+/**
+ * Draw the crop box into a tile, cover-fit and centred. When the crop
+ * ratio matches the tile size the box fills the tile exactly. Otherwise
+ * the box is zoomed until it covers the tile and the overflow is cropped
+ * equally from both sides, so there are no gaps and no distortion.
+ */
 function drawBoxToCanvas(
   ctx: CanvasRenderingContext2D,
   full: HTMLCanvasElement,
@@ -298,16 +303,20 @@ function drawBoxToCanvas(
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, tw, th);
   }
-  // Fit the box inside the tile without distorting it. When the crop ratio
-  // matches the tile size this fills the tile exactly. A mismatched ratio
-  // (3:4, 4:3, or free on another size) letterboxes with clear bars.
   const srcAspect = sw / Math.max(1, sh);
   const dstAspect = tw / Math.max(1, th);
-  let dw = tw;
-  let dh = th;
-  if (srcAspect > dstAspect) dh = Math.max(1, Math.round(tw / srcAspect));
-  else if (srcAspect < dstAspect) dw = Math.max(1, Math.round(th * srcAspect));
-  ctx.drawImage(full, sx, sy, sw, sh, Math.round((tw - dw) / 2), Math.round((th - dh) / 2), dw, dh);
+  let csx = sx;
+  let csy = sy;
+  let csw = sw;
+  let csh = sh;
+  if (srcAspect > dstAspect) {
+    csw = Math.max(1, sh * dstAspect);
+    csx = sx + (sw - csw) / 2;
+  } else if (srcAspect < dstAspect) {
+    csh = Math.max(1, sw / dstAspect);
+    csy = sy + (sh - csh) / 2;
+  }
+  ctx.drawImage(full, csx, csy, csw, csh, 0, 0, tw, th);
   if (grayscale) applyGrayscale(ctx, tw, th);
 }
 
@@ -1282,6 +1291,7 @@ export default function App() {
     { wCm: 4, hCm: 6 },
     { wCm: 3, hCm: 5 },
     { wCm: 2, hCm: 1 },
+    { wCm: 4, hCm: 3 },
   ];
 
   /** Add a preset size in one click. If the size already exists, add one copy. */

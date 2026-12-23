@@ -43,9 +43,10 @@ export interface SizeCropBox {
 }
 
 /**
- * Global orientation plus one exact crop box per photo size. Each tile
- * prints precisely the content inside its box, with no extra cover-fit
- * cropping beyond it. Zoom changes scale every box proportionally.
+ * Global orientation plus one crop box per photo size (all sizes mirror the
+ * same shared box since Phase 44). Each tile cover-fits the box, centred,
+ * cropping only the symmetric overflow when aspects differ. Zoom changes
+ * scale every box proportionally.
  */
 export interface CropState {
   flip: boolean;

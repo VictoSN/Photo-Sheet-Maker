@@ -380,6 +380,21 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 46: cover-fit tiles and a 4x3 preset size button
+
+Tiles used to letterbox the shared crop box when the crop ratio differed
+from the tile size, leaving white or empty bars. The user expects the
+cropped photo to fill every tile like a normal print. drawBoxToCanvas now
+cover-fits the box centred on the tile. It takes the centred sub-rectangle
+of the box matching the tile aspect and scales that to fill the tile, so
+overflow is cropped equally from both sides with no gaps and no
+distortion. A crop made at 3:5 printed in a 3x4 tile therefore zooms the
+middle until the sides match the 3x4 format. Matching ratios are
+unchanged and still fill the tile exactly. This supersedes the letterbox
+choice from Phase 42. The Add a preset size row also gained a 4x3 button,
+which adds a landscape 4 by 3 cm size or one copy of it. The crop ratio
+dropdown picks it up automatically as the already listed 4:3 ratio.
+
 ## Update - Phase 45: Native default ratio, reset keeps ratio, smoother crop dragging
 
 Native is now the default ratio mode when a box has no stored ratio, and

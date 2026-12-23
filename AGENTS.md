@@ -80,13 +80,17 @@ clean) before starting work. Never guess the phase number.
   pick the same paper size in the Android preview or it shrinks to fit. The
   "App" button shares the exact-size PDF through the Web Share file API so vendor
   print apps such as Epson iPrint can take it. It is mobile-only.
-- Crop model (Phase 39): one exact crop box per photo size, stored as centre and
-  width fraction over the rotated and flipped photo. Tiles draw precisely the
-  box content with no cover-fit beyond it. Zoom slider and pinch scale every
-  size box by the same ratio. Rotation and flip are global. The editor is a
-  fixed 4:3 frame with protruding pill and corner handles, the photo display
-  never changes size while cropping, and the surrounding area is dimmed with
-  masks clipped inside the editor window only.
+- Crop model (Phases 39 and 42 to 46): one shared crop box mirrored to every
+  photo size, stored as centre, width fraction, and ratio mode over the
+  rotated and flipped photo. The Crop ratio dropdown lists Native, Free,
+  3:4, 4:3, and each photo size ratio. Tiles cover-fit the box centred, so a
+  mismatched ratio crops the symmetric overflow with no gaps and no
+  distortion, and matching ratios fill the tile exactly. Zoom slider and
+  pinch scale every size box by the same ratio. Rotation and flip are
+  global. The editor is a fixed 4:3 frame with protruding pill and corner
+  handles, the photo display never changes size while cropping, and the
+  surrounding area is dimmed with masks clipped inside the editor window
+  only.
 - Camera: on mobile Take Photo delegates to the system camera app through the
   capture file input, which owns flash, HDR, and focus. Web pages cannot control
   that flash. The in-app `getUserMedia` camera remains for desktop, with a flash

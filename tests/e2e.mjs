@@ -265,6 +265,21 @@ try {
   const aspect43 = await boxAspect();
   ok('crop ratio 4:3 makes a landscape box', aspect43 > 1.27 && aspect43 < 1.4 &&
     (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === '43', String(aspect43));
+  // Phase 46: a mismatched crop ratio cover-fills portrait tiles with a
+  // centred zoom instead of leaving letterbox gaps.
+  const coverRows = await page.evaluate(async () => {
+    const img = document.querySelector('.tile img');
+    const c = document.createElement('canvas');
+    c.width = 60; c.height = 80;
+    c.getContext('2d').drawImage(img, 0, 0, 60, 80);
+    const d = c.getContext('2d').getImageData(0, 0, 60, 80).data;
+    const rowCount = (y) => [5, 15, 25, 35, 45, 55].filter((x) => {
+      const i = (y * 60 + x) * 4;
+      return d[i] < 240 || d[i + 1] < 240 || d[i + 2] < 240;
+    }).length;
+    return { top: rowCount(2), bottom: rowCount(77) };
+  });
+  ok('mismatched ratio cover-fills tiles with no gaps', coverRows.top >= 4 && coverRows.bottom >= 4, JSON.stringify(coverRows));
   await page.selectOption('#cropRatioSelect', '34');
   await page.waitForTimeout(300);
   const aspect34 = await boxAspect();
@@ -590,6 +605,9 @@ try {
   await page.locator('.preset-size-btn[data-w-cm="3"][data-h-cm="4"]').click();
   await page.waitForTimeout(120);
   ok('preset button on existing size adds a copy', (await countOf('3×4')) === c34 + 1);
+  await page.locator('.preset-size-btn[data-w-cm="4"][data-h-cm="3"]').click();
+  await page.waitForTimeout(120);
+  ok('preset button adds a 4x3 size', (await countOf('4×3')) === 1);
 
   // Phase 12: common-size presets and full-page presets (A4, m10 g2 at this point)
   await page.getByRole('button', { name: 'Wallet', exact: true }).click();
@@ -839,7 +857,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.45'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.46'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

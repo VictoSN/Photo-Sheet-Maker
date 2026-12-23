@@ -265,6 +265,11 @@
 - [x] Freeze tile preview regeneration during crop drags, pinch, and zoom slider drags so pointer moves stay smooth, refreshing once on release
 - [x] E2E covers the Native default, the new option order, and reset preserving 4:3, version bumped to v1.45
 
+## Phase 46 - Cover-fit tiles and a 4x3 preset size button
+- [x] Tiles cover-fit the crop box centred instead of letterboxing, so printing a 3:5 crop in a 3x4 tile zooms the middle to fill the tile with no gaps and no distortion
+- [x] Add a 4x3 button to the Add a preset size buttons in the Photo size section
+- [x] E2E samples tile pixels to prove a mismatched ratio fills portrait tiles edge to edge, and covers the 4x3 preset button, version bumped to v1.46
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

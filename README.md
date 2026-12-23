@@ -14,11 +14,12 @@ in your browser.
 - Crop tool: drag to pan, slider/scroll/pinch to zoom, flip, reset (reset
   keeps the chosen ratio), plus a Crop ratio dropdown (Native, Free,
   3:4, 4:3, and every photo size ratio). Freeform lets each edge move on
-  its own. One crop applies to every size on the sheet.
+  its own. One crop applies to every size on the sheet, and tiles fill
+  their size by a centred zoom when the crop ratio differs.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls and optional thin cut guides.
 - Editable photo sizes (cm) with counters (+/- and number input), plus
-  one-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1) to add sizes back.
+  one-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1, 4x3) to add sizes back.
 - One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* -
   plus your own presets saved in `localStorage`.
 - Live preview at true aspect ratio/multiple sizes, with a warning when
