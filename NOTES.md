@@ -380,6 +380,17 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 43: crop ratio as one dropdown, not a second button row
+
+Phase 42 rendered the ratio modes as a second row of chips directly under
+the photo size chips. With both rows using the same chip style, selecting
+a size and a ratio highlighted one button in each row, which read as two
+buttons selected in a single group. The ratio row is now a single labelled
+select named Crop ratio. The size chips stay as the only button row. The
+first option shows the current value as Size with the selected size label
+in brackets so its relation to the row above is clear. The ratio data
+model, drag behaviour, and tile rendering are unchanged from Phase 42.
+
 ## Update - Phase 42: crop ratio modes 3:4, 4:3, and freeform
 
 The crop box aspect was locked to the selected photo size, so a portrait

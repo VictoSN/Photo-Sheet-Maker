@@ -1541,47 +1541,21 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <div className="chips crop-ratio-chips" role="group" aria-label={t('cropRatio')}>
-              <button
-                type="button"
-                id="cropRatioSizeBtn"
-                className="chip"
-                aria-pressed={(selectedBox?.ratio ?? 'size') === 'size'}
+            <div className="crop-ratio-row">
+              <label htmlFor="cropRatioSelect">{t('cropRatio')}</label>
+              <select
+                id="cropRatioSelect"
+                value={selectedBox?.ratio ?? 'size'}
                 disabled={!loadedImage || !selectedSize}
-                onClick={() => setCropRatio('size')}
+                onChange={(e) => setCropRatio(e.target.value as CropRatioMode)}
               >
-                {t('ratioSize')}
-              </button>
-              <button
-                type="button"
-                id="cropRatio34Btn"
-                className="chip"
-                aria-pressed={selectedBox?.ratio === '34'}
-                disabled={!loadedImage || !selectedSize}
-                onClick={() => setCropRatio('34')}
-              >
-                3:4
-              </button>
-              <button
-                type="button"
-                id="cropRatio43Btn"
-                className="chip"
-                aria-pressed={selectedBox?.ratio === '43'}
-                disabled={!loadedImage || !selectedSize}
-                onClick={() => setCropRatio('43')}
-              >
-                4:3
-              </button>
-              <button
-                type="button"
-                id="cropRatioFreeBtn"
-                className="chip"
-                aria-pressed={selectedBox?.ratio === 'free'}
-                disabled={!loadedImage || !selectedSize}
-                onClick={() => setCropRatio('free')}
-              >
-                {t('ratioFree')}
-              </button>
+                <option value="size">
+                  {t('ratioSize')}{selectedSize ? ` (${labelOf(selectedSize)})` : ''}
+                </option>
+                <option value="34">3:4</option>
+                <option value="43">4:3</option>
+                <option value="free">{t('ratioFree')}</option>
+              </select>
             </div>
             <div
               id="cropViewport"

@@ -256,19 +256,23 @@ try {
     const r = document.querySelector('.crop-box').getBoundingClientRect();
     return r.width / r.height;
   });
-  await page.click('#cropRatio43Btn');
+  ok('crop ratio is one select, not a second button row', await page.evaluate(() =>
+    !!document.getElementById('cropRatioSelect') &&
+    !document.getElementById('cropRatio43Btn') &&
+    document.querySelectorAll('#cropCard .chip').length === 5));
+  await page.selectOption('#cropRatioSelect', '43');
   await page.waitForTimeout(300);
   const aspect43 = await boxAspect();
   ok('crop ratio 4:3 makes a landscape box', aspect43 > 1.27 && aspect43 < 1.4 &&
-    (await page.evaluate(() => document.getElementById('cropRatio43Btn').getAttribute('aria-pressed'))) === 'true', String(aspect43));
-  await page.click('#cropRatio34Btn');
+    (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === '43', String(aspect43));
+  await page.selectOption('#cropRatioSelect', '34');
   await page.waitForTimeout(300);
   const aspect34 = await boxAspect();
   ok('crop ratio 3:4 makes a portrait box', aspect34 > 0.7 && aspect34 < 0.8 &&
-    (await page.evaluate(() => document.getElementById('cropRatio34Btn').getAttribute('aria-pressed'))) === 'true', String(aspect34));
-  await page.click('#cropRatioFreeBtn');
+    (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === '34', String(aspect34));
+  await page.selectOption('#cropRatioSelect', 'free');
   await page.waitForTimeout(300);
-  ok('crop ratio free is selectable', (await page.evaluate(() => document.getElementById('cropRatioFreeBtn').getAttribute('aria-pressed'))) === 'true');
+  ok('crop ratio free is selectable', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'free');
   const freeBefore = await page.evaluate(() => {
     const r = document.querySelector('.crop-box').getBoundingClientRect();
     return { w: r.width, h: r.height };
@@ -307,11 +311,11 @@ try {
     return { w: r.width, h: r.height };
   });
   ok('freeform left handle changes width only', freeAfterLeft.w < freeAfterTop.w - 10 && Math.abs(freeAfterLeft.h - freeAfterTop.h) <= 3, JSON.stringify({ freeAfterTop, freeAfterLeft }));
-  await page.click('#cropRatioSizeBtn');
+  await page.selectOption('#cropRatioSelect', 'size');
   await page.waitForTimeout(300);
   const aspectSize = await boxAspect();
   ok('crop ratio size locks back to the 3x4 size', aspectSize > 0.7 && aspectSize < 0.8 &&
-    (await page.evaluate(() => document.getElementById('cropRatioSizeBtn').getAttribute('aria-pressed'))) === 'true', String(aspectSize));
+    (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'size', String(aspectSize));
   await page.click('#cropResetBtn');
   await page.waitForTimeout(250);
 
@@ -826,7 +830,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.42'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.43'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

@@ -249,6 +249,10 @@
 - [x] Fix crop handle drags following the wrong pointer position when the crop card sits below the top of the window (client coordinates now offset by the viewport origin)
 - [x] E2E covers the 4:3 and 3:4 box aspects, freeform top and left handle independence, and switching back to Size, version bumped to v1.42
 
+## Phase 43 - Crop ratio as one dropdown, not a second button row
+- [x] Replace the Phase 42 ratio chip row with a single labelled Crop ratio select (Size with the current size label, 3:4, 4:3, Free) so the size chips are the only button row and two buttons can never look selected at once
+- [x] E2E covers the single select with no ratio buttons and the 4:3, 3:4, free, and size geometry through it, version bumped to v1.43
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint
