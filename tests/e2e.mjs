@@ -427,6 +427,44 @@ try {
   await page.click('#colorModeColorBtn');
   await page.waitForTimeout(200);
 
+  // Phase 56: background colour fills transparent areas of the photo
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+    const x = c.getContext('2d');
+    x.fillStyle = '#0000ff'; x.fillRect(75, 75, 50, 50); // rest stays transparent
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'transparent.png', { type: 'image/png' });
+    const dt = new DataTransfer(); dt.items.add(file);
+    document.getElementById('dropZone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('transparent.png'));
+  await page.waitForSelector('.tile img');
+  await page.waitForTimeout(300);
+  const cornerPixel = () => page.evaluate(async () => {
+    const img = document.querySelector('.tile img');
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    c.getContext('2d').drawImage(img, 0, 0, 40, 40);
+    const d = c.getContext('2d').getImageData(2, 2, 1, 1).data;
+    return { r: d[0], g: d[1], b: d[2] };
+  });
+  const whiteCorner = await cornerPixel();
+  ok('transparent photo starts on white', whiteCorner.r > 200 && whiteCorner.g > 200 && whiteCorner.b > 200, JSON.stringify(whiteCorner));
+  await page.selectOption('#bgSelect', 'red');
+  await page.waitForTimeout(300);
+  const redCorner = await cornerPixel();
+  ok('red background fills transparent photo areas', redCorner.r > 200 && redCorner.g < 80 && redCorner.b < 80, JSON.stringify(redCorner));
+  await page.selectOption('#bgSelect', 'custom');
+  ok('custom background shows colour and hex inputs', await page.locator('#bgCustomColor').isVisible() && await page.locator('#bgHex').isVisible());
+  await page.fill('#bgHex', '#00ff00');
+  await page.waitForTimeout(300);
+  const greenCorner = await cornerPixel();
+  ok('custom hex background fills transparent photo areas', greenCorner.g > 200 && greenCorner.r < 80 && greenCorner.b < 80, JSON.stringify(greenCorner));
+  ok('remove background link points to removebg.net', (await page.locator('a[href="https://removebg.net/"]').count()) === 1);
+  await page.selectOption('#bgSelect', 'white');
+  await page.click('#sampleBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForTimeout(200);
+
   // language switch to Indonesian
   await page.selectOption('#langSelect', 'id');
   await page.waitForTimeout(100);
@@ -795,6 +833,22 @@ try {
     bracketOutside !== null && bracketOutside.bracketRight <= bracketOutside.pageLeft + 1 &&
       bracketOutside.labelRight <= bracketOutside.bracketLeft + 1 && bracketOutside.labelText === '6 cm',
     JSON.stringify(bracketOutside));
+  // Phase 56: paper stays centred in the workspace at fit zoom (regression
+  // for the scaler margin that snapped the sheet to the left)
+  await page.click('#fitZoomBtn');
+  await page.waitForTimeout(250);
+  const centered = await page.evaluate(() => {
+    const ws = document.getElementById('previewScroll').getBoundingClientRect();
+    const p = document.getElementById('page').getBoundingClientRect();
+    return {
+      pageCenter: (p.left + p.right) / 2,
+      wsCenter: (ws.left + ws.right) / 2,
+      pageLeft: p.left,
+      wsLeft: ws.left,
+    };
+  });
+  ok('paper is centred in the workspace at fit zoom',
+    Math.abs(centered.pageCenter - centered.wsCenter) < 12, JSON.stringify(centered));
   // Phase 55: unchecking optimize packing restores one row per size group
   await page.locator('#optimizePackingToggle').click();
   await page.waitForTimeout(150);
@@ -1059,7 +1113,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.55'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.56'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

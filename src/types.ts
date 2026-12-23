@@ -85,6 +85,8 @@ export interface Settings {
   /** True packs mixed sizes together, false keeps one size per row group. */
   optimizePacking: boolean;
   whiteBg: boolean;
+  backgroundColor: string; // Background color for photo tiles (hex string)
+  backgroundMode: string; // 'white' | 'red' | 'blue' | 'custom'
   sizes: PhotoSize[];
   userPresets: UserPreset[];
   crop: CropState;

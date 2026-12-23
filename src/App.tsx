@@ -100,6 +100,8 @@ function defaultSettings(): Settings {
     gapGuides: false,
     optimizePacking: true,
     whiteBg: true,
+    backgroundColor: '#ffffff',
+    backgroundMode: 'white',
     sizes: defaultSizes(),
     userPresets: [],
     crop: { ...DEFAULT_CROP, boxes: {} },
@@ -230,6 +232,12 @@ function loadInitialSettings(): Settings {
     merged.optimizePacking = merged.optimizePacking !== false;
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
     merged.crop = normalizeCrop(merged.crop);
+    if (!['white', 'red', 'blue', 'custom'].includes(merged.backgroundMode)) {
+      merged.backgroundMode = 'white';
+    }
+    if (saved.backgroundMode && ['white', 'red', 'blue', 'custom'].includes(saved.backgroundMode)) {
+      merged.backgroundMode = saved.backgroundMode;
+    }
     return merged;
   } catch {
     return base;
@@ -318,6 +326,7 @@ function drawBoxToCanvas(
   full: HTMLCanvasElement,
   box: ResolvedBox,
   whiteBg: boolean,
+  backgroundColor: string,
   tw: number,
   th: number,
   grayscale = false,
@@ -330,7 +339,7 @@ function drawBoxToCanvas(
   const sy = clampNum((box.cy - box.hFrac / 2) * fh, 0, Math.max(0, fh - sh), 0);
   ctx.clearRect(0, 0, tw, th);
   if (whiteBg) {
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = backgroundColor;
     ctx.fillRect(0, 0, tw, th);
   }
   const srcAspect = sw / Math.max(1, sh);
@@ -455,7 +464,7 @@ export default function App() {
   const {
     lang, paperPreset, orientation, colorMode, sidebarWidth, previewZoom,
     customWMM, customHMM, marginMM, gapMM,
-    guides, gapGuides, optimizePacking, whiteBg, sizes, userPresets, crop: globalCrop,
+    guides, gapGuides, optimizePacking, whiteBg, backgroundColor, backgroundMode, sizes, userPresets, crop: globalCrop,
   } = settings;
 
   const t = useCallback((key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
@@ -720,12 +729,12 @@ export default function App() {
       const ctx = canvas.getContext('2d');
       if (!ctx) continue;
       const box = resolveBox(size, globalCrop, fullCanvas.width, fullCanvas.height);
-      drawBoxToCanvas(ctx, fullCanvas, box, whiteBg, pxW, pxH, colorMode === 'grayscale');
+      drawBoxToCanvas(ctx, fullCanvas, box, whiteBg, backgroundColor, pxW, pxH, colorMode === 'grayscale');
       map.set(size.id, canvas.toDataURL('image/jpeg', 0.88));
     }
     previewCacheRef.current = map;
     return map;
-  }, [fullCanvas, sizes, globalCrop, whiteBg, colorMode, draggingCrop]);
+  }, [fullCanvas, sizes, globalCrop, whiteBg, backgroundColor, colorMode, draggingCrop]);
 
   /* dynamic @page size for exact-mm printing */
   useEffect(() => {
@@ -792,7 +801,13 @@ export default function App() {
     const pageH = page.offsetHeight;
     if (!pageW || !pageH) return null;
     let scale: number;
-    const bracketReservePx = layout.totalCopies > 0 ? 48 : 0;
+    // Reserve the bracket gutter on both sides. The workspace centres
+    // the paper, so the slack splits to both sides and the left half
+    // must still fit the bracket and its label. A margin on the scaler
+    // instead made the centred grid item overflow and snap to the left
+    // (Phase 56 fix). Mobile already subtracts 48px of general slack
+    // below, so it only needs the single gutter reserved.
+    const bracketReservePx = layout.totalCopies > 0 ? (window.innerWidth <= 900 ? 48 : 96) : 0;
     if (window.innerWidth <= 900) {
       // Derive available space from the viewport and toolbar height, not
       // from the scroll container. The container can grow with the scaler
@@ -1460,7 +1475,7 @@ export default function App() {
         const tctx = tileCanvas.getContext('2d');
         if (tctx) {
           const box = resolveBox(size, globalCrop, fullCanvas.width, fullCanvas.height);
-          drawBoxToCanvas(tctx, fullCanvas, box, whiteBg, w, h, colorMode === 'grayscale');
+          drawBoxToCanvas(tctx, fullCanvas, box, whiteBg, backgroundColor, w, h, colorMode === 'grayscale');
           ctx.drawImage(tileCanvas, x, y);
         }
       } else {
@@ -1498,7 +1513,7 @@ export default function App() {
       ctx.restore();
     }
     return canvas;
-  }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, guides, gapGuides, gapMM, colorMode]);
+  }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, backgroundColor, guides, gapGuides, gapMM, colorMode]);
 
   const onDownloadPng = () => {
     const canvas = buildExportCanvas();
@@ -1585,7 +1600,6 @@ export default function App() {
      the bottom margin, capped at the paper height when copies overflow.
      The fit calculation reserves a gutter for it on the left. Preview
      only, never printed. */
-  const bracketReservePx = layout.totalCopies > 0 ? 48 : 0;
   const bracketHeightPx =
     Math.max(0, Math.min(layout.stripHeightMM, dims.hMM)) * (96 / 25.4) * previewScale;
 
@@ -1690,6 +1704,51 @@ export default function App() {
             </div>
             <p id="photoInfo" className="hint" role="status">{notice || t('noPhoto')}</p>
             <p className="hint privacy privacy-row"><IconLock size={14} /><span>{t('privacyNote')}</span></p>
+            <label htmlFor="bgSelect">{t('backgroundColor')}</label>
+            <select
+              id="bgSelect"
+              value={backgroundMode}
+              onChange={(e) => {
+                const v = e.target.value as 'white' | 'red' | 'blue' | 'custom';
+                if (v === 'custom') {
+                  update({ backgroundMode: 'custom', whiteBg: true });
+                } else {
+                  update({
+                    backgroundMode: v,
+                    whiteBg: true,
+                    backgroundColor: v === 'white' ? '#ffffff' : v === 'red' ? '#ff0000' : '#0000ff',
+                  });
+                }
+              }}
+            >
+              <option value="white">{t('white')}</option>
+              <option value="red">{t('red')}</option>
+              <option value="blue">{t('blue')}</option>
+              <option value="custom">{t('custom')}</option>
+            </select>
+            {backgroundMode === 'custom' && (
+              <div className="grid2" style={{ gap: '.6rem' }}>
+                <input
+                  type="color"
+                  id="bgCustomColor"
+                  value={/^#[0-9a-fA-F]{6}$/.test(backgroundColor) ? backgroundColor : '#ffffff'}
+                  onChange={(e) => update({ backgroundColor: e.target.value, whiteBg: true })}
+                  style={{ width: '100%' }}
+                />
+                <input
+                  type="text"
+                  id="bgHex"
+                  placeholder="#ff0000"
+                  value={backgroundColor || '#ffffff'}
+                  onChange={(e) => update({ backgroundColor: e.target.value, whiteBg: true })}
+                  style={{ width: '100%' }}
+                />
+              </div>
+            )}
+            <p className="bg-remove-link">
+              <IconExternal size={14} />
+              <a href="https://removebg.net/" target="_blank" rel="noreferrer">{t('removeBackground')}</a>
+            </p>
           </section>
 
           <section className="card" id="cropCard">
@@ -2241,7 +2300,6 @@ export default function App() {
           >
             <div
               id="previewScaler"
-              style={{ marginLeft: bracketReservePx > 0 ? `${bracketReservePx}px` : undefined }}
               ref={(node) => {
                 // scaler size is set imperatively from measured page size below
                 if (node && pageRef.current) {

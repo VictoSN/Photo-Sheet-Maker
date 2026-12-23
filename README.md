@@ -18,6 +18,11 @@ in your browser.
   One crop applies to every size on the sheet, including sizes added
   after cropping, and cropping also works before any size exists. Tiles
   fill their size by a centred zoom when the crop ratio differs.
+- Background colour dropdown in the Photo section (white, red, blue, or a
+  custom colour picked with the colour control or typed as a hex value)
+  fills the transparent areas of a photo with that colour in the preview,
+  the print output, and both exports, plus a link to removebg.net for
+  removing a photo background first.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls, optional thin cut guides, and optional cut lines
   offset by half the gap on all four sides of every photo (including

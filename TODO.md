@@ -345,3 +345,10 @@
 - [x] Move the used height bracket outside the left edge of the paper with its label left of the line, reserving a gutter in the fit calculation so it never covers photos
 - [x] Add a persisted "Pack different sizes together" checkbox in the Paper section, where off restores the original one row per size group packing
 - [x] Unit tests cover grouped mode, and e2e covers the outside bracket, the toggle effect, and persistence, version bumped to v1.55
+
+## Phase 56 - Background colour dropdown, paper centred again
+- [x] Add a Background colour dropdown in the Photo section with white, red, blue, and custom (colour control plus hex input), persisted in settings and translated in all 15 languages
+- [x] The chosen colour fills transparent photo areas in the live preview, HTML printing, PNG export, and PDF export through the shared crop renderer, and picking a colour turns background replacement back on
+- [x] Add a link under the dropdown to removebg.net for removing a photo background
+- [x] Fix the paper sitting at the left of the workspace. The 48px scaler margin from Phase 55 made the centred grid item overflow so safe centering snapped it to the start. The margin is gone and the fit calculation reserves the gutter on both sides instead
+- [x] E2E covers a transparent photo taking white, red, and custom hex fills, the removebg.net link, and the centred paper at fit zoom, version bumped to v1.56

@@ -380,6 +380,37 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 56: background colour dropdown, paper centred again
+
+The paper had drifted to the left of the workspace. Phase 55 put a 48px
+margin-left on the preview scaler while the workspace centres its grid
+item with safe centering. The margin box then overflowed the grid area
+by a few pixels once padding and the scrollbar were counted, and safe
+centering falls back to start alignment on overflow, so the sheet
+snapped to the left edge. The margin is removed. The desktop fit
+calculation now reserves 96px instead of 48px, which centering splits
+to both sides, so the paper is centred and the left half still leaves
+room for the bracket and its label. Mobile keeps the single 48px
+reserve because its fit maths already subtracts 48px of general slack,
+and doubling it shrank the sheet until its top fell below the open
+controls sheet in e2e. E2E asserts the page centre matches the
+workspace centre at fit zoom.
+
+Transparent photos (for example cutouts from a background remover)
+showed the checkerboard through to the exported tiles because the tile
+renderer only ever filled white. The Photo section now has a Background
+colour dropdown with white, red, and blue presets plus a custom entry
+that reveals a colour control and a hex text input. The setting stores
+the mode and the hex value, defaults to white for old saved settings,
+and choosing any entry also turns the Paper section replacement toggle
+back on so the colour visibly applies. All five new strings are in all
+15 languages. The shared tile renderer fills the chosen colour before
+drawing the photo, so the live preview, HTML printing, PNG, and PDF all
+show it behind transparent pixels, and a link under the dropdown points
+to removebg.net. E2E drops a transparent PNG with only a centre square
+and samples a tile corner through the white, red, and custom green
+fills.
+
 ## Update - Phase 55: bracket outside the paper, packing mode checkbox
 
 The in-paper bracket and label could cover the edge of the first photo
