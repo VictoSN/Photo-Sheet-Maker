@@ -380,6 +380,26 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 44: one crop ratio dropdown with every ratio, no size buttons
+
+The Phase 43 dropdown was still disabled until a photo was loaded and sat
+under a row of photo size chips that selected which size box was being
+edited. The user could not click the dropdown without a photo and asked
+for the size buttons to go away with all ratios in the dropdown, Free and
+Native first. The Crop card now has one Crop ratio select. Its options are
+Free, Native (the original photo aspect, a new ratio mode), 3:4, 4:3, and
+then each photo size ratio reduced to its simplest fraction with
+duplicates removed, so the defaults read Free, Native, 3:4, 4:3, 2:3,
+3:5, 2:1. Size ratios are stored as a custom aspect on the box. With no
+per-size editing target the crop becomes one shared box. The stored
+record stays per size for rendering, but drags, pinch, zoom, and ratio
+changes mirror the same fractions and mode to every size, and tiles still
+letterbox a mismatched ratio instead of stretching. The select is enabled
+whenever at least one size exists and a ratio picked before loading a
+photo is stored on every size and applied once the photo arrives. This
+supersedes the per-size editing target from Phase 39 while keeping its
+exact box rendering rule.
+
 ## Update - Phase 43: crop ratio as one dropdown, not a second button row
 
 Phase 42 rendered the ratio modes as a second row of chips directly under

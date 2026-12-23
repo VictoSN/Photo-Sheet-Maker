@@ -253,6 +253,12 @@
 - [x] Replace the Phase 42 ratio chip row with a single labelled Crop ratio select (Size with the current size label, 3:4, 4:3, Free) so the size chips are the only button row and two buttons can never look selected at once
 - [x] E2E covers the single select with no ratio buttons and the 4:3, 3:4, free, and size geometry through it, version bumped to v1.43
 
+## Phase 44 - One crop ratio dropdown with every ratio, no size buttons
+- [x] Remove the crop size chip buttons. The Crop ratio dropdown lists Free and Native first, then 3:4, 4:3, and each photo size ratio (2:3, 3:5, 2:1 from the default sizes)
+- [x] Make the crop one shared box mirrored to every size on drag, pinch, zoom, and ratio change, so a single crop applies to the whole sheet. Ratios can be picked before a photo is loaded and they stick
+- [x] Fix the dropdown being disabled until a photo was loaded, which made it look unclickable
+- [x] E2E covers option order, no crop chips, the 2:3 size ratio, Native locking to the photo aspect, and freeform geometry, version bumped to v1.44
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

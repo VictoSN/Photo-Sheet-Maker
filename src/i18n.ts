@@ -112,7 +112,8 @@ const BASE_STRINGS = {
     "flash": "Flash",
     "cropRatio": "Crop ratio",
     "ratioSize": "Size",
-    "ratioFree": "Free"
+    "ratioFree": "Free",
+    "ratioNative": "Native"
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -206,7 +207,8 @@ const BASE_STRINGS = {
     "flash": "Lampu kilat",
     "cropRatio": "Rasio pangkasan",
     "ratioSize": "Ukuran",
-    "ratioFree": "Bebas"
+    "ratioFree": "Bebas",
+    "ratioNative": "Asli"
   }
 } as const;
 

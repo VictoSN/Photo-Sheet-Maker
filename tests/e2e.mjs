@@ -204,10 +204,6 @@ try {
   ok('rotate changes every tile, not just one size', tileSrcsRotated.length > 1 && tileSrcsRotated.every((s, i) => s !== tileSrcsBefore[i]));
   await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn'); await page.click('#cropRotateBtn');
   await page.waitForTimeout(300);
-  await page.evaluate(() => {
-    const chip = [...document.querySelectorAll('#cropCard .chip')].find((c) => c.textContent.trim() === '3×4');
-    chip.click();
-  });
   await page.waitForTimeout(250);
   const edgeBox = await page.locator('.handle-left').boundingBox();
   const srcBeforeEdge = await page.evaluate(() => document.querySelector('.tile img').getAttribute('src'));
@@ -256,10 +252,13 @@ try {
     const r = document.querySelector('.crop-box').getBoundingClientRect();
     return r.width / r.height;
   });
-  ok('crop ratio is one select, not a second button row', await page.evaluate(() =>
-    !!document.getElementById('cropRatioSelect') &&
-    !document.getElementById('cropRatio43Btn') &&
-    document.querySelectorAll('#cropCard .chip').length === 5));
+  ok('crop ratio is the only selector, no size buttons, Free and Native on top', await page.evaluate(() => {
+    const sel = document.getElementById('cropRatioSelect');
+    const labels = sel ? [...sel.options].map((o) => o.textContent.trim()) : [];
+    return !!sel && !sel.disabled &&
+      document.querySelectorAll('#cropCard .chip').length === 0 &&
+      JSON.stringify(labels) === JSON.stringify(['Free', 'Native', '3:4', '4:3', '2:3', '3:5', '2:1']);
+  }));
   await page.selectOption('#cropRatioSelect', '43');
   await page.waitForTimeout(300);
   const aspect43 = await boxAspect();
@@ -311,11 +310,15 @@ try {
     return { w: r.width, h: r.height };
   });
   ok('freeform left handle changes width only', freeAfterLeft.w < freeAfterTop.w - 10 && Math.abs(freeAfterLeft.h - freeAfterTop.h) <= 3, JSON.stringify({ freeAfterTop, freeAfterLeft }));
-  await page.selectOption('#cropRatioSelect', 'size');
+  await page.selectOption('#cropRatioSelect', { label: '2:3' });
   await page.waitForTimeout(300);
-  const aspectSize = await boxAspect();
-  ok('crop ratio size locks back to the 3x4 size', aspectSize > 0.7 && aspectSize < 0.8 &&
-    (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'size', String(aspectSize));
+  const aspect23 = await boxAspect();
+  ok('crop ratio size option 2:3 locks the box', aspect23 > 0.62 && aspect23 < 0.72, String(aspect23));
+  await page.selectOption('#cropRatioSelect', 'native');
+  await page.waitForTimeout(300);
+  const aspectNative = await boxAspect();
+  ok('crop ratio native locks back to the photo aspect', aspectNative > 0.7 && aspectNative < 0.8 &&
+    (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'native', String(aspectNative));
   await page.click('#cropResetBtn');
   await page.waitForTimeout(250);
 
@@ -830,7 +833,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.43'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.44'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
