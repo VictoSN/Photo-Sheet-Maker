@@ -780,6 +780,40 @@ try {
   ok('2x1 copies stack three high in columns beside the tall photos',
     stacked.miniCount === 6 && stacked.colCount === 2 && stacked.colTopsDiffer && stacked.fitsTallBand && stacked.tiles === 9,
     JSON.stringify(stacked));
+  // Phase 55: bracket sits outside the paper, label left of its line
+  const bracketOutside = await page.evaluate(() => {
+    const el = document.getElementById('usedHeightBracket');
+    const pageEl = document.getElementById('page');
+    const label = el ? el.querySelector('.used-height-bracket-label') : null;
+    if (!el || !pageEl || !label) return null;
+    const b = el.getBoundingClientRect();
+    const p = pageEl.getBoundingClientRect();
+    const l = label.getBoundingClientRect();
+    return { bracketRight: b.right, pageLeft: p.left, labelRight: l.right, bracketLeft: b.left, labelText: label.innerText.trim() };
+  });
+  ok('used height bracket and label sit outside the left paper edge',
+    bracketOutside !== null && bracketOutside.bracketRight <= bracketOutside.pageLeft + 1 &&
+      bracketOutside.labelRight <= bracketOutside.bracketLeft + 1 && bracketOutside.labelText === '6 cm',
+    JSON.stringify(bracketOutside));
+  // Phase 55: unchecking optimize packing restores one row per size group
+  await page.locator('#optimizePackingToggle').click();
+  await page.waitForTimeout(150);
+  const grouped = await page.evaluate(() => {
+    const minis = [...document.querySelectorAll('.tile')]
+      .filter(t => (t.getAttribute('title') || '') === '2×1 cm');
+    const tops = new Set(minis.map(t => Math.round(t.getBoundingClientRect().top)));
+    return {
+      summary: document.getElementById('layoutSummary').innerText.trim(),
+      miniTops: tops.size,
+      stripLabel: document.querySelector('.used-height-bracket-label')?.innerText.trim(),
+      saved: JSON.parse(localStorage.getItem('photoSheetMaker.v1') || '{}').optimizePacking,
+    };
+  });
+  ok('optimize packing off gives one row per size and persists',
+    grouped.summary.includes('3 row') && grouped.miniTops === 1 && grouped.stripLabel === '10.4 cm' && grouped.saved === false,
+    JSON.stringify(grouped));
+  await page.locator('#optimizePackingToggle').click();
+  await page.waitForTimeout(150);
   ok('paper size readout shows paper width and height',
     (await page.locator('#paperInfo').innerText()).includes('210 × 297 mm'));
   await page.getByRole('button', { name: 'Passport', exact: true }).click();
@@ -1025,7 +1059,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.54'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.55'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

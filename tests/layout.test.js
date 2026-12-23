@@ -96,6 +96,28 @@ check('2x1 copies stack three high beside 3x4 and 2x3 instead of new rows', () =
   assert.ok(minis.every(i => i.row === 0));
 });
 
+// --- Grouped mode: original one size per row group (Phase 55) -----------------------
+check('Grouped mode keeps input order rows, one size per row group', () => {
+  const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, packMode: 'grouped', sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 4 },
+    { id: 'b', wMM: 40, hMM: 60, count: 4 },
+  ]});
+  assert.deepEqual(r.items.filter(i => i.sizeId === 'a').map(i => i.xMM), [10, 42, 74, 106]);
+  assert.ok(r.items.filter(i => i.sizeId === 'a').every(i => i.yMM === 10));
+  assert.ok(r.items.filter(i => i.sizeId === 'b').every(i => i.yMM === 52));
+  assert.ok(approx(r.contentHeightMM, 102));
+  assert.ok(approx(r.stripHeightMM, 10 + 102 + 10));
+  // stacking scenario in grouped mode: three bands, all 2x1 copies in one row
+  const g = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, packMode: 'grouped', sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 1 },
+    { id: 'b', wMM: 20, hMM: 30, count: 2 },
+    { id: 'c', wMM: 20, hMM: 10, count: 6 },
+  ]});
+  assert.equal(g.rows, 3);
+  assert.ok(approx(g.contentHeightMM, 40 + 2 + 30 + 2 + 10));
+  assert.ok(g.items.filter(i => i.sizeId === 'c').every(i => i.yMM === 84));
+});
+
 // --- F4 ---------------------------------------------------------------------------
 check('F4 215x330: usable width 195 (m10), 4x6cm x4 per row', () => {
   assert.deepEqual(PAPER_PRESETS.F4, { wMM: 215, hMM: 330 });

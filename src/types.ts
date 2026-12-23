@@ -82,6 +82,8 @@ export interface Settings {
   gapMM: number;
   guides: boolean;
   gapGuides: boolean;
+  /** True packs mixed sizes together, false keeps one size per row group. */
+  optimizePacking: boolean;
   whiteBg: boolean;
   sizes: PhotoSize[];
   userPresets: UserPreset[];

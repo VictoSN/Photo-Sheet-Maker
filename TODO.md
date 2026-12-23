@@ -340,3 +340,8 @@
 - [x] Draw a bracket in the left margin spanning top margin plus stacked content plus bottom margin, labelled in cm, so a scrap strip of at least that height can be picked before printing
 - [x] Keep the bracket preview only, hidden from print and from exports, and cap it at the paper edge when copies overflow
 - [x] Unit tests cover the strip height value, and e2e covers the bracket span and label, version bumped to v1.54
+
+## Phase 55 - Bracket outside the paper, packing mode checkbox
+- [x] Move the used height bracket outside the left edge of the paper with its label left of the line, reserving a gutter in the fit calculation so it never covers photos
+- [x] Add a persisted "Pack different sizes together" checkbox in the Paper section, where off restores the original one row per size group packing
+- [x] Unit tests cover grouped mode, and e2e covers the outside bracket, the toggle effect, and persistence, version bumped to v1.55

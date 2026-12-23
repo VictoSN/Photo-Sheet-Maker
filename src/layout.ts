@@ -43,6 +43,10 @@ export interface LayoutOptions {
   marginMM: number;
   gapMM: number;
   sizes: LayoutSizeInput[];
+  /** 'optimized' (default) packs mixed sizes together with column
+   *  stacking. 'grouped' is the original packing where each size starts
+   *  a fresh row and wraps only within its own group (Phase 55). */
+  packMode?: 'optimized' | 'grouped';
 }
 
 export interface LayoutResult {
@@ -82,6 +86,8 @@ function clamp(v: number, lo: number, hi: number): number {
  *    beside a tall photo instead of each taking a fresh row;
  *  - rows stay aligned bands, which keeps straight horizontal cuts
  *    possible between rows;
+ *  - the 'grouped' mode instead keeps the original order, starts each
+ *    size on a fresh row, and wraps only within the size group;
  *  - items below the usable height are still returned, flagged
  *    fitsOnPage:false, so the UI can warn and show them clipped.
  */
@@ -116,15 +122,52 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
   // copies only ever fill leftover width beside taller ones (Phase 52).
   queue.sort((a, b) => b.hMM - a.hMM || b.wMM - a.wMM || a.seq - b.seq);
 
-  let rowY = 0; // top of current row, from usable-area top
+  let contentHeightMM = 0;
   let rowIndex = -1;
+
+  if ((opts.packMode ?? 'optimized') === 'grouped') {
+    // Original packing (Phase 55 grouped mode): sizes in input order,
+    // each size starts a fresh row, copies wrap within the group.
+    let gRowY = 0;
+    let gPrevRowH = 0;
+    let gFirstRow = true;
+    const fitsPage = (xMM: number, yMM: number, wMM: number, hMM: number) =>
+      xMM + wMM <= paperWMM - marginMM + EPS &&
+      yMM + hMM <= paperHMM - marginMM + EPS &&
+      wMM <= usableWMM + EPS &&
+      hMM <= usableHMM + EPS;
+    for (const size of sizes) {
+      const wMM = Number(size.wMM) || 0;
+      const hMM = Number(size.hMM) || 0;
+      const count = Math.floor(Math.max(0, Number(size.count) || 0));
+      if (count <= 0 || wMM <= 0 || hMM <= 0) continue;
+      // perRow from n·w + (n−1)·gap ≤ usableW, at least 1 for oversized.
+      const perRow = Math.max(1, Math.floor((usableWMM + gapMM + EPS) / (wMM + gapMM)));
+      for (let i = 0; i < count; i++) {
+        const col = i % perRow;
+        if (col === 0) {
+          if (!gFirstRow) gRowY += gPrevRowH + gapMM;
+          gFirstRow = false;
+          rowIndex += 1;
+          gPrevRowH = hMM;
+        }
+        const xMM = marginMM + col * (wMM + gapMM);
+        const yMM = marginMM + gRowY;
+        items.push({
+          sizeId: size.id, index: i, xMM, yMM, wMM, hMM,
+          row: rowIndex, fitsOnPage: fitsPage(xMM, yMM, wMM, hMM),
+        });
+        contentHeightMM = Math.max(contentHeightMM, gRowY + hMM);
+      }
+    }
+  } else {
+  let rowY = 0; // top of current row, from usable-area top
   let rowH = 0;
   let cursorX = 0; // right edge of the last column slot placed in the row
   // Columns in the current band. A column starts with a top aligned copy
   // and shorter copies stack below it inside the band height (Phase 53).
   interface Column { xMM: number; wMM: number; usedHMM: number }
   let columns: Column[] = [];
-  let contentHeightMM = 0;
 
   for (const copy of queue) {
     const { wMM, hMM } = copy;
@@ -185,6 +228,7 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
       hMM <= usableHMM + EPS;
     items.push({ sizeId: copy.sizeId, index: copy.index, xMM, yMM, wMM, hMM, row: rowIndex, fitsOnPage });
     contentHeightMM = Math.max(contentHeightMM, rowY + rowH);
+  }
   }
 
   const fits =

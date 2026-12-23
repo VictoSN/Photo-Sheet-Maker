@@ -98,6 +98,7 @@ function defaultSettings(): Settings {
     gapMM: 2,
     guides: true,
     gapGuides: false,
+    optimizePacking: true,
     whiteBg: true,
     sizes: defaultSizes(),
     userPresets: [],
@@ -226,6 +227,7 @@ function loadInitialSettings(): Settings {
     if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
     if (merged.colorMode !== 'color' && merged.colorMode !== 'grayscale') merged.colorMode = 'color';
     merged.gapGuides = !!merged.gapGuides;
+    merged.optimizePacking = merged.optimizePacking !== false;
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
     merged.crop = normalizeCrop(merged.crop);
     return merged;
@@ -453,7 +455,7 @@ export default function App() {
   const {
     lang, paperPreset, orientation, colorMode, sidebarWidth, previewZoom,
     customWMM, customHMM, marginMM, gapMM,
-    guides, gapGuides, whiteBg, sizes, userPresets, crop: globalCrop,
+    guides, gapGuides, optimizePacking, whiteBg, sizes, userPresets, crop: globalCrop,
   } = settings;
 
   const t = useCallback((key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
@@ -521,9 +523,10 @@ export default function App() {
         paperHMM: dims.hMM,
         marginMM,
         gapMM,
+        packMode: optimizePacking ? 'optimized' : 'grouped',
         sizes: sizes.map((s) => ({ id: s.id, wMM: s.wCm * 10, hMM: s.hCm * 10, count: s.count })),
       }),
-    [dims, marginMM, gapMM, sizes],
+    [dims, marginMM, gapMM, optimizePacking, sizes],
   );
 
   const gapGuideSegments = useMemo(
@@ -789,25 +792,26 @@ export default function App() {
     const pageH = page.offsetHeight;
     if (!pageW || !pageH) return null;
     let scale: number;
+    const bracketReservePx = layout.totalCopies > 0 ? 48 : 0;
     if (window.innerWidth <= 900) {
       // Derive available space from the viewport and toolbar height, not
       // from the scroll container. The container can grow with the scaler
       // on mobile, which would feed back into the measurement.
       const toolbarH = scroll.parentElement?.querySelector('.toolbar')?.clientHeight ?? 80;
-      const availW = window.innerWidth - 48;
+      const availW = window.innerWidth - 48 - bracketReservePx;
       const availH = window.innerHeight - toolbarH - 64 - 64;
       if (availW <= 0) return null;
       scale = availW / pageW;
       if (availH > 0) scale = Math.min(scale, availH / pageH);
     } else {
-      const availW = scroll.clientWidth - 36; // padding + scrollbar slack
+      const availW = scroll.clientWidth - 36 - bracketReservePx; // padding + scrollbar slack + bracket gutter
       if (availW <= 0) return null;
       scale = availW / pageW;
       const availH = scroll.clientHeight - 36;
       if (availH > 0) scale = Math.min(scale, availH / pageH);
     }
     return scale * previewZoom;
-  }, [previewZoom]);
+  }, [previewZoom, layout.totalCopies]);
 
   useLayoutEffect(() => {
     const next = computePreviewScale();
@@ -1576,12 +1580,14 @@ export default function App() {
   }
   const dedupWarnings = warningMessages.filter((m, i) => warningMessages.indexOf(m) === i);
 
-  /* Used strip height bracket in the left margin (Phase 54). It spans the
-     top margin, the stacked content, and the bottom margin, capped at the
-     paper edge when copies overflow. Preview only, never printed. */
-  const bracketTopMM = 0;
-  const bracketHeightMM = Math.max(0, Math.min(layout.stripHeightMM, dims.hMM));
-  const bracketLeftMM = Math.min(4, Math.max(1.5, layout.marginMM / 2));
+  /* Used strip height bracket outside the left edge of the paper
+     (Phases 54 and 55). It spans the top margin, the stacked content, and
+     the bottom margin, capped at the paper height when copies overflow.
+     The fit calculation reserves a gutter for it on the left. Preview
+     only, never printed. */
+  const bracketReservePx = layout.totalCopies > 0 ? 48 : 0;
+  const bracketHeightPx =
+    Math.max(0, Math.min(layout.stripHeightMM, dims.hMM)) * (96 / 25.4) * previewScale;
 
   const paperOptions: Array<{ value: PaperPresetKey; label: string }> = [
     { value: 'A4', label: 'A4 - 210 × 297 mm' },
@@ -1948,6 +1954,10 @@ export default function App() {
               <input type="checkbox" id="gapGuidesToggle" checked={gapGuides} onChange={(e) => update({ gapGuides: e.target.checked })} />
               <span>{t('gapGuides')}</span>
             </label>
+            <label className="check">
+              <input type="checkbox" id="optimizePackingToggle" checked={optimizePacking} onChange={(e) => update({ optimizePacking: e.target.checked })} />
+              <span>{t('optimizePacking')}</span>
+            </label>
           </section>
 
           <section className="card" id="sizesCard">
@@ -2231,6 +2241,7 @@ export default function App() {
           >
             <div
               id="previewScaler"
+              style={{ marginLeft: bracketReservePx > 0 ? `${bracketReservePx}px` : undefined }}
               ref={(node) => {
                 // scaler size is set imperatively from measured page size below
                 if (node && pageRef.current) {
@@ -2284,26 +2295,6 @@ export default function App() {
                     </div>
                   );
                 })}
-                {layout.totalCopies > 0 && bracketHeightMM > 0 && (
-                  <div
-                    id="usedHeightBracket"
-                    className="used-height-bracket no-print"
-                    style={{
-                      left: `${bracketLeftMM}mm`,
-                      top: `${bracketTopMM}mm`,
-                      height: `${bracketHeightMM}mm`,
-                    }}
-                  >
-                    <span
-                      className="used-height-bracket-label"
-                      style={{
-                        fontSize: `${previewScale > 0 ? Math.min(56, Math.max(12, 13 / previewScale)) : 13}px`,
-                      }}
-                    >
-                      {`${trimNum(layout.stripHeightMM / 10)} cm`}
-                    </span>
-                  </div>
-                )}
                 {gapGuideSegments.map((seg, i) => (
                   <div
                     key={i}
@@ -2316,6 +2307,17 @@ export default function App() {
                   />
                 ))}
               </div>
+              {layout.totalCopies > 0 && bracketHeightPx > 0 && (
+                <div
+                  id="usedHeightBracket"
+                  className="used-height-bracket no-print"
+                  style={{ left: '-20px', top: '0px', height: `${bracketHeightPx}px` }}
+                >
+                  <span className="used-height-bracket-label">
+                    {`${trimNum(layout.stripHeightMM / 10)} cm`}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <p className="hint no-print preview-note">{t('printTip')}</p>

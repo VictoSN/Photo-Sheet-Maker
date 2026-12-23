@@ -31,11 +31,14 @@ in your browser.
   sizes share a row band, and shorter copies stack in a column inside
   the band when they fit its height (for example several 2x1 copies
   pile beside one 3x4), which keeps the stacked height as small as the
-  rows allow. A bracket in the left margin of the preview spans the
-  used strip height (top margin + stacked photos and gaps + bottom
-  margin) and labels it in cm, so a scrap strip at least that tall can
-  be picked and reused instead of a fresh sheet. The bracket is preview
-  only and never prints.
+  rows allow. Untick "Pack different sizes together" in the Paper
+  section for the original arrangement instead, where each size gets
+  its own row group. A bracket just outside the left edge of the
+  preview sheet spans the used strip height (top margin + stacked
+  photos and gaps + bottom margin) with its cm label to the left of the
+  line, so a scrap strip at least that tall can be picked and reused
+  instead of a fresh sheet. The bracket is preview only and never
+  prints.
 - Print at exact millimetre size (`@page` = paper size, zero margins),
   download PDF (jsPDF, with a built-in fallback writer), or
   download PNG at exactly 300 DPI.

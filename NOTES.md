@@ -380,6 +380,25 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 55: bracket outside the paper, packing mode checkbox
+
+The in-paper bracket and label could cover the edge of the first photo
+column. The bracket now sits outside the left edge of the sheet in a
+48px gutter that the fit calculation reserves whenever copies exist,
+and its cm label sits left of the line so nothing overlays the paper at
+all. Because the bracket lives beside the scaled page instead of inside
+it, its height is computed in screen pixels from the same preview scale
+the page uses. A new persisted checkbox in the Paper section, "Pack
+different sizes together" in all 15 languages, switches the engine
+between the optimized packing and the original grouped packing where
+each size starts a fresh row and wraps only within its group. The
+setting defaults to optimized for existing users because old saved
+settings have no field and the normalizer keeps the new default. The
+stacked layout and the grouped layout were both verified in e2e at
+the same counts, including the strip label changing from 6 cm to
+10.4 cm for that arrangement. Desktop and mobile screenshots confirmed
+the outside bracket clears the paper on both layouts.
+
 ## Update - Phase 54: used height bracket on the left of the sheet
 
 The user asked for the used height back, but as a bracket drawn on the
