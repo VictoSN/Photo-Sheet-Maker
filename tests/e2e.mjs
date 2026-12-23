@@ -101,9 +101,9 @@ try {
     return v && v.videoWidth > 0 && track && track.readyState === 'live';
   }, null, { timeout: 10000 });
   ok('camera switch restarts the feed on the other camera', true);
-  ok('flash button present and disabled without torch support', await page.evaluate(() => {
+  ok('flash button hidden when the camera has no torch', await page.evaluate(() => {
     const b = document.getElementById('cameraFlashBtn');
-    return !!b && (b.disabled || b.getAttribute('aria-pressed') !== null);
+    return b === null || b.disabled;
   }));
   await page.click('#cameraCaptureBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('camera-photo.jpg'), null, { timeout: 10000 });
@@ -622,6 +622,23 @@ try {
   // viewport while the paper stays visible above it. Closed via backdrop.
   const navVisible = await page.locator('.mobile-nav').isVisible();
   ok('mobile bottom nav visible', navVisible);
+
+  // Phase 40: on mobile Take Photo delegates to the system camera app
+  // through the capture file input, instead of the in-app camera.
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(400);
+  const [mobileChooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 10000 }),
+    page.click('#cameraBtn'),
+  ]);
+  const chooserElement = await mobileChooser.element();
+  const chooserInputId = await chooserElement.getAttribute('id');
+  ok('mobile Take Photo opens the native capture input', chooserInputId === 'cameraInput', String(chooserInputId));
+  await mobileChooser.setFiles(tinyPngPath);
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('tiny.png'), null, { timeout: 10000 });
+  ok('native camera result loads as the photo', true);
+  await page.click('#mobileCloseSheetBtn');
+  await page.waitForTimeout(350);
   const navSize = await page.evaluate(() => {
     const btns = [...document.querySelectorAll('.mobile-nav-btn')];
     const first = btns[0];
@@ -747,7 +764,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.39'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.40'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

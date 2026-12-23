@@ -7,8 +7,10 @@ in your browser.
 
 **Features**
 
-- Upload by file picker, drag & drop, or camera capture (mobile);
-  a generated sample photo is included for trying things out.
+- Upload by file picker, drag & drop, or camera capture (mobile devices
+  open the phone's own camera app, with its flash controls; desktop uses
+  an in-app camera view); a generated sample photo is included for
+  trying things out.
 - Per-size crop tool: drag to pan, slider/scroll/pinch to zoom, flip,
   reset - the crop aspect ratio is locked to the selected photo size.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin

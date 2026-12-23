@@ -234,6 +234,11 @@
 - [x] Add a flash toggle using the device torch when the camera track supports it, disabled otherwise
 - [x] E2E covers switch restart and flash button state with the fake media device (115 checks green), version bumped to v1.38
 
+## Phase 40 - Mobile Take Photo uses the system camera app
+- [x] On mobile (narrow/coarse-pointer/Android-iOS) Take Photo opens the capture file input, delegating to the phone camera app with its own flash/HDR/focus controls instead of the in-app camera, whose torch constraint is unsupported on many phones (notably iOS Safari)
+- [x] Desktop keeps the in-app camera; its flash button is now hidden entirely when the track has no torch instead of showing a dead disabled button
+- [x] E2E covers mobile delegation and the native result loading as the photo (118 checks green), version bumped to v1.40
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

@@ -380,6 +380,22 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 40: mobile Take Photo delegates to the system camera app
+
+The Phase 38 flash toggle drives the `torch` MediaTrackConstraint, which
+many phones never expose to web pages (iOS Safari has no torch support at
+all, and several Android devices report no torch capability), so the flash
+button was a dead end on mobile. There is no web API to fire a photo flash
+or control the native camera UI. Take Photo therefore delegates on mobile
+devices—a narrow viewport, a coarse primary pointer, or an Android/iOS
+user agent—to the hidden capture file input (`accept="image/*"
+capture="environment"`). The browser launches the phone's own camera app,
+which brings its working flash, HDR, and focus controls, and the captured
+photo returns to the page as the selected file through the normal upload
+pipeline. Desktop keeps the Phase 36 in-app camera, and there the flash
+button is now hidden entirely when the track reports no torch instead of
+rendering disabled.
+
 ## Update - Phase 1: TypeScript + React migration (supersedes decision 1 below)
 
 Decision 1 was reversed on user correction ("the task was in typescript +

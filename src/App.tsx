@@ -123,6 +123,20 @@ function resolveBox(
   };
 }
 
+/**
+ * Mobile devices should delegate photography to the system camera app.
+ * It owns flash, HDR, and focus controls that getUserMedia torch support
+ * often cannot reach from a web page. Desktop keeps the in-app camera.
+ */
+function prefersNativeCamera(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(max-width: 900px)').matches ||
+    window.matchMedia('(pointer: coarse)').matches ||
+    /Android|iPhone|iPad/i.test(navigator.userAgent)
+  );
+}
+
 function loadInitialSettings(): Settings {
   const base = defaultSettings();
   try {
@@ -812,6 +826,13 @@ export default function App() {
   }, []);
 
   const openCamera = useCallback(() => {
+    if (prefersNativeCamera()) {
+      // System camera app via the capture file input. This is the only web
+      // mechanism that both launches the phone camera app (with its flash
+      // controls) and returns the photo to the page.
+      cameraInputRef.current?.click();
+      return;
+    }
     void startCamera('environment');
   }, [startCamera]);
 
@@ -1989,17 +2010,18 @@ export default function App() {
         <div className="camera-modal no-print" role="dialog" aria-label={t('takePhoto')}>
           <video ref={cameraVideoRef} className="camera-video" autoPlay playsInline muted />
           <div className="camera-ctrls">
-            <button
-              type="button"
-              id="cameraFlashBtn"
-              className="btn"
-              aria-label={t('flash')}
-              aria-pressed={torchOn}
-              disabled={!torchSupported}
-              onClick={() => { void toggleTorch(); }}
-            >
-              <IconFlash size={18} />
-            </button>
+            {torchSupported && (
+              <button
+                type="button"
+                id="cameraFlashBtn"
+                className="btn"
+                aria-label={t('flash')}
+                aria-pressed={torchOn}
+                onClick={() => { void toggleTorch(); }}
+              >
+                <IconFlash size={18} />
+              </button>
+            )}
             <button type="button" id="cameraCancelBtn" className="btn" onClick={closeCamera}>
               {t('cancel')}
             </button>
