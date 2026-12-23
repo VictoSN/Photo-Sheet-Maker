@@ -380,6 +380,24 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 51: edge guides print again, gap lines ring every photo
+
+Phase 50 hid the dashed edge guides from print and exports at the
+request in that report. The user then corrected that the border should
+stay, so Phase 51 reverts it. The print stylesheet no longer hides the
+tile guide border and the export canvas strokes it again, exactly as
+before Phase 50. The Phase 50 reasoning about a dashed frame on the
+printed photo no longer applies. The gap cut lines also changed shape.
+They used to run only between neighbouring photos. Each photo now
+contributes four edges offset outward by half the gap, so a 4mm gap
+puts lines 2mm from the photo on the left, right, top and bottom,
+including the outer edges of the sheet where the offset lands in the
+margin. Neighbouring offsets coincide at the centre of the shared gap,
+collinear pieces merge into continuous lines, and corners join up.
+Lines that would fall off the page because the margin is smaller than
+half the gap are skipped. The checkbox label is now "Cut lines around
+photos" in all 15 languages.
+
 ## Update - Phase 50: no dashed border on prints, optional mid-gap cut line
 
 The thin cut guides toggle drew a dashed border on the edge of every

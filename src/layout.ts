@@ -155,51 +155,66 @@ export interface GapGuideSegment {
 }
 
 /**
- * Cut line segments centred in the gap between neighbouring photos.
- * A pair counts as neighbours when their separation equals gapMM exactly
- * and they overlap along the other axis. Only over the overlap is drawn,
- * so different sized rows still get sensible segments. Cutting on these
- * lines leaves half the gap as white padding on each photo.
+ * Cut line segments around every photo, offset by half the gap on all
+ * four sides (Phase 51). Between neighbouring photos the neighbouring
+ * offsets coincide at the centre of the shared gap. On the outside of
+ * the sheet the same half-gap offset lands in the margin. Cutting along
+ * these lines leaves half the gap as white padding on every side of
+ * each photo. Each photo contributes its four expanded edges, then
+ * collinear overlapping or touching intervals merge into single lines,
+ * so shared edges draw once and corners join up. Lines that would fall
+ * outside the page (margin smaller than half the gap) are skipped.
  */
 export function computeGapGuides(items: PlacedItem[], gapMM: number): GapGuideSegment[] {
   const gap = Math.max(0, Number(gapMM) || 0);
   if (gap <= 0) return [];
-  const placed = items.filter((it) => it.fitsOnPage);
-  const segments: GapGuideSegment[] = [];
-  for (let i = 0; i < placed.length; i++) {
-    for (let j = i + 1; j < placed.length; j++) {
-      const a = placed[i];
-      const b = placed[j];
-      const yOverlap = Math.min(a.yMM + a.hMM, b.yMM + b.hMM) - Math.max(a.yMM, b.yMM);
-      const xOverlap = Math.min(a.xMM + a.wMM, b.xMM + b.wMM) - Math.max(a.xMM, b.xMM);
-      if (yOverlap > EPS) {
-        const [left, right] = a.xMM <= b.xMM ? [a, b] : [b, a];
-        const sep = right.xMM - (left.xMM + left.wMM);
-        if (Math.abs(sep - gap) <= 1e-9) {
-          segments.push({
-            orientation: 'vertical',
-            xMM: left.xMM + left.wMM + gap / 2,
-            yMM: Math.max(a.yMM, b.yMM),
-            lengthMM: yOverlap,
-          });
-          continue;
-        }
-      }
-      if (xOverlap > EPS) {
-        const [top, bottom] = a.yMM <= b.yMM ? [a, b] : [b, a];
-        const sep = bottom.yMM - (top.yMM + top.hMM);
-        if (Math.abs(sep - gap) <= 1e-9) {
-          segments.push({
-            orientation: 'horizontal',
-            xMM: Math.max(a.xMM, b.xMM),
-            yMM: top.yMM + top.hMM + gap / 2,
-            lengthMM: xOverlap,
-          });
-        }
+  const half = gap / 2;
+  interface Raw { orientation: 'vertical' | 'horizontal'; coord: number; start: number; end: number }
+  const raw: Raw[] = [];
+  const push = (orientation: Raw['orientation'], coord: number, start: number, end: number) => {
+    if (coord < -EPS || end < -EPS) return;
+    const s = Math.max(0, start);
+    if (end - s > EPS) raw.push({ orientation, coord, start: s, end });
+  };
+  for (const it of items) {
+    if (!it.fitsOnPage) continue;
+    const left = it.xMM - half;
+    const right = it.xMM + it.wMM + half;
+    const top = it.yMM - half;
+    const bottom = it.yMM + it.hMM + half;
+    push('vertical', left, top, bottom);
+    push('vertical', right, top, bottom);
+    push('horizontal', top, left, right);
+    push('horizontal', bottom, left, right);
+  }
+  const byLine = new Map<string, Raw[]>();
+  for (const seg of raw) {
+    const key = `${seg.orientation}:${seg.coord.toFixed(9)}`;
+    const list = byLine.get(key);
+    if (list) list.push(seg);
+    else byLine.set(key, [seg]);
+  }
+  const merged: Raw[] = [];
+  for (const list of byLine.values()) {
+    list.sort((a, b) => a.start - b.start);
+    let cur: Raw | null = null;
+    for (const seg of list) {
+      if (cur && seg.start <= cur.end + EPS) {
+        cur.end = Math.max(cur.end, seg.end);
+      } else {
+        if (cur) merged.push(cur);
+        cur = { ...seg };
       }
     }
+    if (cur) merged.push(cur);
   }
-  return segments;
+  const toSegment = (s: Raw): GapGuideSegment => s.orientation === 'vertical'
+    ? { orientation: s.orientation, xMM: s.coord, yMM: s.start, lengthMM: s.end - s.start }
+    : { orientation: s.orientation, xMM: s.start, yMM: s.coord, lengthMM: s.end - s.start };
+  return merged.map(toSegment).sort((a, b) =>
+    a.orientation === b.orientation
+      ? (a.orientation === 'vertical' ? a.xMM - b.xMM || a.yMM - b.yMM : a.yMM - b.yMM || a.xMM - b.xMM)
+      : a.orientation === 'vertical' ? -1 : 1);
 }
 
 /** Exact conversion helpers. 1 inch = 25.4 mm exactly. */

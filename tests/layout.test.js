@@ -118,29 +118,46 @@ check('Items never overlap each other', () => {
   }
 });
 
-// --- Gap cut guides: centred in the gap between neighbouring photos ------------
-check('Gap guides sit mid-gap between side by side and stacked photos', () => {
+// --- Gap cut guides: half-gap offset on all four sides of every photo ----------
+check('Gap guides ring every photo at half the gap, outer sides included', () => {
   const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
     { id: 'a', wMM: 30, hMM: 40, count: 4 },
   ]});
   const segs = computeGapGuides(r.items, 2);
-  // 4 in a row: 3 vertical separations at x = 41, 73, 105 (mid-gap)
-  assert.deepEqual(segs.filter(s => s.orientation === 'vertical').map(s => s.xMM), [41, 73, 105]);
-  assert.ok(segs.filter(s => s.orientation === 'vertical').every(s => s.yMM === 10 && s.lengthMM === 40));
-  assert.equal(segs.filter(s => s.orientation === 'horizontal').length, 0);
+  const verts = segs.filter(s => s.orientation === 'vertical');
+  const horizs = segs.filter(s => s.orientation === 'horizontal');
+  // Verticals: outer left 9, mid-gap 41/73/105, outer right 137 (half of 2mm gap)
+  assert.deepEqual(verts.map(s => s.xMM), [9, 41, 73, 105, 137]);
+  assert.ok(verts.every(s => s.yMM === 9 && s.lengthMM === 42));
+  // Horizontals merge into one top line and one bottom line across the row
+  assert.deepEqual(horizs.map(s => s.yMM), [9, 51]);
+  assert.ok(horizs.every(s => s.xMM === 9 && s.lengthMM === 128));
   const wrapped = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
     { id: 'a', wMM: 40, hMM: 60, count: 8 },
   ]});
   const segs2 = computeGapGuides(wrapped.items, 2);
-  // horizontal line mid-gap between the two rows, spanning one photo width
-  const horiz = segs2.filter(s => s.orientation === 'horizontal');
-  assert.ok(horiz.length >= 1);
-  assert.ok(horiz.every(s => s.yMM === 71));
+  const horiz2 = segs2.filter(s => s.orientation === 'horizontal');
+  // Outer top, mid-gap between rows, and outer bottom all present and merged
+  assert.deepEqual(horiz2.map(s => s.yMM), [9, 71, 133]);
+  assert.ok(horiz2.every(s => s.xMM === 9 && s.lengthMM === 168));
+  const verts2 = segs2.filter(s => s.orientation === 'vertical');
+  assert.deepEqual(verts2.map(s => s.xMM), [9, 51, 93, 135, 177]);
+  assert.ok(verts2.every(s => s.yMM === 9 && s.lengthMM === 124));
+  // A 4mm gap offsets the ring by 2mm on every side
+  const gap4 = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 4, sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 2 },
+  ]});
+  const segs4 = computeGapGuides(gap4.items, 4);
+  assert.deepEqual(segs4.filter(s => s.orientation === 'vertical').map(s => s.xMM), [8, 42, 76]);
+  assert.deepEqual(segs4.filter(s => s.orientation === 'horizontal').map(s => s.yMM), [8, 52]);
   assert.equal(computeGapGuides(wrapped.items, 0).length, 0);
-  const overflowOnly = computeLayout({ paperWMM: 100, paperHMM: 150, marginMM: 5, gapMM: 0, sizes: [
+  // Overflow copies are excluded, leaving only the one fitting photo ring
+  const overflowOnly = computeLayout({ paperWMM: 100, paperHMM: 150, marginMM: 5, gapMM: 2, sizes: [
     { id: 'a', wMM: 45, hMM: 70, count: 5 },
   ]});
-  assert.equal(computeGapGuides(overflowOnly.items, 2).length, 0);
+  const overflowSegs = computeGapGuides(overflowOnly.items, 2);
+  assert.equal(overflowSegs.length, 4);
+  assert.ok(overflowSegs.every(s => (s.orientation === 'vertical' ? s.xMM >= 4 && s.xMM <= 51 : s.yMM >= 4 && s.yMM <= 76)));
 });
 
 console.log(`\n${passed} layout tests passed`);

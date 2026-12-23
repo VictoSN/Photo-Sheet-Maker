@@ -471,22 +471,27 @@ try {
   ok('guides off', (await page.locator('.tile.guides').count()) === 0);
   await page.check('#guidesToggle');
 
-  // Phase 50: gap cut guides sit mid-gap in preview and print, while the
-  // dashed edge guides stay on screen only (no border on printed photos)
+  // Phase 51: gap cut guides ring every photo at half the gap on all
+  // four sides in preview and print. Edge guides print again as before
+  // Phase 50 (reverted at the user request in Phase 51).
   ok('gap guides off by default', (await page.locator('.gap-guide').count()) === 0);
   await page.check('#gapGuidesToggle');
   await page.waitForTimeout(100);
   const gapGuideCount = await page.locator('.gap-guide').count();
   ok('gap guides shown when enabled', gapGuideCount > 0, `count ${gapGuideCount}`);
-  ok('vertical gap guide is centred in a 2mm gap', await page.evaluate(() => {
-    const el = document.querySelector('.gap-guide.vertical');
-    return !!el && Math.abs(parseFloat(el.style.left) - 41) < 0.01;
+  ok('gap guides include mid-gap and outer lines on all sides', await page.evaluate(() => {
+    const lefts = [...document.querySelectorAll('.gap-guide.vertical')].map(el => parseFloat(el.style.left));
+    const tops = [...document.querySelectorAll('.gap-guide.horizontal')].map(el => parseFloat(el.style.top));
+    const near = (vals, v) => vals.some(x => Math.abs(x - v) < 0.01);
+    // Default sheet: tiles start at 10mm with a 2mm gap, so the ring sits
+    // at 9mm outside, 41mm mid-gap, and the matching right and bottom lines.
+    return near(lefts, 9) && near(lefts, 41) && near(tops, 9) && tops.length >= 2 && lefts.length >= 3;
   }));
   await page.emulateMedia({ media: 'print' });
   await page.waitForTimeout(80);
-  ok('edge guides hidden in print', await page.evaluate(() => {
+  ok('edge guides printed again', await page.evaluate(() => {
     const tile = document.querySelector('.tile.guides');
-    return !!tile && getComputedStyle(tile, '::after').display === 'none';
+    return !!tile && getComputedStyle(tile, '::after').display !== 'none';
   }));
   ok('gap guides still printed', await page.evaluate(() =>
     [...document.querySelectorAll('.gap-guide')].some(el => getComputedStyle(el).display !== 'none')));
@@ -947,7 +952,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.50'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.51'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

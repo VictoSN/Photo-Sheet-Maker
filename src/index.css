@@ -478,7 +478,4 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   }
   .tile.not-fit { display: none; } /* never print clipped overflow copies */
   .tile { opacity: 1 !important; outline: none !important; }
-  /* Edge guides are a screen aid only. Printing them left a dashed
-     border on every printed photo (Phase 50). Gap guides stay printed. */
-  .tile.guides::after { display: none !important; }
 }

@@ -1468,10 +1468,15 @@ export default function App() {
         ctx.textBaseline = 'middle';
         ctx.fillText(labelOf(size), x + w / 2, y + h / 2);
       }
+      if (guides) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(120,135,160,0.9)';
+        ctx.lineWidth = Math.max(2, pxPerMm * 0.18);
+        ctx.setLineDash([pxPerMm * 0.9, pxPerMm * 0.7]);
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
     }
-    // Edge cut guides are preview only (Phase 50) so no dashed border is
-    // drawn on the printed photo. Gap cut lines are the opposite: they
-    // exist to be printed, centred in the white space between photos.
     if (gapGuides) {
       ctx.save();
       ctx.strokeStyle = 'rgba(120,135,160,0.9)';
@@ -1489,7 +1494,7 @@ export default function App() {
       ctx.restore();
     }
     return canvas;
-  }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, gapGuides, gapMM, colorMode]);
+  }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, guides, gapGuides, gapMM, colorMode]);
 
   const onDownloadPng = () => {
     const canvas = buildExportCanvas();

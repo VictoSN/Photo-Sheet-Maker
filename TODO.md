@@ -316,6 +316,11 @@
 - [x] Add a "Cut line in middle of gap" checkbox in the Paper section that prints a dashed line centred between neighbouring photos, so cutting keeps half the gap as white padding
 - [x] Unit tests cover mid-gap positions for side by side and stacked photos, and e2e covers the toggle, mid-gap placement, and print visibility, version bumped to v1.50
 
+## Phase 51 - Edge guides print again, gap lines ring every photo
+- [x] Revert the Phase 50 print change so the dashed edge border prints and exports again as it did before Phase 50
+- [x] Extend the mid-gap cut lines to all four sides of every photo at half the gap offset, including the outer sheet edges, merged into continuous lines with joined corners
+- [x] Unit tests cover the outer lines, merged rows, and the 4mm gap offset, and e2e covers all-side lines plus edge guides printing again, version bumped to v1.51
+
 ## Phase 19 - Restore mobile sheet header, keep navbar toggle
 - [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
 - [x] Keep tap-to-close on the active navbar item from Phase 16
