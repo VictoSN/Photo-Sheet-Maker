@@ -16,6 +16,8 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'photoSheetMaker.v1';
+/** Pseudo size id holding the shared crop box when no photo sizes exist. */
+const SHARED_CROP_ID = '__shared__';
 const DPI = 300;
 const MAX_COUNT = 99;
 
@@ -46,6 +48,21 @@ function gcd2(a: number, b: number): number {
   while (y) { const r = x % y; x = y; y = r; }
   return x || 1;
 }
+/** Best simple "w:h" fraction for an aspect value, for the freeform readout. */
+function formatAspectFraction(aspect: number): string {
+  let best = '';
+  let bestErr = Infinity;
+  for (let q = 1; q <= 16; q++) {
+    const p = Math.max(1, Math.round(aspect * q));
+    const err = Math.abs(p / q - aspect) / Math.max(0.0001, aspect);
+    if (err < bestErr) { bestErr = err; best = `${p}:${q}`; }
+  }
+  if (bestErr < 0.02) return best;
+  const p = Math.max(1, Math.round(aspect * 100));
+  const g = gcd2(p, 100);
+  return `${p / g}:${100 / g}`;
+}
+
 /** Reduced "w:h" label for a centimetre size, for the crop ratio dropdown. */
 function ratioFractionLabel(wCm: number, hCm: number): string {
   const w = Math.round(wCm * 10);
@@ -528,10 +545,13 @@ export default function App() {
     [fullCanvas],
   );
 
-  const selectedSize: PhotoSize | null =
-    sizes.find((s) => s.id === selectedCropSizeId) ?? sizes[0] ?? null;
+  // With no photo sizes the crop still edits the shared box under a pseudo
+  // size, so cropping works before any size is added.
+  const selectedSize: PhotoSize =
+    sizes.find((s) => s.id === selectedCropSizeId) ??
+    sizes[0] ?? { id: SHARED_CROP_ID, wCm: 3, hCm: 4, count: 0 };
   const selectedBox: ResolvedBox | null =
-    fullCanvas && selectedSize
+    fullCanvas
       ? resolveBox(selectedSize, globalCrop, fullCanvas.width, fullCanvas.height)
       : null;
 
@@ -570,9 +590,11 @@ export default function App() {
   const updateBox = useCallback(
     (partial: { cx?: number; cy?: number; wFrac?: number; hFrac?: number; ratio?: CropRatioMode; aspect?: number }) => {
       setSettings((s) => {
-        if (!s.sizes.length) return s;
         const boxes: CropState['boxes'] = {};
-        for (const size of s.sizes) {
+        const targets: PhotoSize[] = s.sizes.length
+          ? s.sizes
+          : [{ id: SHARED_CROP_ID, wCm: 3, hCm: 4, count: 0 }];
+        for (const size of targets) {
           const prev = s.crop.boxes[size.id];
           if (!fullCanvas) {
             // No photo yet. Keep only the ratio choice so it applies on load.
@@ -581,7 +603,7 @@ export default function App() {
               cy: prev?.cy ?? 0.5,
               wFrac: prev?.wFrac ?? 1,
               hFrac: prev?.hFrac,
-              ratio: partial.ratio ?? prev?.ratio ?? 'size',
+              ratio: partial.ratio ?? prev?.ratio ?? 'native',
               aspect: partial.aspect ?? prev?.aspect,
             };
             continue;
@@ -630,7 +652,10 @@ export default function App() {
       const ratio = newW / oldW;
       setSettings((s) => {
         const boxes = { ...s.crop.boxes };
-        for (const size of s.sizes) {
+        const targets: PhotoSize[] = s.sizes.length
+          ? s.sizes
+          : [{ id: SHARED_CROP_ID, wCm: 3, hCm: 4, count: 0 }];
+        for (const size of targets) {
           const cur = resolveBox(size, s.crop, fullCanvas.width, fullCanvas.height);
           const maxW = cur.ratio === 'free' ? 1 : fitWidthFraction(fullCanvas.width, fullCanvas.height, cur.aspect);
           const scaled = resolveBox(
@@ -1636,23 +1661,29 @@ export default function App() {
             <p className="hint">{t('cropHint')}</p>
             <div className="crop-ratio-row">
               <label htmlFor="cropRatioSelect">{t('cropRatio')}</label>
-              <select
-                id="cropRatioSelect"
-                value={cropRatioValue}
-                disabled={!sizes.length}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v.startsWith('custom:')) setCropRatio('custom', Number(v.slice('custom:'.length)));
-                  else setCropRatio(v as CropRatioMode);
-                }}
-              >
-                {cropRatioOptions.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-                {!cropRatioOptions.some((o) => o.value === cropRatioValue) && (
-                  <option value={cropRatioValue}>{`${Math.round(selectedBox!.aspect * 100) / 100}:1`}</option>
+              <div className="crop-ratio-pick">
+                <select
+                  id="cropRatioSelect"
+                  value={cropRatioValue}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v.startsWith('custom:')) setCropRatio('custom', Number(v.slice('custom:'.length)));
+                    else setCropRatio(v as CropRatioMode);
+                  }}
+                >
+                  {cropRatioOptions.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                  {!cropRatioOptions.some((o) => o.value === cropRatioValue) && (
+                    <option value={cropRatioValue}>{formatAspectFraction(selectedBox!.aspect)}</option>
+                  )}
+                </select>
+                {selectedBox?.ratio === 'free' && (
+                  <p className="hint crop-ratio-value" id="cropRatioValue">
+                    {formatAspectFraction(selectedBox.aspect)}
+                  </p>
                 )}
-              </select>
+              </div>
             </div>
             <div
               id="cropViewport"
@@ -1726,7 +1757,7 @@ export default function App() {
                 max={4}
                 step={0.01}
                 value={zoomValue}
-                disabled={!loadedImage || !selectedSize}
+                disabled={!loadedImage}
                 onPointerDown={() => setDraggingCrop(true)}
                 onPointerUp={() => setDraggingCrop(false)}
                 onChange={(e) => {

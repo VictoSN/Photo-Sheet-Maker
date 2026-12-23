@@ -278,6 +278,12 @@
 - [x] Clip the four dimming masks to the displayed photo rectangle so the checkerboard margins beside the photo stay undimmed, removing the leftover dark overlay seen after reset when the box covers the whole photo
 - [x] E2E asserts every mask stays inside the photo rectangle after a reset, version bumped to v1.48
 
+## Phase 49 - Crop with no sizes, free ratio readout, slim mobile handles
+- [x] Allow cropping when every photo size has been removed by storing the shared box under a pseudo size and seeding real sizes from it when they are added back
+- [x] Show the current width to height fraction below the dropdown while the ratio is Free, updating live during drags
+- [x] Make crop handles thinner and translucent on mobile so they block less of the photo
+- [x] E2E covers the free readout updating during a drag, cropping with zero sizes, and slim translucent mobile handles, version bumped to v1.49
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

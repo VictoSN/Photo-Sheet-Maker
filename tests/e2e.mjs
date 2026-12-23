@@ -288,6 +288,9 @@ try {
   await page.selectOption('#cropRatioSelect', 'free');
   await page.waitForTimeout(300);
   ok('crop ratio free is selectable', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'free');
+  const freeRatioText = async () => page.evaluate(() => document.getElementById('cropRatioValue')?.textContent.trim() ?? '');
+  const freeRatioBefore = await freeRatioText();
+  ok('free ratio readout shows a width to height fraction', /^\d+:\d+$/.test(freeRatioBefore), freeRatioBefore);
   const freeBefore = await page.evaluate(() => {
     const r = document.querySelector('.crop-box').getBoundingClientRect();
     return { w: r.width, h: r.height };
@@ -326,6 +329,8 @@ try {
     return { w: r.width, h: r.height };
   });
   ok('freeform left handle changes width only', freeAfterLeft.w < freeAfterTop.w - 10 && Math.abs(freeAfterLeft.h - freeAfterTop.h) <= 3, JSON.stringify({ freeAfterTop, freeAfterLeft }));
+  const freeRatioAfter = await freeRatioText();
+  ok('free ratio readout updates while dragging', /^\d+:\d+$/.test(freeRatioAfter) && freeRatioAfter !== freeRatioBefore, `${freeRatioBefore} -> ${freeRatioAfter}`);
   await page.selectOption('#cropRatioSelect', { label: '2:3' });
   await page.waitForTimeout(300);
   const aspect23 = await boxAspect();
@@ -370,6 +375,34 @@ try {
   });
   await page.selectOption('#cropRatioSelect', 'native');
   await page.waitForTimeout(250);
+
+  // Phase 49: cropping works with no photo sizes at all
+  await page.waitForTimeout(500);
+  const savedSettings = await page.evaluate(() => localStorage.getItem('photoSheetMaker.v1'));
+  while ((await page.locator('.size-row').count()) > 0) {
+    await page.locator('.size-row .remove-size').first().click();
+    await page.waitForTimeout(120);
+  }
+  await page.waitForTimeout(300);
+  ok('crop still available with no sizes', await page.evaluate(() =>
+    !!document.querySelector('.crop-box') && !document.getElementById('cropRatioSelect').disabled));
+  await page.locator('#cropCard').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
+  const noSizeBefore = await page.evaluate(() => document.querySelector('.crop-box').getBoundingClientRect().width);
+  const noSizeHandle = await page.locator('.handle-left').boundingBox();
+  await page.mouse.move(noSizeHandle.x + noSizeHandle.width / 2, noSizeHandle.y + noSizeHandle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(noSizeHandle.x + noSizeHandle.width / 2 + 40, noSizeHandle.y + noSizeHandle.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  const noSizeAfter = await page.evaluate(() => document.querySelector('.crop-box').getBoundingClientRect().width);
+  ok('crop drag works with no sizes', noSizeAfter < noSizeBefore - 10, `${noSizeBefore} -> ${noSizeAfter}`);
+  await page.evaluate((s) => localStorage.setItem('photoSheetMaker.v1', s), savedSettings);
+  await page.reload();
+  await page.waitForSelector('.size-row');
+  await page.click('#sampleBtn');
+  await page.waitForSelector('.tile img');
+  await page.waitForTimeout(400);
 
   // Phase 26: grayscale mode desaturates preview tiles (sampled pixels)
   await page.click('#grayscaleModeBtn');
@@ -848,6 +881,13 @@ try {
   await page.waitForTimeout(300);
   const flipBox = await page.locator('#cropFlipBtn').boundingBox();
   ok('flip button inside viewport on mobile', !!flipBox && flipBox.x >= 0 && flipBox.x + flipBox.width <= 390, JSON.stringify(flipBox));
+  const mobileHandle = await page.evaluate(() => {
+    const h = document.querySelector('.handle-left');
+    if (!h) return null;
+    const r = h.getBoundingClientRect();
+    return { w: r.width, opacity: getComputedStyle(h).opacity };
+  });
+  ok('mobile crop handles are slim and translucent', !!mobileHandle && mobileHandle.w <= 14 && Number(mobileHandle.opacity) < 0.9, JSON.stringify(mobileHandle));
   const mobileCropLayout = await page.evaluate(() => {
     const vp = document.getElementById('cropViewport').getBoundingClientRect();
     const zoom = document.getElementById('cropZoom').getBoundingClientRect();
@@ -885,7 +925,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.48'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.49'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

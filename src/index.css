@@ -173,9 +173,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 }
 .chip:hover { border-color: var(--accent); }
 .chip[aria-selected="true"] { background: var(--accent); border-color: var(--accent-dark); color: #fff7e8; }
-.crop-ratio-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .45rem; }
-.crop-ratio-row label { margin: 0; flex: none; }
-.crop-ratio-row select { flex: 1; min-width: 0; }
+.crop-ratio-row { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .45rem; }
+.crop-ratio-row label { margin: 0; flex: none; padding-top: .3rem; }
+.crop-ratio-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.crop-ratio-pick select { width: 100%; }
+.crop-ratio-value { margin: .15rem 0 0; font-weight: 700; }
 /* Fixed 4:3 editor frame. Cropping changes the image inside the frame,
    never the frame size, so thin crops do not make the editor tall. */
 .crop-viewport {
@@ -388,6 +390,11 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .crop-ctrls { flex-wrap: wrap; }
   .crop-ctrls label { display: none; }
   .crop-ctrls input[type="range"] { flex: 1 1 100%; order: -1; }
+  /* Slimmer, translucent crop handles on touch screens. */
+  .crop-handle { opacity: .78; }
+  .handle-left, .handle-right { width: 12px; height: 38px; }
+  .handle-top, .handle-bottom { width: 38px; height: 12px; }
+  .handle-tl, .handle-tr, .handle-bl, .handle-br { width: 16px; height: 16px; }
   .sheet-head {
     display: flex; align-items: center; justify-content: space-between;
     position: sticky; top: 0; z-index: 10; background: var(--card);

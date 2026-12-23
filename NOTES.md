@@ -380,6 +380,19 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 49: crop with no sizes, free ratio readout, slim mobile handles
+
+With every photo size removed there was no editing target, so the crop box
+and handles never rendered and the ratio dropdown and zoom slider stayed
+disabled. The crop now falls back to a pseudo size that holds the shared
+box, and every crop edit mirrors onto the pseudo size when the size list
+is empty. Sizes added later seed from that shared box through the Phase 47
+paths, so cropping first and adding sizes later keeps working in both
+orders. In Free mode a readout under the dropdown shows the current box
+width to height as the best simple fraction and updates live while
+dragging. On mobile the crop handles shrink to slimmer pills and corner
+dots at reduced opacity so they cover less of the photo.
+
 ## Update - Phase 48: crop masks dim only the photo, not the frame margins
 
 After a reset the crop box covers the whole photo again, yet darkened
