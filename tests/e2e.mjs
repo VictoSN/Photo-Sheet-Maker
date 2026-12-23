@@ -471,6 +471,28 @@ try {
   ok('guides off', (await page.locator('.tile.guides').count()) === 0);
   await page.check('#guidesToggle');
 
+  // Phase 50: gap cut guides sit mid-gap in preview and print, while the
+  // dashed edge guides stay on screen only (no border on printed photos)
+  ok('gap guides off by default', (await page.locator('.gap-guide').count()) === 0);
+  await page.check('#gapGuidesToggle');
+  await page.waitForTimeout(100);
+  const gapGuideCount = await page.locator('.gap-guide').count();
+  ok('gap guides shown when enabled', gapGuideCount > 0, `count ${gapGuideCount}`);
+  ok('vertical gap guide is centred in a 2mm gap', await page.evaluate(() => {
+    const el = document.querySelector('.gap-guide.vertical');
+    return !!el && Math.abs(parseFloat(el.style.left) - 41) < 0.01;
+  }));
+  await page.emulateMedia({ media: 'print' });
+  await page.waitForTimeout(80);
+  ok('edge guides hidden in print', await page.evaluate(() => {
+    const tile = document.querySelector('.tile.guides');
+    return !!tile && getComputedStyle(tile, '::after').display === 'none';
+  }));
+  ok('gap guides still printed', await page.evaluate(() =>
+    [...document.querySelectorAll('.gap-guide')].some(el => getComputedStyle(el).display !== 'none')));
+  await page.emulateMedia({ media: 'screen' });
+  await page.uncheck('#gapGuidesToggle');
+
   // camera capture input exists for mobile
   ok('camera capture input', await page.evaluate(() => document.getElementById('cameraInput').getAttribute('capture') === 'environment'));
 
@@ -925,7 +947,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.49'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.50'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

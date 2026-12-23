@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { jsPDF } from 'jspdf';
-import { computeLayout, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
+import { computeLayout, computeGapGuides, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
 import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
 import { APP_VERSION_LABEL } from './version';
@@ -97,6 +97,7 @@ function defaultSettings(): Settings {
     marginMM: 10,
     gapMM: 2,
     guides: true,
+    gapGuides: false,
     whiteBg: true,
     sizes: defaultSizes(),
     userPresets: [],
@@ -224,6 +225,7 @@ function loadInitialSettings(): Settings {
     }
     if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
     if (merged.colorMode !== 'color' && merged.colorMode !== 'grayscale') merged.colorMode = 'color';
+    merged.gapGuides = !!merged.gapGuides;
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
     merged.crop = normalizeCrop(merged.crop);
     return merged;
@@ -451,7 +453,7 @@ export default function App() {
   const {
     lang, paperPreset, orientation, colorMode, sidebarWidth, previewZoom,
     customWMM, customHMM, marginMM, gapMM,
-    guides, whiteBg, sizes, userPresets, crop: globalCrop,
+    guides, gapGuides, whiteBg, sizes, userPresets, crop: globalCrop,
   } = settings;
 
   const t = useCallback((key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
@@ -522,6 +524,11 @@ export default function App() {
         sizes: sizes.map((s) => ({ id: s.id, wMM: s.wCm * 10, hMM: s.hCm * 10, count: s.count })),
       }),
     [dims, marginMM, gapMM, sizes],
+  );
+
+  const gapGuideSegments = useMemo(
+    () => (gapGuides ? computeGapGuides(layout.items, gapMM) : []),
+    [gapGuides, layout.items, gapMM],
   );
 
   const sizeById = useMemo(() => {
@@ -1461,17 +1468,28 @@ export default function App() {
         ctx.textBaseline = 'middle';
         ctx.fillText(labelOf(size), x + w / 2, y + h / 2);
       }
-      if (guides) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(120,135,160,0.9)';
-        ctx.lineWidth = Math.max(2, pxPerMm * 0.18);
-        ctx.setLineDash([pxPerMm * 0.9, pxPerMm * 0.7]);
-        ctx.strokeRect(x, y, w, h);
-        ctx.restore();
+    }
+    // Edge cut guides are preview only (Phase 50) so no dashed border is
+    // drawn on the printed photo. Gap cut lines are the opposite: they
+    // exist to be printed, centred in the white space between photos.
+    if (gapGuides) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(120,135,160,0.9)';
+      ctx.lineWidth = Math.max(2, pxPerMm * 0.18);
+      ctx.setLineDash([pxPerMm * 0.9, pxPerMm * 0.7]);
+      ctx.beginPath();
+      for (const seg of computeGapGuides(layout.items, gapMM)) {
+        const sx = seg.xMM * pxPerMm;
+        const sy = seg.yMM * pxPerMm;
+        ctx.moveTo(sx, sy);
+        if (seg.orientation === 'vertical') ctx.lineTo(sx, sy + seg.lengthMM * pxPerMm);
+        else ctx.lineTo(sx + seg.lengthMM * pxPerMm, sy);
       }
+      ctx.stroke();
+      ctx.restore();
     }
     return canvas;
-  }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, guides, colorMode]);
+  }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, gapGuides, gapMM, colorMode]);
 
   const onDownloadPng = () => {
     const canvas = buildExportCanvas();
@@ -1914,6 +1932,10 @@ export default function App() {
               <input type="checkbox" id="whiteBgToggle" checked={whiteBg} onChange={(e) => update({ whiteBg: e.target.checked })} />
               <span>{t('whiteBg')}</span>
             </label>
+            <label className="check">
+              <input type="checkbox" id="gapGuidesToggle" checked={gapGuides} onChange={(e) => update({ gapGuides: e.target.checked })} />
+              <span>{t('gapGuides')}</span>
+            </label>
           </section>
 
           <section className="card" id="sizesCard">
@@ -2250,6 +2272,17 @@ export default function App() {
                     </div>
                   );
                 })}
+                {gapGuideSegments.map((seg, i) => (
+                  <div
+                    key={i}
+                    className={`gap-guide ${seg.orientation}`}
+                    style={
+                      seg.orientation === 'vertical'
+                        ? { left: `${seg.xMM}mm`, top: `${seg.yMM}mm`, height: `${seg.lengthMM}mm` }
+                        : { left: `${seg.xMM}mm`, top: `${seg.yMM}mm`, width: `${seg.lengthMM}mm` }
+                    }
+                  />
+                ))}
               </div>
             </div>
           </div>

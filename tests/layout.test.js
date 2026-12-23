@@ -1,7 +1,7 @@
 /* Run: node tests/layout.test.js  (imports the TS engine directly;
    Node >=22.6 strips erasable types, and layout.ts uses none other) */
 import assert from 'node:assert/strict';
-import { computeLayout, PAPER_PRESETS, mmToPxAtDpi, pxPerMmAtDpi } from '../src/layout.ts';
+import { computeLayout, computeGapGuides, PAPER_PRESETS, mmToPxAtDpi, pxPerMmAtDpi } from '../src/layout.ts';
 
 let passed = 0;
 function check(name, fn) { fn(); passed++; console.log('ok -', name); }
@@ -116,6 +116,31 @@ check('Items never overlap each other', () => {
                     a.yMM < b.yMM + b.hMM && b.yMM < a.yMM + a.hMM;
     assert.equal(overlap, false, `overlap ${i}/${j}`);
   }
+});
+
+// --- Gap cut guides: centred in the gap between neighbouring photos ------------
+check('Gap guides sit mid-gap between side by side and stacked photos', () => {
+  const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 4 },
+  ]});
+  const segs = computeGapGuides(r.items, 2);
+  // 4 in a row: 3 vertical separations at x = 41, 73, 105 (mid-gap)
+  assert.deepEqual(segs.filter(s => s.orientation === 'vertical').map(s => s.xMM), [41, 73, 105]);
+  assert.ok(segs.filter(s => s.orientation === 'vertical').every(s => s.yMM === 10 && s.lengthMM === 40));
+  assert.equal(segs.filter(s => s.orientation === 'horizontal').length, 0);
+  const wrapped = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
+    { id: 'a', wMM: 40, hMM: 60, count: 8 },
+  ]});
+  const segs2 = computeGapGuides(wrapped.items, 2);
+  // horizontal line mid-gap between the two rows, spanning one photo width
+  const horiz = segs2.filter(s => s.orientation === 'horizontal');
+  assert.ok(horiz.length >= 1);
+  assert.ok(horiz.every(s => s.yMM === 71));
+  assert.equal(computeGapGuides(wrapped.items, 0).length, 0);
+  const overflowOnly = computeLayout({ paperWMM: 100, paperHMM: 150, marginMM: 5, gapMM: 0, sizes: [
+    { id: 'a', wMM: 45, hMM: 70, count: 5 },
+  ]});
+  assert.equal(computeGapGuides(overflowOnly.items, 2).length, 0);
 });
 
 console.log(`\n${passed} layout tests passed`);

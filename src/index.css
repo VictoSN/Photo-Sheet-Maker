@@ -287,6 +287,9 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
   border: .22mm dashed #8b99b3; opacity: .9;
 }
 .tile.transparent-bg { background: repeating-conic-gradient(#eadfc9 0% 25%, #fffaf0 0% 50%) 0 0 / 14px 14px; }
+.gap-guide { position: absolute; pointer-events: none; }
+.gap-guide.vertical { width: 0; border-left: .22mm dashed #8b99b3; opacity: .9; }
+.gap-guide.horizontal { height: 0; border-top: .22mm dashed #8b99b3; opacity: .9; }
 .preview-note { text-align: center; margin: .35rem 0 0; font-size: .75rem; }
 footer { text-align: center; color: var(--muted); font-family: var(--serif); font-style: italic; font-size: .85rem; padding: 0 1rem 1.4rem; }
 
@@ -475,4 +478,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   }
   .tile.not-fit { display: none; } /* never print clipped overflow copies */
   .tile { opacity: 1 !important; outline: none !important; }
+  /* Edge guides are a screen aid only. Printing them left a dashed
+     border on every printed photo (Phase 50). Gap guides stay printed. */
+  .tile.guides::after { display: none !important; }
 }

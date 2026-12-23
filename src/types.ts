@@ -81,6 +81,7 @@ export interface Settings {
   marginMM: number;
   gapMM: number;
   guides: boolean;
+  gapGuides: boolean;
   whiteBg: boolean;
   sizes: PhotoSize[];
   userPresets: UserPreset[];

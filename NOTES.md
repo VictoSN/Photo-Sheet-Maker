@@ -380,6 +380,24 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 50: no dashed border on prints, optional mid-gap cut line
+
+The thin cut guides toggle drew a dashed border on the edge of every
+photo, and that border also printed and exported, leaving a dashed frame
+on the printed photo itself. Edge guides are now a preview aid only, so
+the print stylesheet hides them and the export canvas no longer strokes
+them. A new Paper checkbox, "Cut line in middle of gap", draws a dashed
+line centred in the white space between neighbouring photos instead of
+on the photo edge. It shows in the preview and does print and export,
+because its job is to guide the cutter. Cutting along it keeps half the
+gap as white padding on each photo, which is what some customers want.
+Segments come from a pure helper in the layout engine that pairs photos
+separated by exactly the gap setting and draws only over their overlap.
+The white background toggle is unchanged. It fills transparent areas of
+a PNG photo with white and makes the exported sheet background white
+instead of transparent. Opaque photos like JPG files look the same
+either way.
+
 ## Update - Phase 49: crop with no sizes, free ratio readout, slim mobile handles
 
 With every photo size removed there was no editing target, so the crop box

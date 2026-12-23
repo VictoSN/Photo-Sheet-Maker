@@ -145,6 +145,63 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
   };
 }
 
+export interface GapGuideSegment {
+  orientation: 'vertical' | 'horizontal';
+  /** Start point in page mm coordinates. */
+  xMM: number;
+  yMM: number;
+  /** Segment length in mm along its orientation. */
+  lengthMM: number;
+}
+
+/**
+ * Cut line segments centred in the gap between neighbouring photos.
+ * A pair counts as neighbours when their separation equals gapMM exactly
+ * and they overlap along the other axis. Only over the overlap is drawn,
+ * so different sized rows still get sensible segments. Cutting on these
+ * lines leaves half the gap as white padding on each photo.
+ */
+export function computeGapGuides(items: PlacedItem[], gapMM: number): GapGuideSegment[] {
+  const gap = Math.max(0, Number(gapMM) || 0);
+  if (gap <= 0) return [];
+  const placed = items.filter((it) => it.fitsOnPage);
+  const segments: GapGuideSegment[] = [];
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length; j++) {
+      const a = placed[i];
+      const b = placed[j];
+      const yOverlap = Math.min(a.yMM + a.hMM, b.yMM + b.hMM) - Math.max(a.yMM, b.yMM);
+      const xOverlap = Math.min(a.xMM + a.wMM, b.xMM + b.wMM) - Math.max(a.xMM, b.xMM);
+      if (yOverlap > EPS) {
+        const [left, right] = a.xMM <= b.xMM ? [a, b] : [b, a];
+        const sep = right.xMM - (left.xMM + left.wMM);
+        if (Math.abs(sep - gap) <= 1e-9) {
+          segments.push({
+            orientation: 'vertical',
+            xMM: left.xMM + left.wMM + gap / 2,
+            yMM: Math.max(a.yMM, b.yMM),
+            lengthMM: yOverlap,
+          });
+          continue;
+        }
+      }
+      if (xOverlap > EPS) {
+        const [top, bottom] = a.yMM <= b.yMM ? [a, b] : [b, a];
+        const sep = bottom.yMM - (top.yMM + top.hMM);
+        if (Math.abs(sep - gap) <= 1e-9) {
+          segments.push({
+            orientation: 'horizontal',
+            xMM: Math.max(a.xMM, b.xMM),
+            yMM: top.yMM + top.hMM + gap / 2,
+            lengthMM: xOverlap,
+          });
+        }
+      }
+    }
+  }
+  return segments;
+}
+
 /** Exact conversion helpers. 1 inch = 25.4 mm exactly. */
 export function mmToPxAtDpi(mm: number, dpi: number): number {
   return (Number(mm) * Number(dpi)) / 25.4;

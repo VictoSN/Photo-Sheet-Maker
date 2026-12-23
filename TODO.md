@@ -311,6 +311,11 @@
 - [x] Greyscale applies to the live preview, HTML printing, PNG export, and PDF export through the shared crop renderer
 - [x] E2E samples tile pixels to prove desaturation and checks the pressed state (98 checks green)
 
+## Phase 50 - Printed cut guides: no edge border, optional mid-gap line
+- [x] Remove the dashed edge border from printed photos and from PNG/PDF exports (edge guides are now preview only)
+- [x] Add a "Cut line in middle of gap" checkbox in the Paper section that prints a dashed line centred between neighbouring photos, so cutting keeps half the gap as white padding
+- [x] Unit tests cover mid-gap positions for side by side and stacked photos, and e2e covers the toggle, mid-gap placement, and print visibility, version bumped to v1.50
+
 ## Phase 19 - Restore mobile sheet header, keep navbar toggle
 - [x] Bring back the Controls header row at the top of the mobile sheet with the close button inside it
 - [x] Keep tap-to-close on the active navbar item from Phase 16

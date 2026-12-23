@@ -19,7 +19,9 @@ in your browser.
   after cropping, and cropping also works before any size exists. Tiles
   fill their size by a centred zoom when the crop ratio differs.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
-  and gap controls and optional thin cut guides.
+  and gap controls, optional thin cut guides in the preview, and an
+  optional printed cut line centred in the gap between photos so each
+  cut copy keeps half the gap as white padding.
 - Editable photo sizes (cm) with counters (+/- and number input), plus
   one-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1, 4x3) to add sizes back.
 - One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* -
