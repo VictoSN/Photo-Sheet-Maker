@@ -56,11 +56,6 @@ export interface LayoutResult {
   usableWMM: number;
   usableHMM: number;
   contentHeightMM: number;
-  /** Top margin + stacked photos and row gaps + bottom margin. Cutting a
-   *  strip of this height from scrap paper reprints the whole sheet. */
-  stripHeightMM: number;
-  /** Paper height left over after the strip, never below zero. */
-  leftoverHeightMM: number;
   marginMM: number;
   gapMM: number;
 }
@@ -79,6 +74,9 @@ function clamp(v: number, lo: number, hi: number): number {
  *    fresh row only when the next copy would exceed the usable width, so
  *    shorter sizes reuse the width beside taller ones and the stacked
  *    height shrinks to the minimum the rows need;
+ *  - a copy that fits under an earlier copy in the same row band stacks
+ *    there (Phase 53), so several short photos can pile in one column
+ *    beside a tall photo instead of each taking a fresh row;
  *  - rows stay aligned bands, which keeps straight horizontal cuts
  *    possible between rows;
  *  - items below the usable height are still returned, flagged
@@ -118,35 +116,71 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
   let rowY = 0; // top of current row, from usable-area top
   let rowIndex = -1;
   let rowH = 0;
-  let cursorX = 0; // right edge of the last copy placed in the row
-  let rowEmpty = true;
+  let cursorX = 0; // right edge of the last column slot placed in the row
+  // Columns in the current band. A column starts with a top aligned copy
+  // and shorter copies stack below it inside the band height (Phase 53).
+  interface Column { xMM: number; wMM: number; usedHMM: number }
+  let columns: Column[] = [];
   let contentHeightMM = 0;
 
   for (const copy of queue) {
     const { wMM, hMM } = copy;
-    if (rowEmpty) {
+    let relX = 0;
+    let relY = rowY;
+    if (columns.length === 0) {
       rowIndex += 1;
       rowH = hMM;
-      cursorX = 0;
-      rowEmpty = false;
-    } else if (cursorX + gapMM + wMM > usableWMM + EPS) {
-      rowY += rowH + gapMM;
-      rowIndex += 1;
-      rowH = hMM;
-      cursorX = 0;
+      columns = [{ xMM: 0, wMM, usedHMM: hMM }];
+      cursorX = wMM;
     } else {
-      cursorX += gapMM;
-      rowH = Math.max(rowH, hMM);
+      // Best stack column: exact width match first, then the tightest fit
+      // in the remaining band height, then the leftmost column.
+      let best = -1;
+      let bestWidthSlack = Infinity;
+      let bestHeightSlack = Infinity;
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c];
+        if (wMM > col.wMM + EPS) continue;
+        const usedAfter = col.usedHMM + gapMM + hMM;
+        if (usedAfter > rowH + EPS) continue;
+        const widthSlack = col.wMM - wMM;
+        const heightSlack = rowH - usedAfter;
+        if (widthSlack < bestWidthSlack - EPS ||
+            (Math.abs(widthSlack - bestWidthSlack) <= EPS && heightSlack < bestHeightSlack - EPS)) {
+          best = c;
+          bestWidthSlack = widthSlack;
+          bestHeightSlack = heightSlack;
+        }
+      }
+      if (best >= 0) {
+        const col = columns[best];
+        relX = col.xMM;
+        relY = rowY + col.usedHMM + gapMM;
+        col.usedHMM += gapMM + hMM;
+      } else if (cursorX + gapMM + wMM <= usableWMM + EPS) {
+        cursorX += gapMM;
+        relX = cursorX;
+        relY = rowY;
+        columns.push({ xMM: relX, wMM, usedHMM: hMM });
+        cursorX += wMM;
+      } else {
+        rowY += rowH + gapMM;
+        rowIndex += 1;
+        rowH = hMM;
+        relX = 0;
+        relY = rowY;
+        columns = [{ xMM: 0, wMM, usedHMM: hMM }];
+        cursorX = wMM;
+      }
     }
-    const xMM = marginMM + cursorX;
-    const yMM = marginMM + rowY;
+    const xMM = marginMM + relX;
+    const yMM = marginMM + relY;
     const fitsOnPage =
       xMM + wMM <= paperWMM - marginMM + EPS &&
       yMM + hMM <= paperHMM - marginMM + EPS &&
       wMM <= usableWMM + EPS &&
       hMM <= usableHMM + EPS;
     items.push({ sizeId: copy.sizeId, index: copy.index, xMM, yMM, wMM, hMM, row: rowIndex, fitsOnPage });
-    cursorX += wMM;
     contentHeightMM = Math.max(contentHeightMM, rowY + rowH);
   }
 
@@ -164,8 +198,6 @@ export function computeLayout(opts: LayoutOptions): LayoutResult {
     usableWMM,
     usableHMM,
     contentHeightMM,
-    stripHeightMM: 2 * marginMM + contentHeightMM,
-    leftoverHeightMM: Math.max(0, paperHMM - (2 * marginMM + contentHeightMM)),
     marginMM,
     gapMM,
   };

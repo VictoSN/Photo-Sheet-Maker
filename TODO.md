@@ -330,3 +330,8 @@
 - [x] Pack tallest copies first so mixed sizes fill the same row band and wrap only when the usable width is exceeded, shrinking the stacked height
 - [x] Show the used strip height above the sheet as top margin plus photos and gaps plus bottom margin, with the leftover paper height, in all 15 languages
 - [x] Unit tests cover shared rows and strip maths, and e2e covers a mixed row plus the readout text, version bumped to v1.52
+
+## Phase 53 - Stack short copies in columns, used height readout reverted
+- [x] Stack shorter copies below earlier copies inside the same row band when they fit the band height, so several 2x1 copies pile in one column beside a 3x4 instead of each forcing a new row
+- [x] Remove the used strip height readout from the toolbar and all 15 languages, and drop the strip fields from the layout result
+- [x] Unit tests cover three-high stacking, and e2e covers the stacked columns plus the restored mobile toolbar height bound, version bumped to v1.53

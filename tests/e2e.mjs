@@ -709,7 +709,7 @@ try {
   await page.waitForTimeout(120);
   ok('ID full page preset fills A4 with 36 tiles and no warning',
     (await page.locator('.tile').count()) === 36 && (await page.locator('#warningBar').count()) === 0);
-  // Phase 52: mixed sizes share rows, and the used strip height is shown above the sheet
+  // Phase 52: mixed sizes share rows
   await page.getByRole('button', { name: 'ID Mix', exact: true }).click();
   await page.waitForTimeout(120);
   const mixedRows = await page.evaluate(() => {
@@ -723,10 +723,45 @@ try {
   });
   ok('mixed sizes share a row (4x6 beside 3x4)',
     mixedRows.some(labels => labels.includes('4×6 cm') && labels.includes('3×4 cm')), JSON.stringify(mixedRows));
-  ok('used height readout shows strip breakdown and leftover',
-    (await page.locator('#usedHeightInfo').innerText()).trim() ===
-      'Used height 122 mm (top margin 10 + photos and gaps 102 + bottom margin 10 mm). Leftover 175 mm.',
-    await page.locator('#usedHeightInfo').innerText());
+  // Phase 53: short copies stack in a column beside tall ones (regression
+  // for 2x1 copies each taking a fresh row under a 3x4 photo)
+  await page.evaluate(() => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    const setCount = (label, value) => {
+      const row = [...document.querySelectorAll('.size-row')]
+        .find(x => x.querySelector('.size-label').textContent === label);
+      const inp = row.querySelector('.count-input');
+      setter.call(inp, String(value));
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    setCount('3×4', 1); setCount('2×3', 2); setCount('4×6', 0);
+    setCount('3×5', 0); setCount('2×1', 6);
+  });
+  await page.waitForTimeout(150);
+  const stacked = await page.evaluate(() => {
+    const minis = [...document.querySelectorAll('.tile')]
+      .filter(t => (t.getAttribute('title') || '') === '2×1 cm')
+      .map(t => t.getBoundingClientRect());
+    const tall = [...document.querySelectorAll('.tile')]
+      .find(t => (t.getAttribute('title') || '') === '3×4 cm').getBoundingClientRect();
+    const byLeft = new Map();
+    for (const r of minis) {
+      const left = Math.round(r.left);
+      if (!byLeft.has(left)) byLeft.set(left, []);
+      byLeft.get(left).push(r);
+    }
+    const cols = [...byLeft.values()].filter(c => c.length === 3);
+    return {
+      miniCount: minis.length,
+      colCount: cols.length,
+      colTopsDiffer: cols.length > 0 && new Set(cols[0].map(r => Math.round(r.top))).size === 3,
+      fitsTallBand: cols.length > 0 && Math.max(...cols[0].map(r => r.bottom)) <= tall.bottom + 2,
+      tiles: document.querySelectorAll('.tile').length,
+    };
+  });
+  ok('2x1 copies stack three high in columns beside the tall photos',
+    stacked.miniCount === 6 && stacked.colCount === 2 && stacked.colTopsDiffer && stacked.fitsTallBand && stacked.tiles === 9,
+    JSON.stringify(stacked));
   ok('paper size readout shows paper width and height',
     (await page.locator('#paperInfo').innerText()).includes('210 × 297 mm'));
   await page.getByRole('button', { name: 'Passport', exact: true }).click();
@@ -803,8 +838,7 @@ try {
       barH: barRect.height,
     };
   });
-  // barH bound rose from 155 to 185 in Phase 52 for the used height readout line
-  ok('mobile: details, full-width zoom row, then full-width print row', toolbarRow.detailsAboveButtons && toolbarRow.exportsBelowZoom && toolbarRow.zoomRowFullWidth && toolbarRow.exportsRowFullWidth && toolbarRow.barH <= 185, JSON.stringify(toolbarRow));
+  ok('mobile: details, full-width zoom row, then full-width print row', toolbarRow.detailsAboveButtons && toolbarRow.exportsBelowZoom && toolbarRow.zoomRowFullWidth && toolbarRow.exportsRowFullWidth && toolbarRow.barH <= 155, JSON.stringify(toolbarRow));
   ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
   const fillInfo = await page.evaluate(() => {
     const ws = document.getElementById('previewScroll').getBoundingClientRect();
@@ -973,7 +1007,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.52'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.53'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

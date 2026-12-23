@@ -380,6 +380,26 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 53: short copies stack in columns, readout reverted
+
+The Phase 52 shelf put only one short copy in the width beside a tall
+photo per row band. The rest of that column stayed empty and the next
+short copy forced a new row below the tall photo, which the user showed
+in a screenshot with 2x1 copies. Packing now tracks columns inside each
+row band. A copy that is no wider than a column and fits under its
+existing copies within the band height stacks there, preferring an
+exact width match and then the tightest height fit. Otherwise it opens
+a new column in the band, or a new band when the usable width is full.
+The reported 3x4 plus two 2x3 plus six 2x1 case now fits one 40mm band
+with the 2x1 copies in two columns of three, instead of spilling to a
+second row. Row bands are still the unit for the row count and for
+straight cuts between bands. Inside a band, stacked copies cut along
+their own guide lines. The used strip height readout from Phase 52 is
+reverted in full at the user request, including its toolbar line, its
+strings in all 15 languages, and the strip fields on the layout result.
+The mobile toolbar height bound is back at 155px. Desktop and mobile
+screenshots confirmed the stacked columns and the compact toolbar.
+
 ## Update - Phase 52: mixed sizes share rows, used strip height readout
 
 Packing used to start a fresh row for every size group, so the width left

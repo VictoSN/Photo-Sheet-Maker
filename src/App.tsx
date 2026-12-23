@@ -2158,17 +2158,6 @@ export default function App() {
                   uh: trimNum(layout.usableHMM),
                 })}
               </span>
-              {layout.totalCopies > 0 && (
-                <span id="usedHeightInfo" className="hint">
-                  {t('usedHeightInfo', {
-                    total: trimNum(layout.stripHeightMM),
-                    top: trimNum(layout.marginMM),
-                    content: trimNum(layout.contentHeightMM),
-                    bottom: trimNum(layout.marginMM),
-                    left: trimNum(layout.leftoverHeightMM),
-                  })}
-                </span>
-              )}
             </div>
             <div className="toolbar-buttons">
             <div className="btn-row zoom-ctrls" aria-label={t('zoom')}>

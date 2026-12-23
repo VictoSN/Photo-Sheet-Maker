@@ -75,24 +75,23 @@ check('Mixed sizes share rows by height (ID Mix packs in 2 rows, 102mm)', () => 
   assert.ok(row1.every(i => i.yMM === 72));
 });
 
-// --- Strip height for scrap reuse (Phase 52) -----------------------------------------
-check('Strip height = top margin + content + bottom margin, leftover clamped', () => {
-  const one = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
-    { id: 'a', wMM: 30, hMM: 40, count: 4 },
+// --- Short copies stack in a column beside tall ones (Phase 53) ----------------------
+check('2x1 copies stack three high beside 3x4 and 2x3 instead of new rows', () => {
+  const r = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
+    { id: 'a', wMM: 30, hMM: 40, count: 1 },
+    { id: 'b', wMM: 20, hMM: 30, count: 2 },
+    { id: 'c', wMM: 20, hMM: 10, count: 6 },
   ]});
-  assert.ok(approx(one.contentHeightMM, 40));
-  assert.ok(approx(one.stripHeightMM, 10 + 40 + 10));
-  assert.ok(approx(one.leftoverHeightMM, 297 - 60));
-  const over = computeLayout({ paperWMM: 100, paperHMM: 150, marginMM: 5, gapMM: 0, sizes: [
-    { id: 'a', wMM: 45, hMM: 70, count: 5 },
-  ]});
-  assert.equal(over.fits, false);
-  assert.equal(over.leftoverHeightMM, 0);
-  const empty = computeLayout({ paperWMM: 210, paperHMM: 297, marginMM: 10, gapMM: 2, sizes: [
-    { id: 'a', wMM: 30, hMM: 40, count: 0 },
-  ]});
-  assert.ok(approx(empty.contentHeightMM, 0));
-  assert.ok(approx(empty.stripHeightMM, 20));
+  // One 40mm band holds everything. The 2x1 copies form two columns of
+  // three (10 + 2 + 10 + 2 + 10 = 34mm) beside the taller photos.
+  assert.equal(r.rows, 1);
+  assert.ok(approx(r.contentHeightMM, 40));
+  const minis = r.items.filter(i => i.sizeId === 'c');
+  assert.deepEqual(minis.map(i => [i.xMM, i.yMM]), [
+    [86, 10], [86, 22], [86, 34],
+    [108, 10], [108, 22], [108, 34],
+  ]);
+  assert.ok(minis.every(i => i.row === 0));
 });
 
 // --- F4 ---------------------------------------------------------------------------
