@@ -380,6 +380,46 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 57: paste photo, crop editor background, photo export, solid background removal
+
+The crop editor still showed transparent cutouts on black because its
+preview image was encoded as JPEG, which has no alpha channel. The
+editor preview is now PNG and the editor window background is the
+chosen background colour while replacement is on, falling back to the
+checkerboard when it is off, so what is framed is what the tiles print.
+
+Pasting now works two ways. A window paste listener loads an image
+from Ctrl+V anywhere outside a text input, where text pasting keeps
+its normal behaviour. Touch devices have no Ctrl+V, so the Photo
+section gained a Paste photo button beside Choose and Take that reads
+the clipboard with the async clipboard API and shows a translated
+notice when no image is available or permission is denied.
+
+The Crop section has an Export button beside Rotate. It rebuilds the
+transformed photo at full source resolution instead of the 2400px
+preview cap, applies the crop box through the same tile renderer the
+sheet uses, and downloads a PNG named after the source photo. Rotation,
+flip, background colour, and grayscale all carry over, and with
+replacement off the PNG keeps its transparency.
+
+On the in-app remover question, a real AI cutout in the browser is
+possible with a model library, but it means downloading tens of
+megabytes of model weights on first use and noticeably slower results
+on phones, which fights the small static site this app is. An API
+service would upload the photo, which breaks the on-device promise.
+The button shipped here is the honest middle ground. It flood fills
+solid studio backdrops from the borders using the four corner colours
+as references, with a soft alpha falloff on the boundary, and replaces
+the loaded photo with the transparent result so every later control
+applies to the cutout. Passport style photos against a plain backdrop
+are exactly the case it handles. Hair, busy rooms, and gradual
+backdrops still belong to removebg.net, so the link stays under the
+button. Processing is local, capped at 2400px like the preview canvas,
+and a subject touching the border in a different colour is not seeded
+or eaten. E2E covers the flood fill on a red backdrop with a centre
+square, the paste event, the mobile paste button, the exported PNG
+dimensions, and the crop editor showing the red background.
+
 ## Update - Phase 56: background colour dropdown, paper centred again
 
 The paper had drifted to the left of the workspace. Phase 55 put a 48px

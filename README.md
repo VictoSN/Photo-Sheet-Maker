@@ -7,7 +7,8 @@ in your browser.
 
 **Features**
 
-- Upload by file picker, drag & drop, or camera capture (mobile devices
+- Upload by file picker, drag & drop, pasting (Ctrl+V on desktop, or the
+  Paste photo button on touch devices), or camera capture (mobile devices
   open the phone's own camera app, with its flash controls; desktop uses
   an in-app camera view); a generated sample photo is included for
   trying things out.
@@ -20,9 +21,14 @@ in your browser.
   fill their size by a centred zoom when the crop ratio differs.
 - Background colour dropdown in the Photo section (white, red, blue, or a
   custom colour picked with the colour control or typed as a hex value)
-  fills the transparent areas of a photo with that colour in the preview,
-  the print output, and both exports, plus a link to removebg.net for
-  removing a photo background first.
+  fills the transparent areas of a photo with that colour in the crop
+  editor, the preview, the print output, and both exports. A built-in
+  remove solid background button flood fills plain studio backdrops to
+  transparency on the device, and a link to removebg.net remains for
+  complex photos where an AI cutout is needed.
+- Export button beside Rotate in the Crop section downloads the single
+  edited photo as a PNG at full resolution, with the current crop,
+  rotation, flip, background colour, and colour mode applied.
 - Paper: A4, F4, A5, Letter, Legal, 4R, 5R, or Custom (mm), with margin
   and gap controls, optional thin cut guides, and optional cut lines
   offset by half the gap on all four sides of every photo (including

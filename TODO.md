@@ -352,3 +352,10 @@
 - [x] Add a link under the dropdown to removebg.net for removing a photo background
 - [x] Fix the paper sitting at the left of the workspace. The 48px scaler margin from Phase 55 made the centred grid item overflow so safe centering snapped it to the start. The margin is gone and the fit calculation reserves the gutter on both sides instead
 - [x] E2E covers a transparent photo taking white, red, and custom hex fills, the removebg.net link, and the centred paper at fit zoom, version bumped to v1.56
+
+## Phase 57 - Paste photo, crop editor background, photo export, solid background removal
+- [x] Show the chosen background colour in the crop editor by serving the editor preview as PNG so transparency survives, with the colour behind the photo instead of the checkerboard while replacement is on
+- [x] Load a pasted image with Ctrl+V anywhere outside text inputs, and add a Paste photo button beside Choose and Take for touch devices with a clipboard read fallback notice, translated in all 15 languages
+- [x] Add an Export button beside Rotate in the Crop section that downloads the single edited photo as a PNG at full source resolution with rotation, flip, crop, background colour, and colour mode applied
+- [x] Add an in-app Remove solid background button that flood fills plain backdrops to transparency on the device as an alternative to removebg.net for studio style photos, keeping the removebg.net link for complex scenes
+- [x] E2E covers the crop editor background, the paste event and mobile paste button, the exported photo dimensions, and solid background removal, version bumped to v1.57

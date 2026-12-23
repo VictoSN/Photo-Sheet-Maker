@@ -453,6 +453,11 @@ try {
   await page.waitForTimeout(300);
   const redCorner = await cornerPixel();
   ok('red background fills transparent photo areas', redCorner.r > 200 && redCorner.g < 80 && redCorner.b < 80, JSON.stringify(redCorner));
+  const cropBg = await page.evaluate(() => ({
+    win: getComputedStyle(document.querySelector('.crop-window')).backgroundColor,
+    isPng: document.getElementById('cropImg')?.src.startsWith('data:image/png') ?? false,
+  }));
+  ok('crop editor shows the chosen background', cropBg.win === 'rgb(255, 0, 0)' && cropBg.isPng, JSON.stringify(cropBg));
   await page.selectOption('#bgSelect', 'custom');
   ok('custom background shows colour and hex inputs', await page.locator('#bgCustomColor').isVisible() && await page.locator('#bgHex').isVisible());
   await page.fill('#bgHex', '#00ff00');
@@ -461,6 +466,57 @@ try {
   ok('custom hex background fills transparent photo areas', greenCorner.g > 200 && greenCorner.r < 80 && greenCorner.b < 80, JSON.stringify(greenCorner));
   ok('remove background link points to removebg.net', (await page.locator('a[href="https://removebg.net/"]').count()) === 1);
   await page.selectOption('#bgSelect', 'white');
+  await page.click('#sampleBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForTimeout(200);
+
+  // Phase 57: paste an image, export the edited photo, remove a solid bg
+  ok('paste photo button present beside choose and take', await page.locator('#pastePhotoBtn').isVisible());
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const x = c.getContext('2d'); x.fillStyle = '#ff0000'; x.fillRect(0, 0, 40, 40);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'pasted.png', { type: 'image/png' });
+    const ev = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', {
+      value: { items: [{ type: 'image/png', getAsFile: () => file }] },
+    });
+    window.dispatchEvent(ev);
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.png'));
+  ok('paste event loads the clipboard image', true);
+  await page.click('#sampleBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForTimeout(250);
+  const [photoDownload] = await Promise.all([
+    page.waitForEvent('download', { timeout: 15000 }),
+    page.click('#exportPhotoBtn'),
+  ]);
+  const photoPath = path.join(downloadsDir, 'edited-photo.png');
+  await photoDownload.saveAs(photoPath);
+  const photoBuf = fs.readFileSync(photoPath);
+  const photoW = photoBuf.readUInt32BE(16), photoH = photoBuf.readUInt32BE(20);
+  ok('export photo button downloads the full sample as PNG', photoW === 1200 && photoH === 1600, `got ${photoW}x${photoH}`);
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+    const x = c.getContext('2d');
+    x.fillStyle = '#ff0000'; x.fillRect(0, 0, 200, 200);
+    x.fillStyle = '#0000ff'; x.fillRect(75, 75, 50, 50);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'solid.png', { type: 'image/png' });
+    const dt = new DataTransfer(); dt.items.add(file);
+    document.getElementById('dropZone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid.png'));
+  await page.waitForSelector('.tile img');
+  await page.waitForTimeout(300);
+  const solidBefore = await cornerPixel();
+  ok('solid backdrop photo starts opaque red', solidBefore.r > 200 && solidBefore.g < 80 && solidBefore.b < 80, JSON.stringify(solidBefore));
+  await page.click('#removeSolidBgBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid-no-bg.png'));
+  await page.waitForTimeout(300);
+  const solidAfter = await cornerPixel();
+  ok('solid background removal makes the backdrop transparent', solidAfter.r > 200 && solidAfter.g > 200 && solidAfter.b > 200, JSON.stringify(solidAfter));
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(200);
@@ -1044,6 +1100,7 @@ try {
     paper: getComputedStyle(document.getElementById('paperCard')).display,
   }));
   ok('photo nav shows photo and crop only', photoGroups.upload !== 'none' && photoGroups.crop !== 'none' && photoGroups.paper === 'none', JSON.stringify(photoGroups));
+  ok('mobile photo section has a paste button', await page.locator('#pastePhotoBtn').isVisible());
 
   // Other nav holds language, device note, and the GitHub link.
   await page.locator('.mobile-nav-btn').nth(3).click();
@@ -1113,7 +1170,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.56'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.57'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

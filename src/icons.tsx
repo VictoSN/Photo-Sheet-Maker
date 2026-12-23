@@ -222,6 +222,26 @@ export function IconFlash(props: IconProps) {
   );
 }
 
+export function IconPaste(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M9 4h6M9 4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2" />
+      <path d="M9 4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2 2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2z" />
+      <path d="M9.5 12h5M9.5 16h3" />
+    </Base>
+  );
+}
+
+export function IconWand(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 19L15 9" />
+      <path d="M15 3v3M17.5 5h-3M19 8l.8 2L22 10.8l-2.2.8L19 14l-.8-2.4L16 10.8l2.2-.8z" />
+      <path d="M11 13l.5 1.5L13 15l-1.5.5L11 17l-.5-1.5L9 15l1.5-.5z" />
+    </Base>
+  );
+}
+
 export function IconReset(props: IconProps) {
   return (
     <Base {...props}>

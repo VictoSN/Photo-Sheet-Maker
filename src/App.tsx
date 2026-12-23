@@ -8,7 +8,7 @@ import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconLock, IconMinus, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash,
+  IconGrid, IconImage, IconLock, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -292,12 +292,13 @@ function applyGrayscale(ctx: CanvasRenderingContext2D, tw: number, th: number): 
 /**
  * Build the full transformed photo: rotation and flip only, no cropping.
  * Per-size crop boxes are applied on top of this at draw time. The result
- * is capped at 2400 px on its long side to keep drag previews responsive.
+ * is capped at 2400 px on its long side to keep drag previews responsive,
+ * unless a larger cap is passed for full resolution exports.
  */
-function makeFullCanvas(img: HTMLImageElement, rotation: RotationDeg, flip: boolean): HTMLCanvasElement {
+function makeFullCanvas(img: HTMLImageElement, rotation: RotationDeg, flip: boolean, capPx = 2400): HTMLCanvasElement {
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
-  const cap = Math.min(1, 2400 / Math.max(iw, ih));
+  const cap = Math.min(1, capPx / Math.max(iw, ih));
   const sw = Math.max(1, Math.round(iw * cap));
   const sh = Math.max(1, Math.round(ih * cap));
   const rotated = rotation === 90 || rotation === 270;
@@ -313,6 +314,122 @@ function makeFullCanvas(img: HTMLImageElement, rotation: RotationDeg, flip: bool
   if (flip) rctx.scale(-1, 1);
   rctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
   return rotCanvas;
+}
+
+/**
+ * Remove a solid studio background by flood filling from the borders.
+ * Seeds are border pixels close to one of the four corner colours, and
+ * the fill spreads to similar neighbours, so a subject that merely
+ * touches the edge in a different colour stays intact. Removed pixels
+ * become transparent, with a soft alpha falloff on the boundary so the
+ * chosen background colour does not leave a hard halo. This suits the
+ * plain backdrop photos passport style pictures are taken against.
+ * Complex scenes still belong in an AI remover such as removebg.net.
+ * Capped at 2400 px on its long side like the preview canvas.
+ */
+function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElement | null {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  if (!iw || !ih) return null;
+  const cap = Math.min(1, 2400 / Math.max(iw, ih));
+  const w = Math.max(1, Math.round(iw * cap));
+  const h = Math.max(1, Math.round(ih * cap));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, w, h);
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const px = imageData.data;
+  const patch = Math.max(1, Math.min(8, Math.floor(Math.min(w, h) / 20)));
+  const cornerAvg = (cx: number, cy: number): [number, number, number] => {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = cy; y < cy + patch && y < h; y++) {
+      for (let x = cx; x < cx + patch && x < w; x++) {
+        const i = (y * w + x) * 4;
+        r += px[i]; g += px[i + 1]; b += px[i + 2]; n += 1;
+      }
+    }
+    return n ? [r / n, g / n, b / n] : [0, 0, 0];
+  };
+  const corners: Array<[number, number, number]> = [
+    cornerAvg(0, 0),
+    cornerAvg(w - patch, 0),
+    cornerAvg(0, h - patch),
+    cornerAvg(w - patch, h - patch),
+  ];
+  const cornerDistSq = (i: number): number => {
+    let best = Infinity;
+    for (const [cr, cg, cb] of corners) {
+      const dr = px[i] - cr;
+      const dg = px[i + 1] - cg;
+      const db = px[i + 2] - cb;
+      const d = dr * dr + dg * dg + db * db;
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  const TOL = 42;
+  const SOFT = 96;
+  const count = w * h;
+  const visited = new Uint8Array(count);
+  const queue = new Int32Array(count);
+  let head = 0;
+  let tail = 0;
+  const seed = (p: number) => {
+    if (visited[p] || cornerDistSq(p * 4) > TOL * TOL) return;
+    visited[p] = 1;
+    queue[tail++] = p;
+  };
+  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % w;
+    const y = Math.floor(p / w);
+    const pi = p * 4;
+    const tryAdd = (q: number) => {
+      if (visited[q]) return;
+      const qi = q * 4;
+      if (px[qi + 3] === 0) return;
+      const cd = cornerDistSq(qi);
+      const pr = px[qi] - px[pi];
+      const pg = px[qi + 1] - px[pi + 1];
+      const pb = px[qi + 2] - px[pi + 2];
+      const parentDistSq = pr * pr + pg * pg + pb * pb;
+      if (cd <= TOL * TOL || (parentDistSq <= 18 * 18 && cd <= SOFT * SOFT)) {
+        visited[q] = 1;
+        queue[tail++] = q;
+      }
+    };
+    if (x > 0) tryAdd(p - 1);
+    if (x < w - 1) tryAdd(p + 1);
+    if (y > 0) tryAdd(p - w);
+    if (y < h - 1) tryAdd(p + w);
+  }
+  for (let p = 0; p < count; p++) {
+    const i = p * 4;
+    if (visited[p]) {
+      px[i + 3] = 0;
+      continue;
+    }
+    // Soften the boundary so similar coloured edge pixels blend into
+    // the chosen background instead of leaving a coloured fringe.
+    const x = p % w;
+    const y = Math.floor(p / w);
+    const nearBg = (x > 0 && visited[p - 1]) || (x < w - 1 && visited[p + 1]) ||
+      (y > 0 && visited[p - w]) || (y < h - 1 && visited[p + w]);
+    if (nearBg && px[i + 3] > 0) {
+      const d = Math.sqrt(cornerDistSq(i));
+      if (d < SOFT) {
+        const f = clampNum((d - 30) / (SOFT - 30), 0, 1, 1);
+        px[i + 3] = Math.round(px[i + 3] * f);
+      }
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+  return canvas;
 }
 
 /**
@@ -559,8 +676,10 @@ export default function App() {
     return makeFullCanvas(loadedImage.img, globalCrop.rotation, globalCrop.flip);
   }, [loadedImage, globalCrop.rotation, globalCrop.flip]);
 
+  // PNG keeps transparency, so the editor shows the chosen background
+  // behind a cutout photo instead of JPEG black.
   const fullUrl = useMemo(
-    () => (fullCanvas ? fullCanvas.toDataURL('image/jpeg', 0.9) : null),
+    () => (fullCanvas ? fullCanvas.toDataURL('image/png') : null),
     [fullCanvas],
   );
 
@@ -1091,6 +1210,67 @@ export default function App() {
     };
   }, []);
 
+  /* Paste an image from the clipboard with Ctrl+V. Pastes into text
+     inputs keep their normal text behaviour. */
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            loadRef.current(file, file.name || 'pasted.png');
+          }
+          return;
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
+  /* Paste button for touch devices, which have no Ctrl+V. The async
+     clipboard read needs a user gesture and a secure context. */
+  const pasteFromClipboard = useCallback(async () => {
+    const fail = () => setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+    if (!navigator.clipboard?.read) {
+      fail();
+      return;
+    }
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find((ty) => ty.startsWith('image/'));
+        if (type) {
+          const blob = await item.getType(type);
+          loadImageFile(blob, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
+          return;
+        }
+      }
+      fail();
+    } catch {
+      fail();
+    }
+  }, [loadImageFile]);
+
+  /* In-app solid background removal. The result replaces the loaded
+     photo as a transparent PNG, so the background colour controls and
+     every export then apply to the cutout. */
+  const removeSolidBackgroundNow = useCallback(() => {
+    const current = loadedRef.current;
+    if (!current) return;
+    const canvas = removeSolidBackgroundFromImage(current.img);
+    if (!canvas) return;
+    const base = (current.name || 'photo').replace(/\.[^.]+$/, '');
+    canvas.toBlob((blob) => {
+      if (blob) loadImageFile(blob, `${base}-no-bg.png`);
+    }, 'image/png');
+  }, [loadImageFile]);
+
   const makeSamplePhoto = useCallback(() => {
     const c = document.createElement('canvas');
     c.width = 1200;
@@ -1515,6 +1695,30 @@ export default function App() {
     return canvas;
   }, [dims, layout, sizeById, loadedImage, fullCanvas, globalCrop, whiteBg, backgroundColor, guides, gapGuides, gapMM, colorMode]);
 
+  /**
+   * Export the single edited photo as a PNG at full source resolution.
+   * Rotation, flip, the crop box, the background colour, and the colour
+   * mode all apply through the same tile renderer the sheet uses.
+   */
+  const onExportPhoto = () => {
+    if (!loadedImage) return;
+    const src = makeFullCanvas(loadedImage.img, globalCrop.rotation, globalCrop.flip, Number.MAX_SAFE_INTEGER);
+    const box = resolveBox(selectedSize, globalCrop, src.width, src.height);
+    const tw = Math.max(1, Math.round(box.wFrac * src.width));
+    const th = Math.max(1, Math.round(box.hFrac * src.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = tw;
+    canvas.height = th;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    drawBoxToCanvas(ctx, src, box, whiteBg, backgroundColor, tw, th, colorMode === 'grayscale');
+    const base = (loadedImage.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+    canvas.toBlob((blob) => {
+      if (blob) downloadBlob(blob, `${base}-edited.png`);
+      setNotice(t('exportedPhoto'));
+    }, 'image/png');
+  };
+
   const onDownloadPng = () => {
     const canvas = buildExportCanvas();
     canvas.toBlob((blob) => {
@@ -1658,6 +1862,9 @@ export default function App() {
                 <button type="button" id="cameraBtn" className="btn" onClick={(e) => { e.stopPropagation(); void openCamera(); }}>
                   <IconCamera size={16} /> {t('takePhoto')}
                 </button>
+                <button type="button" id="pastePhotoBtn" className="btn" onClick={(e) => { e.stopPropagation(); void pasteFromClipboard(); }}>
+                  <IconPaste size={16} /> {t('pastePhoto')}
+                </button>
               </div>
               <p className="hint">{t('orSample')}</p>
               <button type="button" id="sampleBtn" className="btn btn-ghost" onClick={(e) => { e.stopPropagation(); makeSamplePhoto(); }}>
@@ -1745,6 +1952,17 @@ export default function App() {
                 />
               </div>
             )}
+            <div className="btn-row">
+              <button
+                type="button"
+                id="removeSolidBgBtn"
+                className="btn btn-small"
+                disabled={!loadedImage}
+                onClick={() => removeSolidBackgroundNow()}
+              >
+                <IconWand size={15} /> {t('removeSolidBg')}
+              </button>
+            </div>
             <p className="bg-remove-link">
               <IconExternal size={14} />
               <a href="https://removebg.net/" target="_blank" rel="noreferrer">{t('removeBackground')}</a>
@@ -1789,7 +2007,10 @@ export default function App() {
               onPointerUp={endPointer}
               onPointerCancel={endPointer}
             >
-              <div className="crop-window">
+              <div
+                className="crop-window"
+                style={whiteBg ? { backgroundColor: backgroundColor, backgroundImage: 'none' } : undefined}
+              >
                 {loadedImage && fullUrl && (
                   <img
                     id="cropImg"
@@ -1908,6 +2129,15 @@ export default function App() {
                 }}
               >
                 <IconRotate size={15} /> {t('rotate')}
+              </button>
+              <button
+                type="button"
+                id="exportPhotoBtn"
+                className="btn btn-small"
+                disabled={!loadedImage}
+                onClick={() => onExportPhoto()}
+              >
+                <IconDownload size={15} /> {t('exportPhoto')}
               </button>
             </div>
           </section>
