@@ -1947,16 +1947,16 @@ export default function App() {
               <span>{t('cutGuides')}</span>
             </label>
             <label className="check">
-              <input type="checkbox" id="whiteBgToggle" checked={whiteBg} onChange={(e) => update({ whiteBg: e.target.checked })} />
-              <span>{t('whiteBg')}</span>
-            </label>
-            <label className="check">
               <input type="checkbox" id="gapGuidesToggle" checked={gapGuides} onChange={(e) => update({ gapGuides: e.target.checked })} />
               <span>{t('gapGuides')}</span>
             </label>
             <label className="check">
               <input type="checkbox" id="optimizePackingToggle" checked={optimizePacking} onChange={(e) => update({ optimizePacking: e.target.checked })} />
               <span>{t('optimizePacking')}</span>
+            </label>
+            <label className="check">
+              <input type="checkbox" id="whiteBgToggle" checked={whiteBg} onChange={(e) => update({ whiteBg: e.target.checked })} />
+              <span>{t('whiteBg')}</span>
             </label>
           </section>
 
