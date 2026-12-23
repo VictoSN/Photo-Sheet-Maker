@@ -380,6 +380,19 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 41: AGENTS.md session rules file
+
+New sessions were losing the working rules established in chat, so they are
+now written down in a root `AGENTS.md` that coding agents pick up
+automatically. It records the phase workflow (one phase per commit, push after
+every phase, phase number is the next integer after the highest in git log),
+the version bump rule (sub-version equals phase number, updated in
+`src/version.ts`, `package.json`, and the e2e assertion in the same commit),
+the TODO and NOTES update duties, the no em dash or semicolon style rule, and
+the standing invariants for layout math, print sizing, the crop model, camera
+delegation, i18n coverage, PWA updates, and GitHub Pages deployment. The
+AGENTS.md file itself ships as Phase 41 with the version bumped to v1.41.
+
 ## Update - Phase 40: mobile Take Photo delegates to the system camera app
 
 The Phase 38 flash toggle drives the `torch` MediaTrackConstraint, which
