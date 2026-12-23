@@ -24,7 +24,10 @@ in your browser.
   fills the transparent areas of a photo with that colour in the crop
   editor (behind the photo rectangle only, with the checkerboard kept
   in the frame margins so the photo bounds stay clear), the preview, the
-  print output, and both exports. A built-in Remove background button
+  print output, and both exports. The White paper background toggle in
+  the Paper section only changes the surrounding sheet (white, or the
+  checkerboard in the preview when off), never the photos themselves.
+  A built-in Remove background button
   flood fills plain studio backdrops to transparency on the device, and
   an Alternative remover link to removebg.net remains for complex photos
   where an AI cutout is needed.

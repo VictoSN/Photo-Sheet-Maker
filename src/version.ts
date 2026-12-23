@@ -1,6 +1,6 @@
 /**
  * Display version shown in the Other section.
- * Bump the sub version with each shipped phase (Phase 58 shows v1.58).
+ * Bump the sub version with each shipped phase (Phase 59 shows v1.59).
  */
-export const APP_VERSION = '1.58';
+export const APP_VERSION = '1.59';
 export const APP_VERSION_LABEL = `v${APP_VERSION}`;

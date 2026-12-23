@@ -442,7 +442,6 @@ function drawBoxToCanvas(
   ctx: CanvasRenderingContext2D,
   full: HTMLCanvasElement,
   box: ResolvedBox,
-  whiteBg: boolean,
   backgroundColor: string,
   tw: number,
   th: number,
@@ -455,10 +454,10 @@ function drawBoxToCanvas(
   const sx = clampNum((box.cx - box.wFrac / 2) * fw, 0, Math.max(0, fw - sw), 0);
   const sy = clampNum((box.cy - box.hFrac / 2) * fh, 0, Math.max(0, fh - sh), 0);
   ctx.clearRect(0, 0, tw, th);
-  if (whiteBg) {
-    ctx.fillStyle = backgroundColor;
-    ctx.fillRect(0, 0, tw, th);
-  }
+  // The photo fill always applies. The white paper toggle only affects
+  // the surrounding sheet, never the photos themselves (Phase 59).
+  ctx.fillStyle = backgroundColor;
+  ctx.fillRect(0, 0, tw, th);
   const srcAspect = sw / Math.max(1, sh);
   const dstAspect = tw / Math.max(1, th);
   let csx = sx;
@@ -848,12 +847,12 @@ export default function App() {
       const ctx = canvas.getContext('2d');
       if (!ctx) continue;
       const box = resolveBox(size, globalCrop, fullCanvas.width, fullCanvas.height);
-      drawBoxToCanvas(ctx, fullCanvas, box, whiteBg, backgroundColor, pxW, pxH, colorMode === 'grayscale');
+      drawBoxToCanvas(ctx, fullCanvas, box, backgroundColor, pxW, pxH, colorMode === 'grayscale');
       map.set(size.id, canvas.toDataURL('image/jpeg', 0.88));
     }
     previewCacheRef.current = map;
     return map;
-  }, [fullCanvas, sizes, globalCrop, whiteBg, backgroundColor, colorMode, draggingCrop]);
+  }, [fullCanvas, sizes, globalCrop, backgroundColor, colorMode, draggingCrop]);
 
   /* dynamic @page size for exact-mm printing */
   useEffect(() => {
@@ -1655,7 +1654,7 @@ export default function App() {
         const tctx = tileCanvas.getContext('2d');
         if (tctx) {
           const box = resolveBox(size, globalCrop, fullCanvas.width, fullCanvas.height);
-          drawBoxToCanvas(tctx, fullCanvas, box, whiteBg, backgroundColor, w, h, colorMode === 'grayscale');
+          drawBoxToCanvas(tctx, fullCanvas, box, backgroundColor, w, h, colorMode === 'grayscale');
           ctx.drawImage(tileCanvas, x, y);
         }
       } else {
@@ -1711,7 +1710,7 @@ export default function App() {
     canvas.height = th;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    drawBoxToCanvas(ctx, src, box, whiteBg, backgroundColor, tw, th, colorMode === 'grayscale');
+    drawBoxToCanvas(ctx, src, box, backgroundColor, tw, th, colorMode === 'grayscale');
     const base = (loadedImage.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
     canvas.toBlob((blob) => {
       if (blob) downloadBlob(blob, `${base}-edited.png`);
@@ -1918,11 +1917,10 @@ export default function App() {
               onChange={(e) => {
                 const v = e.target.value as 'white' | 'red' | 'blue' | 'custom';
                 if (v === 'custom') {
-                  update({ backgroundMode: 'custom', whiteBg: true });
+                  update({ backgroundMode: 'custom' });
                 } else {
                   update({
                     backgroundMode: v,
-                    whiteBg: true,
                     backgroundColor: v === 'white' ? '#ffffff' : v === 'red' ? '#ff0000' : '#0000ff',
                   });
                 }
@@ -1939,7 +1937,7 @@ export default function App() {
                   type="color"
                   id="bgCustomColor"
                   value={/^#[0-9a-fA-F]{6}$/.test(backgroundColor) ? backgroundColor : '#ffffff'}
-                  onChange={(e) => update({ backgroundColor: e.target.value, whiteBg: true })}
+                  onChange={(e) => update({ backgroundColor: e.target.value })}
                   style={{ width: '100%' }}
                 />
                 <input
@@ -1947,7 +1945,7 @@ export default function App() {
                   id="bgHex"
                   placeholder="#ff0000"
                   value={backgroundColor || '#ffffff'}
-                  onChange={(e) => update({ backgroundColor: e.target.value, whiteBg: true })}
+                  onChange={(e) => update({ backgroundColor: e.target.value })}
                   style={{ width: '100%' }}
                 />
               </div>
@@ -2009,11 +2007,11 @@ export default function App() {
             >
               <div className="crop-window">
                 {/* The chosen background colour covers only the photo
-                    rectangle itself. The frame margins keep the
-                    checkerboard, so the photo bounds stay obvious, and
-                    with replacement off the checkerboard also shows
-                    behind transparent parts of the photo. */}
-                {loadedImage && whiteBg && displayRect && (
+                    rectangle itself, regardless of the white paper
+                    toggle, which only affects the surrounding sheet.
+                    The frame margins keep the checkerboard, so the
+                    photo bounds stay obvious. */}
+                {loadedImage && displayRect && (
                   <div
                     className="crop-photo-bg"
                     style={{
@@ -2562,6 +2560,14 @@ export default function App() {
                   width: `${dims.wMM}mm`,
                   height: `${dims.hMM}mm`,
                   transform: `scale(${previewScale})`,
+                  // The white toggle affects only the surrounding paper.
+                  // Off shows the checkerboard sheet in the preview.
+                  // Print CSS still forces a plain white page.
+                  ...(whiteBg ? {} : {
+                    backgroundColor: '#fffaf0',
+                    backgroundImage: 'repeating-conic-gradient(#eadfc9 0% 25%, #fffaf0 0% 50%)',
+                    backgroundSize: '14px 14px',
+                  }),
                 }}
               >
                 {layout.items.map((item) => {
@@ -2571,7 +2577,6 @@ export default function App() {
                     'tile',
                     item.fitsOnPage ? '' : 'not-fit',
                     guides ? 'guides' : '',
-                    !whiteBg && loadedImage ? 'transparent-bg' : '',
                     colorMode === 'grayscale' && loadedImage ? 'grayscale' : '',
                     loadedImage ? '' : 'placeholder',
                   ]

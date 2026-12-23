@@ -470,7 +470,11 @@ try {
   ok('crop editor shows the chosen background only behind the photo', cropBg.bgColor === 'rgb(255, 0, 0)' && cropBg.rectMatchesImg && cropBg.winHasChecker && cropBg.isPng, JSON.stringify(cropBg));
   await page.locator('#whiteBgToggle').click();
   await page.waitForTimeout(200);
-  ok('crop editor background colour gone when replacement is off', await page.evaluate(() => document.querySelector('.crop-photo-bg') === null));
+  const paperOff = await page.evaluate(() => ({
+    photoBg: document.querySelector('.crop-photo-bg') ? getComputedStyle(document.querySelector('.crop-photo-bg')).backgroundColor : null,
+    pageChecker: getComputedStyle(document.getElementById('page')).backgroundImage.includes('conic-gradient'),
+  }));
+  ok('white paper off keeps photo background and checks the sheet', paperOff.photoBg === 'rgb(255, 0, 0)' && paperOff.pageChecker, JSON.stringify(paperOff));
   await page.locator('#whiteBgToggle').click();
   await page.waitForTimeout(200);
   await page.selectOption('#bgSelect', 'custom');
@@ -532,6 +536,34 @@ try {
   await page.waitForTimeout(300);
   const solidAfter = await cornerPixel();
   ok('solid background removal makes the backdrop transparent', solidAfter.r > 200 && solidAfter.g > 200 && solidAfter.b > 200, JSON.stringify(solidAfter));
+  await page.click('#sampleBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForTimeout(200);
+
+  // Phase 59 regression: a saved colour must show on a newly inserted
+  // photo after reload even when the white paper toggle was left off
+  await page.selectOption('#bgSelect', 'red');
+  await page.locator('#whiteBgToggle').click();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.waitForSelector('.size-row');
+  await page.waitForTimeout(300);
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+    const x = c.getContext('2d');
+    x.fillStyle = '#0000ff'; x.fillRect(75, 75, 50, 50);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'transparent2.png', { type: 'image/png' });
+    const dt = new DataTransfer(); dt.items.add(file);
+    document.getElementById('dropZone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('transparent2.png'));
+  await page.waitForSelector('.tile img');
+  await page.waitForTimeout(300);
+  const reloadedCorner = await cornerPixel();
+  ok('saved background colour shows after reload with white paper off', reloadedCorner.r > 200 && reloadedCorner.g < 80 && reloadedCorner.b < 80, JSON.stringify(reloadedCorner));
+  await page.locator('#whiteBgToggle').click();
+  await page.selectOption('#bgSelect', 'white');
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(200);
@@ -1185,7 +1217,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.58'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.59'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

@@ -365,3 +365,9 @@
 - [x] With background replacement off, show no colour fill in the crop editor at all, only the checkerboard behind transparent photo areas
 - [x] Rename the in-app button to Remove background and the removebg.net link to Alternative remover in all 15 languages
 - [x] E2E covers the photo sized crop background, its absence with replacement off, version bumped to v1.58
+
+## Phase 59 - White paper toggle affects only the sheet, saved colour after reload fixed
+- [x] Always fill transparent photo areas with the chosen background colour in the crop editor, the tiles, printing, and both exports, regardless of the white paper toggle
+- [x] Limit the toggle to the surrounding paper, showing the checkerboard sheet in the preview when off and a white page fill in the PNG export, and rename its label to White paper background in all 15 languages
+- [x] Fix a saved background colour not showing on a photo inserted after a reload when the toggle had been left off, which was the same gate persisting across sessions and only clearing when the colour was re-picked
+- [x] E2E covers the photo background staying on with the toggle off and the reload with a saved red colour, version bumped to v1.59

@@ -380,6 +380,35 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 59: white paper toggle affects only the sheet, saved colour after reload fixed
+
+Phase 58 took the correction the wrong way on the toggle. The user
+clarified that switching the replacement toggle off must keep the
+background colour on the cropped image itself, and that the checkbox
+should only affect the surrounding paper. The tile renderer therefore
+no longer takes the toggle at all and always fills transparent photo
+areas with the chosen colour, in the crop editor, the live tiles,
+HTML printing, the sheet PNG and PDF, and the single photo export.
+The toggle now controls only the sheet around the photos. On it shows
+the plain white page, and off shows the checkerboard sheet in the
+preview and leaves the exported PNG margins transparent. Printed
+output still forces a plain white page because physical paper has no
+transparency. The label changed from Replace background with white to
+White paper background in all 15 languages so the control no longer
+promises to change the photos.
+
+This was also the root cause of the saved colour bug. Choosing a
+colour used to force the toggle back on, but unticking it later
+persisted off across a reload, so a photo inserted after refreshing
+got no fill even though the dropdown still showed the saved colour.
+Re-picking the colour forced the toggle on again, which is why that
+seemed to fix it. With the fill no longer gated on the toggle at all,
+the persisted colour applies to the next inserted photo immediately.
+E2E now asserts the crop editor keeps its red backing with the toggle
+off while the sheet goes checkerboard, and replays the reported
+sequence of choosing red, unticking, reloading, and inserting a
+transparent photo that must come up red with no dropdown interaction.
+
 ## Update - Phase 58: crop background confined to the photo, remover renamed
 
 Phase 57 filled the whole crop editor frame with the chosen colour,
