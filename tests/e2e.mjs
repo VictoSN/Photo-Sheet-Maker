@@ -342,6 +342,14 @@ try {
   const aspectAfterReset = await boxAspect();
   ok('reset keeps the chosen crop ratio', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === '43' &&
     aspectAfterReset > 1.27 && aspectAfterReset < 1.4, String(aspectAfterReset));
+  const masksInsidePhoto = await page.evaluate(() => {
+    const img = document.getElementById('cropImg').getBoundingClientRect();
+    return [...document.querySelectorAll('.crop-mask')].every((m) => {
+      const r = m.getBoundingClientRect();
+      return r.left >= img.left - 1 && r.top >= img.top - 1 && r.right <= img.right + 1 && r.bottom <= img.bottom + 1;
+    });
+  });
+  ok('crop masks dim only the photo, never the frame margins', masksInsidePhoto);
 
   // Phase 47: a size added after cropping inherits the current crop
   await page.selectOption('#cropRatioSelect', '34');
@@ -877,7 +885,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.47'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.48'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

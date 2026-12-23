@@ -90,7 +90,8 @@ clean) before starting work. Never guess the phase number.
   global. The editor is a fixed 4:3 frame with protruding pill and corner
   handles, the photo display never changes size while cropping, and the
   surrounding area is dimmed with masks clipped inside the editor window
-  only.
+  only, with the dimming masks clipped to the displayed photo rectangle so
+  the frame margins are never darkened.
 - Camera: on mobile Take Photo delegates to the system camera app through the
   capture file input, which owns flash, HDR, and focus. Web pages cannot control
   that flash. The in-app `getUserMedia` camera remains for desktop, with a flash

@@ -274,6 +274,10 @@
 - [x] Seed the shared crop box onto sizes created by preset buttons, custom size, and built-in or user presets, and fall back to any stored shared box when resolving a size with no box of its own
 - [x] E2E crops first, adds a 4x3 size second, and asserts the new size stored the chosen ratio, version bumped to v1.47
 
+## Phase 48 - Crop masks dim only the photo, not the frame margins
+- [x] Clip the four dimming masks to the displayed photo rectangle so the checkerboard margins beside the photo stay undimmed, removing the leftover dark overlay seen after reset when the box covers the whole photo
+- [x] E2E asserts every mask stays inside the photo rectangle after a reset, version bumped to v1.48
+
 ## Phase 27 - Android print size fix
 - [x] Route Android print through the exact-size PDF (opened in a new tab, download fallback if blocked) with an explanatory notice
 - [x] Convert page and tile dimensions from mm to reference px on beforeprint for the HTML print path, restored on afterprint

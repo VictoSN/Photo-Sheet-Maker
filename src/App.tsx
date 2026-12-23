@@ -1673,14 +1673,24 @@ export default function App() {
                     style={cropImgStyle}
                   />
                 )}
-                {selectedBox && cropBoxStyle && (
-                  <>
-                    <div className="crop-mask" style={{ left: 0, top: 0, width: '100%', height: cropBoxStyle.top }} />
-                    <div className="crop-mask" style={{ left: 0, top: (cropBoxStyle.top as number) + (cropBoxStyle.height as number), width: '100%', height: `calc(100% - ${(cropBoxStyle.top as number) + (cropBoxStyle.height as number)}px)` }} />
-                    <div className="crop-mask" style={{ left: 0, top: cropBoxStyle.top, width: cropBoxStyle.left, height: cropBoxStyle.height }} />
-                    <div className="crop-mask" style={{ left: (cropBoxStyle.left as number) + (cropBoxStyle.width as number), top: cropBoxStyle.top, width: `calc(100% - ${(cropBoxStyle.left as number) + (cropBoxStyle.width as number)}px)`, height: cropBoxStyle.height }} />
-                  </>
-                )}
+                {selectedBox && cropBoxStyle && displayRect && (() => {
+                  // Dim only the photo outside the crop box. The frame
+                  // margins beside the photo stay undimmed, so a full-photo
+                  // box (right after reset) shows no darkened overlay.
+                  const bx = cropBoxStyle.left as number;
+                  const by = cropBoxStyle.top as number;
+                  const bw = cropBoxStyle.width as number;
+                  const bh = cropBoxStyle.height as number;
+                  const { ox, oy, dw, dh } = displayRect;
+                  return (
+                    <>
+                      <div className="crop-mask" style={{ left: ox, top: oy, width: dw, height: Math.max(0, by - oy) }} />
+                      <div className="crop-mask" style={{ left: ox, top: by + bh, width: dw, height: Math.max(0, oy + dh - (by + bh)) }} />
+                      <div className="crop-mask" style={{ left: ox, top: by, width: Math.max(0, bx - ox), height: bh }} />
+                      <div className="crop-mask" style={{ left: bx + bw, top: by, width: Math.max(0, ox + dw - (bx + bw)), height: bh }} />
+                    </>
+                  );
+                })()}
               </div>
               {loadedImage && selectedBox && (
                 <div

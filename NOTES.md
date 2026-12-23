@@ -380,6 +380,20 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 48: crop masks dim only the photo, not the frame margins
+
+After a reset the crop box covers the whole photo again, yet darkened
+bands remained beside the photo. The four mask elements were sized from
+the frame edges, so they also dimmed the checkerboard margins where the
+photo does not fill the fixed 4:3 editor frame. That made a reset photo
+look inset inside a dark overlay, as if it were still cropped. The masks
+are now clipped to the displayed photo rectangle. They dim only photo
+area outside the crop box. A kept non-Native ratio still dims the photo
+outside that ratio framing by design, since reset preserves the chosen
+ratio. Reproduced headlessly by cropping with a real mouse drag, pressing
+Reset, and comparing mask rectangles against the photo rectangle before
+and after the fix.
+
 ## Update - Phase 47: sizes added after cropping inherit the crop
 
 Cropping mirrored the shared box onto every size that existed at crop
