@@ -430,3 +430,12 @@
 - [x] Remove the touch and hold paste hint text from the paste panel and remove the `pasteHint` key from all 15 languages
 - [x] Keep the paste field, error notice, Choose photo, Close, direct clipboard read, and ?pastedebug diagnostics unchanged
 - [x] E2E asserts the paste field opens on desktop and touch without instruction text, version bumped to v1.68
+
+## Phase 70 - Colour switch, remove local remover, mobile crop and back button fixes
+- [x] Replace the Color and Grayscale chips with one switch toggle whose knob sits on the active side and whose active label is filled
+- [x] Delete the local background remover, its AI model path, its backdrop flood fill, its speckle cleanup, its strings in all 15 languages, its tests, and the imgly dependency, keeping only the Alternative remover link to removebg.net
+- [x] Put the mobile crop controls (Zoom slider with its label, Reset, Flip, Rotate, Export, View) below the crop preview again, matching desktop
+- [x] Make the mobile crop editor slightly narrower (80 percent of the card, centred) so the bare sides can be pressed to scroll the sheet
+- [x] Opening a mobile sheet pushes a history entry so the back button closes the sheet instead of leaving the app, and closing through the UI consumes that entry
+- [x] Save the loaded photo in IndexedDB on the device only and restore it on load, so a reload or accidental exit does not clear the images
+- [x] E2E covers the switch knob and checked state, the absence of the local remover, controls below the preview with the Zoom label, the narrower editor, back button closing the sheet, and the photo surviving a reload, version bumped to v1.70

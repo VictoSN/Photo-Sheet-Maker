@@ -1,5 +1,47 @@
 # NOTES - autonomous build log
 
+## Update - Phase 70: colour switch, local remover deleted, mobile back button and photo restore
+
+The Color and Grayscale chips are replaced by one switch styled
+toggle. The old chips used aria-pressed but the stylesheet only
+styled aria-selected, so the active mode never looked active. The
+toggle is a role switch button whose knob sits on the active side
+and whose active label is filled in terracotta.
+
+The local background remover is deleted entirely. That removes the
+button and its warning sentence, the lazy imgly AI model path, the
+backdrop flood fill fallback, the cutout speckle cleanup module and
+its unit test, the wand icon, the five remover only strings in all
+15 languages, and the @imgly/background-removal dependency. The
+Alternative remover link to removebg.net stays as the only route
+for removing a background, and the user loads the downloaded cutout
+with Choose photo.
+
+On mobile the crop controls move back below the crop preview in
+normal document order, like desktop, and the Zoom label next to the
+slider is shown again. The forced above preview ordering and the
+hidden label from Phase 33 are gone. The crop editor is now 80
+percent of the card width and centred on narrow screens, leaving
+bare side strips that a thumb can press to scroll the sheet.
+
+Opening a mobile sheet now pushes a history entry. The system back
+button lands in a popstate handler that closes the sheet instead of
+leaving the app. Closing through the navbar toggle, the close
+button, or the backdrop consumes the pushed entry with
+history.back(). Switching between sheet sections reuses the one
+entry. To cover an exit that still happens anyway, every loaded
+photo is saved as a blob in IndexedDB on the device only and
+restored on the next load, replacing the saved copy each time a new
+photo loads. The photo is still never uploaded. AGENTS.md and the
+README privacy section are updated for this change.
+
+Verified with unit tests, typecheck, build and the e2e suite. E2E
+covers the switch knob position and checked state, the absence of
+the remover button and warning, controls below the preview with
+the Zoom label visible, the narrower centred editor, back closing
+the sheet with the photo still loaded, and the photo surviving a
+full reload.
+
 ## Update - Phase 69: delete the paste panel entirely
 
 The paste panel, its editable sink, its styles, and the ?pastedebug

@@ -6,10 +6,9 @@ import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
 import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
-import { cleanCutoutAlpha } from './cutoutClean';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand, IconExpand, IconChevron,
+  IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconExpand, IconChevron,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -318,249 +317,6 @@ function makeFullCanvas(img: HTMLImageElement, rotation: RotationDeg, flip: bool
 }
 
 /**
- * Remove a plain studio background in three steps.
- *
- * 1. Fit a smooth colour surface (constant, linear, and quadratic terms
- *    in x and y, solved by least squares) to samples along the photo
- *    borders. Real backdrops are rarely one flat colour. Lighting
- *    falls off towards the edges and corners, so a single reference
- *    colour misses the far side of a gradient. The fitted surface
- *    predicts the backdrop colour at every pixel instead.
- * 2. Flood fill from border pixels that match the surface, spreading
- *    to neighbours that match the surface or walk gradually away from
- *    a similar parent pixel. The tolerance adapts to how noisy the
- *    border samples actually are, so JPEG artefacts and sensor noise
- *    on a clean backdrop do not need a loose fixed threshold that
- *    would eat pale subjects. A subject touching the border in a
- *    different colour is never seeded, so it stays intact. A majority
- *    pass then clears isolated speckles in both directions.
- * 3. Soften the boundary. Pixels next to the cut get an alpha from
- *    their distance to the modelled backdrop colour, and their colour
- *    is unblended against that modelled colour, which removes most of
- *    the pale fringe a hard cut leaves on hair and edges.
- *
- * This suits plain backdrop passport style photos. Busy scenes, hair
- * against clutter, and reflections still belong in an AI remover such
- * as the alternative remover link. Processing is local and capped at
- * 2400 px on its long side like the preview canvas.
- */
-function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElement | null {
-  const iw = img.naturalWidth;
-  const ih = img.naturalHeight;
-  if (!iw || !ih) return null;
-  const cap = Math.min(1, 2400 / Math.max(iw, ih));
-  const w = Math.max(1, Math.round(iw * cap));
-  const h = Math.max(1, Math.round(ih * cap));
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, w, h);
-  const imageData = ctx.getImageData(0, 0, w, h);
-  const px = imageData.data;
-
-  // --- 1. Fit the backdrop colour surface to border samples. ---
-  const basis = (x: number, y: number, out: number[]): void => {
-    const xn = w > 1 ? (x / (w - 1)) * 2 - 1 : 0;
-    const yn = h > 1 ? (y / (h - 1)) * 2 - 1 : 0;
-    out[0] = 1; out[1] = xn; out[2] = yn;
-    out[3] = xn * yn; out[4] = xn * xn; out[5] = yn * yn;
-  };
-  const sampleIdx: number[] = [];
-  const perimeter = 2 * (w + h);
-  const step = Math.max(1, Math.floor(perimeter / 2400));
-  for (let x = 0; x < w; x += step) {
-    sampleIdx.push(x);
-    sampleIdx.push((h - 1) * w + x);
-  }
-  for (let y = 0; y < h; y += step) {
-    sampleIdx.push(y * w);
-    sampleIdx.push(y * w + w - 1);
-  }
-  // Normal equations with three right hand sides, one per channel.
-  const M = new Float64Array(36);
-  const B = new Float64Array(18);
-  const bv = new Array<number>(6).fill(0);
-  for (const p of sampleIdx) {
-    const x = p % w;
-    const y = Math.floor(p / w);
-    basis(x, y, bv);
-    const i = p * 4;
-    for (let r = 0; r < 6; r++) {
-      for (let c = 0; c < 6; c++) M[r * 6 + c] += bv[r] * bv[c];
-      B[r * 3] += bv[r] * px[i];
-      B[r * 3 + 1] += bv[r] * px[i + 1];
-      B[r * 3 + 2] += bv[r] * px[i + 2];
-    }
-  }
-  // Gauss-Jordan elimination with partial pivoting.
-  const A = new Float64Array(54);
-  for (let r = 0; r < 6; r++) {
-    for (let c = 0; c < 6; c++) A[r * 9 + c] = M[r * 6 + c];
-    for (let c = 0; c < 3; c++) A[r * 9 + 6 + c] = B[r * 3 + c];
-  }
-  for (let col = 0; col < 6; col++) {
-    let piv = col;
-    for (let r = col + 1; r < 6; r++) {
-      if (Math.abs(A[r * 9 + col]) > Math.abs(A[piv * 9 + col])) piv = r;
-    }
-    if (piv !== col) {
-      for (let c = 0; c < 9; c++) {
-        const tmp = A[col * 9 + c];
-        A[col * 9 + c] = A[piv * 9 + c];
-        A[piv * 9 + c] = tmp;
-      }
-    }
-    const div = A[col * 9 + col];
-    if (Math.abs(div) < 1e-12) continue;
-    for (let c = 0; c < 9; c++) A[col * 9 + c] /= div;
-    for (let r = 0; r < 6; r++) {
-      if (r === col) continue;
-      const factor = A[r * 9 + col];
-      if (factor === 0) continue;
-      for (let c = 0; c < 9; c++) A[r * 9 + c] -= factor * A[col * 9 + c];
-    }
-  }
-  const coeff = new Float64Array(18);
-  for (let r = 0; r < 6; r++) {
-    for (let c = 0; c < 3; c++) coeff[r * 3 + c] = A[r * 9 + 6 + c];
-  }
-  const modelColor = (x: number, y: number, out: number[]): void => {
-    basis(x, y, bv);
-    for (let ch = 0; ch < 3; ch++) {
-      let s = 0;
-      for (let k = 0; k < 6; k++) s += bv[k] * coeff[k * 3 + ch];
-      out[ch] = s;
-    }
-  };
-  const mdBuf = [0, 0, 0];
-  const modelDistSq = (p: number): number => {
-    const x = p % w;
-    const y = Math.floor(p / w);
-    modelColor(x, y, mdBuf);
-    const i = p * 4;
-    const dr = px[i] - mdBuf[0];
-    const dg = px[i + 1] - mdBuf[1];
-    const db = px[i + 2] - mdBuf[2];
-    return dr * dr + dg * dg + db * db;
-  };
-
-  // Tolerance from how well the surface explains the border itself.
-  const residuals = sampleIdx.map((p) => Math.sqrt(modelDistSq(p))).sort((a, b) => a - b);
-  const p90 = residuals.length ? residuals[Math.min(residuals.length - 1, Math.floor(residuals.length * 0.9))] : 20;
-  const TOL = clampNum(p90 * 1.9 + 8, 30, 72, 42);
-
-  // --- 2. Flood fill from matching border pixels. ---
-  const count = w * h;
-  const visited = new Uint8Array(count);
-  const queue = new Int32Array(count);
-  let head = 0;
-  let tail = 0;
-  const seed = (p: number) => {
-    if (visited[p] || px[p * 4 + 3] === 0 || modelDistSq(p) > TOL * TOL) return;
-    visited[p] = 1;
-    queue[tail++] = p;
-  };
-  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
-  for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
-  while (head < tail) {
-    const p = queue[head++];
-    const x = p % w;
-    const y = Math.floor(p / w);
-    const pi = p * 4;
-    const tryAdd = (q: number) => {
-      if (visited[q]) return;
-      const qi = q * 4;
-      if (px[qi + 3] === 0) return;
-      const md = modelDistSq(q);
-      const pr = px[qi] - px[pi];
-      const pg = px[qi + 1] - px[pi + 1];
-      const pb = px[qi + 2] - px[pi + 2];
-      const parentDistSq = pr * pr + pg * pg + pb * pb;
-      const walkTol = Math.max(12, TOL * 0.4);
-      if (md <= TOL * TOL || (parentDistSq <= walkTol * walkTol && md <= (TOL * 2.1) * (TOL * 2.1))) {
-        visited[q] = 1;
-        queue[tail++] = q;
-      }
-    };
-    if (x > 0) tryAdd(p - 1);
-    if (x < w - 1) tryAdd(p + 1);
-    if (y > 0) tryAdd(p - w);
-    if (y < h - 1) tryAdd(p + w);
-  }
-
-  // Majority pass. Isolated kept pixels inside the backdrop and
-  // isolated removed speckles inside the subject both flip.
-  const before = visited.slice();
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const p = y * w + x;
-      let neighbours = 0;
-      let total = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          if (dx === 0 && dy === 0) continue;
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          total++;
-          if (before[ny * w + nx]) neighbours++;
-        }
-      }
-      if (!before[p] && total > 0 && neighbours >= total - 1 && modelDistSq(p) <= (TOL * 2) * (TOL * 2)) {
-        visited[p] = 1;
-      } else if (before[p] && neighbours <= 1 && modelDistSq(p) > TOL * TOL) {
-        visited[p] = 0;
-      }
-    }
-  }
-
-  // --- 3. Alpha falloff with colour unblending on the boundary. ---
-  const mc = [0, 0, 0];
-  for (let p = 0; p < count; p++) {
-    const i = p * 4;
-    if (visited[p]) {
-      px[i + 3] = 0;
-      continue;
-    }
-    if (px[i + 3] === 0) continue;
-    const x = p % w;
-    const y = Math.floor(p / w);
-    const nearBg = (x > 0 && visited[p - 1]) || (x < w - 1 && visited[p + 1]) ||
-      (y > 0 && visited[p - w]) || (y < h - 1 && visited[p + w]);
-    if (!nearBg) continue;
-    modelColor(x, y, mc);
-    const dr = px[i] - mc[0];
-    const dg = px[i + 1] - mc[1];
-    const db = px[i + 2] - mc[2];
-    const d = Math.sqrt(dr * dr + dg * dg + db * db);
-    const aFrac = clampNum((d - TOL * 0.5) / (TOL * 1.5), 0, 1, 1);
-    if (aFrac >= 1) continue;
-    px[i + 3] = Math.round(px[i + 3] * aFrac);
-    if (aFrac > 0.05) {
-      // Undo the blend with the backdrop colour so the surviving
-      // edge pixels carry subject colour, not a pale halo.
-      for (let ch = 0; ch < 3; ch++) {
-        const fg = (px[i + ch] - (1 - aFrac) * mc[ch]) / aFrac;
-        px[i + ch] = Math.round(clampNum(fg, 0, 255, px[i + ch]));
-      }
-    }
-  }
-  ctx.putImageData(imageData, 0, 0);
-  return canvas;
-}
-
-/** Remove disconnected alpha speckles from a cutout canvas. */
-function cleanCanvasSpeckles(canvas: HTMLCanvasElement): void {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  cleanCutoutAlpha(imageData.data, canvas.width, canvas.height);
-  ctx.putImageData(imageData, 0, 0);
-}
-
-/**
  * Draw the crop box into a tile, cover-fit and centred. When the crop
  * ratio matches the tile size the box fills the tile exactly. Otherwise
  * the box is zoomed until it covers the tile and the overflow is cropped
@@ -657,6 +413,46 @@ function NumberField({ id, value, min, max, step = 1, className, ariaLabel, onCo
   );
 }
 
+/* The loaded photo is kept in IndexedDB on this device only, so an
+   accidental exit or reload on mobile does not lose it. It is never
+   uploaded. A newly loaded photo replaces the saved one. */
+const PHOTO_DB = 'photoSheetMakerPhoto';
+function openPhotoDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(PHOTO_DB, 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('photo');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function savePhotoToDb(blob: Blob, name: string): Promise<void> {
+  try {
+    const db = await openPhotoDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('photo', 'readwrite');
+      tx.objectStore('photo').put({ blob, name }, 'current');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch { /* storage unavailable, photo still works this session */ }
+}
+async function loadPhotoFromDb(): Promise<{ blob: Blob; name: string } | null> {
+  try {
+    const db = await openPhotoDb();
+    const rec = await new Promise<{ blob: Blob; name: string } | null>((resolve, reject) => {
+      const tx = db.transaction('photo', 'readonly');
+      const req = tx.objectStore('photo').get('current');
+      req.onsuccess = () => resolve((req.result as { blob: Blob; name: string } | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return rec?.blob ? rec : null;
+  } catch { return null; }
+}
+
 /* ---------------------------------- App ---------------------------------- */
 
 export default function App() {
@@ -671,11 +467,10 @@ export default function App() {
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
-  const [removingBg, setRemovingBg] = useState(false);
   const [busyExport, setBusyExport] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
-  const busy = removingBg || busyExport;
+  const busy = busyExport;
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
   // tile image on each pointer move.
@@ -722,11 +517,40 @@ export default function App() {
     setSettings((s) => ({ ...s, ...partial }));
   }, []);
 
+  /* Opening the mobile sheet pushes a history entry, so the system
+     back button closes the sheet instead of leaving the app. Closing
+     through the UI consumes that entry with history.back(), which
+     lands in the popstate handler below. */
+  const sheetHistoryRef = useRef(false);
+  const closeSheet = useCallback(() => {
+    if (sheetHistoryRef.current) {
+      window.history.back();
+    } else {
+      setSheetOpen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      if (!sheetHistoryRef.current) return;
+      sheetHistoryRef.current = false;
+      setSheetOpen(false);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   /** Mobile bottom nav: open the sheet for a section, or close it if that section is already open. */
   const openSheetSection = useCallback((section: 'photo' | 'paper' | 'sizes' | 'other', sectionId: string) => {
     if (sheetOpen && sheetSection === section) {
-      setSheetOpen(false);
+      closeSheet();
       return;
+    }
+    if (!sheetHistoryRef.current) {
+      try {
+        window.history.pushState({ sheet: true }, '');
+        sheetHistoryRef.current = true;
+      } catch { /* history unavailable, sheet still toggles in page */ }
     }
     setSheetSection(section);
     setSheetOpen(true);
@@ -737,7 +561,7 @@ export default function App() {
         panel.scrollTo({ top: Math.max(0, target.offsetTop - panel.offsetTop - 8), behavior: 'smooth' });
       }
     }, 80);
-  }, [sheetOpen, sheetSection]);
+  }, [sheetOpen, sheetSection, closeSheet]);
 
   /* persistence (debounced) + document lang/title */
   useEffect(() => {
@@ -1192,7 +1016,7 @@ export default function App() {
 
   /* ---------------- image loading ---------------- */
 
-  const loadImageFile = useCallback((file: Blob | null, name?: string) => {
+  const loadImageFile = useCallback((file: Blob | null, name?: string, persist = true) => {
     if (!file) return;
     const displayName = name ?? (file instanceof File ? file.name : '');
     if (!/^image\//.test(file.type || '')) {
@@ -1204,6 +1028,7 @@ export default function App() {
     imageUrlRef.current = url;
     const img = new Image();
     img.onload = () => {
+      if (persist) void savePhotoToDb(file, displayName);
       setLoadedImage({ img, url, name: displayName });
       setNotice(
         translate(settingsRef.current.lang, 'photoLoaded', {
@@ -1324,6 +1149,16 @@ export default function App() {
   const loadRef = useRef(loadImageFile);
   loadRef.current = loadImageFile;
 
+  /* Restore the photo saved on this device, if any, so leaving and
+     reopening the app does not clear the images. */
+  useEffect(() => {
+    let cancelled = false;
+    void loadPhotoFromDb().then((rec) => {
+      if (!cancelled && rec) loadImageFile(rec.blob, rec.name, false);
+    });
+    return () => { cancelled = true; };
+  }, [loadImageFile]);
+
   /* drop anywhere on the window too */
   useEffect(() => {
     const prevent = (e: DragEvent) => e.preventDefault();
@@ -1407,84 +1242,6 @@ export default function App() {
     }
     setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
   }, [loadImageFile]);
-
-  /* Background removal, prototype (Phase 61). The button first tries
-     the browser ML model from the imgly library, lazy loaded so the
-     initial download stays small. The model files come from the imgly
-     CDN and are cached by the browser after first use. The photo
-     itself never leaves the device. On any failure (offline, model
-     blocked, low memory device) it falls back to the solid backdrop
-     flood fill above, so the button always does something. Either way
-     the result replaces the loaded photo as a transparent PNG, so the
-     background colour controls and every export apply to the cutout. */
-  const removeBackgroundNow = useCallback(async () => {
-    const current = loadedRef.current;
-    if (!current || removingBg) return;
-    setRemovingBg(true);
-    const base = (current.name || 'photo').replace(/\.[^.]+$/, '');
-    try {
-      const langNow = settingsRef.current.lang;
-      setNotice(translate(langNow, 'aiRemovingBg'));
-      const [{ removeBackground }, sourceRes] = await Promise.all([
-        import('@imgly/background-removal'),
-        fetch(current.url),
-      ]);
-      const sourceBlob = await sourceRes.blob();
-      const blob = await removeBackground(sourceBlob, {
-        model: 'isnet_quint8',
-        output: { format: 'image/png' },
-        progress: (key: string, cur: number, total: number) => {
-          if (total > 0 && key.startsWith('fetch:')) {
-            setNotice(translate(langNow, 'aiDownloadingModel', { pct: Math.round((cur / total) * 100) }));
-          }
-        },
-      });
-      // The model leaves small detached alpha islands in the removed
-      // background, visible as pale dots on a strong fill colour.
-      // Clean them off the cutout before loading it. Any failure
-      // here loads the raw model result instead.
-      let cleaned = false;
-      try {
-        const cutoutUrl = URL.createObjectURL(blob);
-        try {
-          const cutoutImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = () => reject(new Error('cutout decode failed'));
-            img.src = cutoutUrl;
-          });
-          const cutoutCanvas = document.createElement('canvas');
-          cutoutCanvas.width = cutoutImg.naturalWidth;
-          cutoutCanvas.height = cutoutImg.naturalHeight;
-          const cutoutCtx = cutoutCanvas.getContext('2d');
-          if (cutoutCtx) {
-            cutoutCtx.drawImage(cutoutImg, 0, 0);
-            cleanCanvasSpeckles(cutoutCanvas);
-            const cleanedBlob = await new Promise<Blob | null>((resolve) => {
-              cutoutCanvas.toBlob(resolve, 'image/png');
-            });
-            if (cleanedBlob) {
-              loadImageFile(cleanedBlob, `${base}-no-bg.png`);
-              cleaned = true;
-            }
-          }
-        } finally {
-          URL.revokeObjectURL(cutoutUrl);
-        }
-      } catch { /* fall through to the raw result */ }
-      if (!cleaned) loadImageFile(blob, `${base}-no-bg.png`);
-    } catch {
-      const canvas = removeSolidBackgroundFromImage(current.img);
-      if (canvas) cleanCanvasSpeckles(canvas);
-      if (canvas) {
-        canvas.toBlob((blob) => {
-          if (blob) loadImageFile(blob, `${base}-no-bg.png`);
-        }, 'image/png');
-      }
-    } finally {
-      setRemovingBg(false);
-    }
-  }, [loadImageFile, removingBg]);
 
   const makeSamplePhoto = useCallback(() => {
     const c = document.createElement('canvas');
@@ -2100,7 +1857,7 @@ export default function App() {
               id="mobileCloseSheetBtn"
               className="btn btn-small"
               aria-label={t('close')}
-              onClick={() => setSheetOpen(false)}
+              onClick={() => closeSheet()}
             >
               <IconClose size={16} />
             </button>
@@ -2151,26 +1908,19 @@ export default function App() {
               />
             </div>
             <label>{t('colorMode')}</label>
-            <div className="chips" role="group" aria-label={t('colorMode')}>
-              <button
-                type="button"
-                id="colorModeColorBtn"
-                className="chip"
-                aria-pressed={colorMode === 'color'}
-                onClick={() => update({ colorMode: 'color' as ColorMode })}
-              >
-                {t('color')}
-              </button>
-              <button
-                type="button"
-                id="grayscaleModeBtn"
-                className="chip"
-                aria-pressed={colorMode === 'grayscale'}
-                onClick={() => update({ colorMode: 'grayscale' as ColorMode })}
-              >
-                {t('grayscale')}
-              </button>
-            </div>
+            <button
+              type="button"
+              id="colorModeToggleBtn"
+              className={colorMode === 'grayscale' ? 'color-toggle is-gray' : 'color-toggle'}
+              role="switch"
+              aria-checked={colorMode === 'grayscale'}
+              aria-label={t('colorMode')}
+              onClick={() => update({ colorMode: (colorMode === 'grayscale' ? 'color' : 'grayscale') as ColorMode })}
+            >
+              <span className={colorMode === 'color' ? 'color-toggle-label is-active' : 'color-toggle-label'}>{t('color')}</span>
+              <span className="color-toggle-track" aria-hidden="true"><span className="color-toggle-knob" /></span>
+              <span className={colorMode === 'grayscale' ? 'color-toggle-label is-active' : 'color-toggle-label'}>{t('grayscale')}</span>
+            </button>
             <p id="photoInfo" className="hint" role="status">{notice || t('noPhoto')}</p>
             <label htmlFor="bgSelect">{t('backgroundColor')}</label>
             <select
@@ -2212,18 +1962,6 @@ export default function App() {
                 />
               </div>
             )}
-            <div className="btn-row">
-              <button
-                type="button"
-                id="removeSolidBgBtn"
-                className="btn btn-small"
-                disabled={!loadedImage || removingBg}
-                onClick={() => { void removeBackgroundNow(); }}
-              >
-                <IconWand size={15} /> {removingBg ? t('processing') : t('removeSolidBg')}
-              </button>
-            </div>
-            <p className="hint">{t('localRemoverWarning')}</p>
             <p className="bg-remove-link">
               <IconExternal size={14} />
               <a href="https://removebg.net/" target="_blank" rel="noreferrer">{t('alternativeRemover')}</a>
@@ -2939,7 +2677,7 @@ export default function App() {
           type="button"
           className="sheet-backdrop no-print"
           aria-label={t('close')}
-          onClick={() => setSheetOpen(false)}
+          onClick={() => closeSheet()}
         />
       )}
 

@@ -411,7 +411,8 @@ try {
   await page.waitForTimeout(400);
 
   // Phase 26: grayscale mode desaturates preview tiles (sampled pixels)
-  await page.click('#grayscaleModeBtn');
+  // Phase 70: the color mode is one obvious switch toggle.
+  await page.click('#colorModeToggleBtn');
   await page.waitForTimeout(300);
   const grayCheck = await page.evaluate(async () => {
     const img = document.querySelector('.tile img');
@@ -426,11 +427,13 @@ try {
     return {
       maxDiff,
       filter: getComputedStyle(img).filter,
-      pressed: document.getElementById('grayscaleModeBtn').getAttribute('aria-pressed'),
+      pressed: document.getElementById('colorModeToggleBtn').getAttribute('aria-checked'),
+      knobX: document.querySelector('.color-toggle-knob').getBoundingClientRect().left,
+      trackX: document.querySelector('.color-toggle-track').getBoundingClientRect().left,
     };
   });
-  ok('grayscale mode desaturates tile pixels', grayCheck.maxDiff <= 2 && grayCheck.filter.includes('grayscale') && grayCheck.pressed === 'true', JSON.stringify(grayCheck));
-  await page.click('#colorModeColorBtn');
+  ok('grayscale mode desaturates tile pixels', grayCheck.maxDiff <= 2 && grayCheck.filter.includes('grayscale') && grayCheck.pressed === 'true' && grayCheck.knobX > grayCheck.trackX + 12, JSON.stringify(grayCheck));
+  await page.click('#colorModeToggleBtn');
   await page.waitForTimeout(200);
 
   // Phase 56: background colour fills transparent areas of the photo
@@ -495,11 +498,11 @@ try {
     document.querySelector('#otherCard').textContent.includes('never uploaded anywhere and settings are saved in this browser only.') &&
     !document.querySelector('#uploadCard').textContent.includes('never uploaded anywhere') &&
     !document.querySelector('.privacy-row')));
-  ok('remover button is labelled Local background remover', (await page.locator('#removeSolidBgBtn').innerText()).includes('Local background remover'));
-  ok('local remover warning is one sentence', await page.evaluate(() => {
-    const el = [...document.querySelectorAll('#uploadCard .hint')].find(e => e.textContent.includes('less accurate'));
-    return !!el && (el.textContent.match(/\./g) || []).length === 1 && el.textContent.includes('alternative remover below');
-  }));
+  // Phase 70: the local remover and its warning are gone. Only the
+  // alternative remover link to removebg.net remains.
+  ok('no local background remover button or warning', await page.evaluate(() =>
+    !document.getElementById('removeSolidBgBtn') &&
+    ![...document.querySelectorAll('#uploadCard .hint')].some(e => e.textContent.includes('local remover'))));
   await page.selectOption('#bgSelect', 'white');
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
@@ -593,93 +596,6 @@ try {
   await page.click('.viewer-close');
   await page.waitForTimeout(150);
   ok('viewer close button closes the overlay', (await page.locator('.photo-viewer').count()) === 0);
-  await page.evaluate(async () => {
-    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
-    const x = c.getContext('2d');
-    x.fillStyle = '#ff0000'; x.fillRect(0, 0, 200, 200);
-    x.fillStyle = '#0000ff'; x.fillRect(75, 75, 50, 50);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'solid.png', { type: 'image/png' });
-    const dt = new DataTransfer(); dt.items.add(file);
-    document.getElementById('dropZone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-  });
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid.png'));
-  await page.waitForSelector('.tile img');
-  await page.waitForTimeout(300);
-  const solidBefore = await cornerPixel();
-  ok('solid backdrop photo starts opaque red', solidBefore.r > 200 && solidBefore.g < 80 && solidBefore.b < 80, JSON.stringify(solidBefore));
-  await page.click('#removeSolidBgBtn');
-  let sawProcessing = false;
-  try {
-    await page.waitForFunction(() => document.getElementById('removeSolidBgBtn').textContent.includes('Processing') || !!document.querySelector('.processing-overlay'), null, { timeout: 15000 });
-    sawProcessing = true;
-  } catch { /* fast fallback may finish before the poll */ }
-  ok('remover button shows Processing while working', sawProcessing);
-  ok('processing overlay covers the app while working', await page.evaluate(() => {
-    const el = document.querySelector('.processing-overlay');
-    return !el || getComputedStyle(el).position === 'fixed';
-  }));
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid-no-bg.png'), null, { timeout: 240000 });
-  await page.waitForTimeout(300);
-  const solidAfter = await cornerPixel();
-  ok('solid background removal makes the backdrop transparent', solidAfter.r > 200 && solidAfter.g > 200 && solidAfter.b > 200, JSON.stringify(solidAfter));
-  // Phase 63 regression: no leftover alpha speckles in the corners
-  const speckleBad = await page.evaluate(async () => {
-    const img = document.querySelector('.tile img');
-    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
-    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 200, 200);
-    const d = ctx.getImageData(0, 0, 200, 200).data;
-    let bad = 0;
-    for (let y = 0; y < 200; y += 2) {
-      for (let x = 0; x < 200; x += 2) {
-        if (x > 55 && x < 145 && y > 55 && y < 145) continue;
-        const i = (y * 200 + x) * 4;
-        if (d[i] < 180 || d[i + 1] < 180 || d[i + 2] < 180) bad++;
-      }
-    }
-    return bad;
-  });
-  ok('background removal leaves no speckles in the corners', speckleBad === 0, `bad=${speckleBad}`);
-  // Phase 60: a gradient backdrop with noise is modelled, not one flat colour
-  await page.evaluate(async () => {
-    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
-    const x = c.getContext('2d');
-    const grad = x.createLinearGradient(0, 0, 200, 0);
-    grad.addColorStop(0, '#ff2020'); grad.addColorStop(1, '#7a0505');
-    x.fillStyle = grad; x.fillRect(0, 0, 200, 200);
-    const imgData = x.getImageData(0, 0, 200, 200);
-    for (let i = 0; i < imgData.data.length; i += 4) {
-      const n = ((i / 4) % 17) - 8;
-      imgData.data[i] = Math.max(0, Math.min(255, imgData.data[i] + n));
-      imgData.data[i + 1] = Math.max(0, Math.min(255, imgData.data[i + 1] + n));
-      imgData.data[i + 2] = Math.max(0, Math.min(255, imgData.data[i + 2] + n));
-    }
-    x.putImageData(imgData, 0, 0);
-    x.fillStyle = '#0000ff'; x.fillRect(75, 75, 50, 50);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'gradient.png', { type: 'image/png' });
-    const dt = new DataTransfer(); dt.items.add(file);
-    document.getElementById('dropZone').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-  });
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('gradient.png'));
-  await page.waitForSelector('.tile img');
-  await page.waitForTimeout(300);
-  await page.click('#removeSolidBgBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('gradient-no-bg.png'), null, { timeout: 240000 });
-  await page.waitForTimeout(300);
-  const gradCorner = await cornerPixel();
-  const gradCenter = await page.evaluate(async () => {
-    const img = document.querySelector('.tile img');
-    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
-    c.getContext('2d').drawImage(img, 0, 0, 40, 40);
-    const d = c.getContext('2d').getImageData(18, 18, 4, 4).data;
-    let r = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; b += d[i + 2]; }
-    return { r: r / 16, b: b / 16 };
-  });
-  ok('gradient backdrop is removed and the subject survives',
-    gradCorner.r > 200 && gradCorner.g > 200 && gradCorner.b > 200 && gradCenter.b > gradCenter.r + 60,
-    JSON.stringify({ gradCorner, gradCenter }));
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(200);
@@ -1367,13 +1283,17 @@ try {
   const mobileCropLayout = await page.evaluate(() => {
     const vp = document.getElementById('cropViewport').getBoundingClientRect();
     const zoom = document.getElementById('cropZoom').getBoundingClientRect();
+    const zoomLabel = document.querySelector('label[for="cropZoom"]');
+    const card = document.getElementById('cropCard').getBoundingClientRect();
     return {
-      controlsAbovePreview: zoom.bottom <= vp.top + 2,
+      controlsBelowPreview: zoom.top >= vp.bottom - 2,
+      zoomLabelShown: !!zoomLabel && getComputedStyle(zoomLabel).display !== 'none' && zoomLabel.textContent.trim().length > 0,
+      viewportNarrower: vp.width < card.width * 0.9 && vp.left > card.left + 12,
       dropHintHidden: getComputedStyle(document.querySelector('.drop-hint')).display === 'none',
       dropIconHidden: getComputedStyle(document.querySelector('.dz-icon')).display === 'none',
     };
   });
-  ok('mobile crop controls above preview and photo section simplified', mobileCropLayout.controlsAbovePreview && mobileCropLayout.dropHintHidden && mobileCropLayout.dropIconHidden, JSON.stringify(mobileCropLayout));
+  ok('mobile crop controls below preview with zoom label and narrower editor', mobileCropLayout.controlsBelowPreview && mobileCropLayout.zoomLabelShown && mobileCropLayout.viewportNarrower && mobileCropLayout.dropHintHidden && mobileCropLayout.dropIconHidden, JSON.stringify(mobileCropLayout));
 
   // Tapping the active navbar item again closes the sheet.
   await page.locator('.mobile-nav-btn').nth(0).click();
@@ -1384,6 +1304,20 @@ try {
   await page.waitForTimeout(350);
   ok('navbar reopens sheet after toggle close', await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open')));
 
+  // Phase 70: the system back button closes the sheet instead of
+  // leaving the app, and the photo stays loaded.
+  await page.goBack();
+  await page.waitForTimeout(400);
+  ok('back button closes the sheet without leaving the app', !(await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open'))) && (await page.locator('.tile img').count()) > 0);
+
+  // Phase 70: even a full reload (an accidental exit and reopen)
+  // restores the photo saved on this device.
+  await page.reload();
+  await page.waitForTimeout(600);
+  ok('photo survives a reload', (await page.locator('.tile img').count()) > 0 && (await page.locator('#photoInfo').innerText()).length > 0);
+
+  await page.locator('.mobile-nav-btn').nth(0).click();
+  await page.waitForTimeout(350);
   await page.mouse.click(30, 30); // visible backdrop strip above the sheet
   await page.waitForTimeout(350);
   ok('backdrop closes the sheet', !(await page.evaluate(() => document.getElementById('controlsPanel').classList.contains('sheet-open'))));
@@ -1401,7 +1335,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.69'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.70'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

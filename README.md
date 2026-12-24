@@ -28,16 +28,11 @@ in your browser.
   print output, and both exports. The White paper background toggle in
   the Paper section only changes the surrounding sheet (white, or the
   checkerboard in the preview when off), never the photos themselves.
-  The Local background remover button (which reads Processing while it
-  works, with a one sentence warning underneath that it may take a
-  while and be less accurate) first tries a browser AI model (the
-  small quantized ISNet from the imgly library, lazy loaded on first
-  use at about 40 MB downloaded from the imgly CDN and cached by the
-  browser, with the photo itself never leaving the device), and falls
-  back to a built-in backdrop model that flood fills plain studio
-  backdrops to transparency with a soft decontaminated edge when the
-  model cannot load. An Alternative remover link to removebg.net
-  remains for cases where even that is not enough.
+  The Color mode switch in the Photo section toggles between Color
+  and Grayscale with the knob on the active side. There is no in-app
+  background remover. An Alternative remover link to removebg.net
+  opens that site in a new tab, where you can download a cutout PNG
+  and then load it here with Choose photo.
 - Export button beside Rotate in the Crop section downloads the single
   edited photo as a PNG at full resolution, with the current crop,
   rotation, flip, background colour, and colour mode applied.
@@ -68,7 +63,9 @@ in your browser.
 - UI in 15 languages (English, Bahasa Indonesia, Bahasa Melayu, Español,
   Français, Deutsch, Português, Italiano, Nederlands, Tiếng Việt, 日本語,
   한국어, 简体中文, हिन्दी, and العربية with right-to-left layout).
-  Settings persist in `localStorage`.
+  Settings persist in `localStorage`. On mobile the back button
+  closes an open controls sheet instead of leaving the app, and the
+  loaded photo is restored after a reload or an accidental exit.
 - Installable as a PWA with offline support (service worker, app shell cached).
 
 ## Run locally
@@ -172,4 +169,7 @@ fallback), and mobile viewport - asserting zero console errors.
 
 Photos never leave your device: there are no upload requests and no
 network calls with photo data at all. Settings are stored only in your
-browser's `localStorage`. The photo itself is not persisted.
+browser's `localStorage`. The current photo is also saved only in
+this browser, in IndexedDB, so a reload or an accidental exit
+restores it instead of clearing it. Loading a new photo replaces
+the saved one.

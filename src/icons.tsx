@@ -232,16 +232,6 @@ export function IconPaste(props: IconProps) {
   );
 }
 
-export function IconWand(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M5 19L15 9" />
-      <path d="M15 3v3M17.5 5h-3M19 8l.8 2L22 10.8l-2.2.8L19 14l-.8-2.4L16 10.8l2.2-.8z" />
-      <path d="M11 13l.5 1.5L13 15l-1.5.5L11 17l-.5-1.5L9 15l1.5-.5z" />
-    </Base>
-  );
-}
-
 export function IconExpand(props: IconProps) {
   return (
     <Base {...props}>

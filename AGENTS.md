@@ -45,8 +45,10 @@ clean) before starting work. Never guess the phase number.
 
 - Stack: React 19 + TypeScript + Vite, static site only. No backend, no build
   output committed (`dist/` is gitignored). All photo processing is local in the
-  browser. Photos are never uploaded and never persisted. Settings (not the photo)
-  persist in `localStorage` under key `photoSheetMaker.v1`, typed in `src/types.ts`.
+  browser. Photos are never uploaded. Since Phase 70 the current photo is
+  also saved in IndexedDB on the device only, so a reload or accidental
+  exit restores it. Settings persist in `localStorage` under key
+  `photoSheetMaker.v1`, typed in `src/types.ts`.
 - Commands: `npm run dev` (5173), `npm run build` (tsc + vite build), `npm run preview`
   (4173), `npm test` (everything), `npm run test:unit`, `npm run test:e2e`.
 - Layout of the code:
