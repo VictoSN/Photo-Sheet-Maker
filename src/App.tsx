@@ -675,6 +675,8 @@ export default function App() {
   const [busyExport, setBusyExport] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  const [pastePanelOpen, setPastePanelOpen] = useState(false);
+  const [pasteNote, setPasteNote] = useState('');
   const busy = removingBg || busyExport;
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
@@ -1343,60 +1345,110 @@ export default function App() {
     };
   }, []);
 
-  /* Paste an image from the clipboard with Ctrl+V. Pastes into text
-     inputs keep their normal text behaviour. The one exception is
-     the hidden paste sink, a contenteditable div used on touch
-     devices. Desktop browsers expose the pasted image as a file on
-     the event. Android often exposes no file to web content and
-     instead inserts an image node into the editable sink, so for
-     the sink the default paste is allowed to happen and the
-     inserted image is read back out of the sink afterwards. */
+  /* Paste an image from the clipboard. Pastes into text inputs keep
+     their normal text behaviour. The one exception is the visible
+     paste field, which the Paste photo button focuses when the async
+     clipboard read is unavailable or refused. Desktop Ctrl+V and that
+     field both land here. Browsers expose a pasted image either as a
+     file on the event or as an image node inserted into the editable
+     field (common on Android). The inserted node is read back before
+     the field is cleared, because some browsers tie the image to the
+     element that is still in the page. */
   useEffect(() => {
+    const clearSink = (sink: HTMLElement | null) => {
+      if (!sink) return;
+      sink.innerHTML = '';
+      sink.blur();
+    };
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
+      const sink = document.getElementById('pasteSink');
       const isSink = target?.id === 'pasteSink' || !!target?.closest?.('#pasteSink');
       if (!isSink && target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      const sink = document.getElementById('pasteSink');
-      const items = e.clipboardData?.items;
-      if (items) {
-        for (const item of Array.from(items)) {
-          if (item.type.startsWith('image/')) {
-            const file = item.getAsFile();
-            if (file) {
-              e.preventDefault();
-              if (sink) { sink.innerHTML = ''; sink.blur(); }
-              loadRef.current(file, file.name || 'pasted.png');
+
+      let imageFile: File | null = null;
+      const data = e.clipboardData;
+      if (data) {
+        for (const item of Array.from(data.items || [])) {
+          if (!item.type.startsWith('image/')) continue;
+          const file = item.getAsFile();
+          if (file) {
+            imageFile = file.type ? file : new File([file], file.name || 'pasted.png', { type: item.type });
+            break;
+          }
+        }
+        if (!imageFile) {
+          for (const file of Array.from(data.files || [])) {
+            if (/^image\//.test(file.type || '') || /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(file.name || '')) {
+              imageFile = file.type ? file : new File([file], file.name || 'pasted.png', { type: 'image/png' });
+              break;
             }
-            return;
           }
         }
       }
+      if (imageFile) {
+        e.preventDefault();
+        clearSink(sink);
+        setPastePanelOpen(false);
+        loadRef.current(imageFile, imageFile.name || 'pasted.png');
+        return;
+      }
       if (!isSink || !sink) return;
       let tries = 0;
+      let handled = false;
+      const fail = (message: string) => {
+        clearSink(sink);
+        setPasteNote(message);
+        setNotice(message);
+      };
       const poll = async (): Promise<void> => {
+        if (handled || !sink.isConnected) return;
         const img = sink.querySelector('img');
-        if (img?.getAttribute('src')) {
+        if (img && img.getAttribute('src')) {
+          handled = true;
           const src = img.getAttribute('src') as string;
-          sink.innerHTML = '';
-          sink.blur();
-          try {
-            const res = await fetch(src);
-            const blob = await res.blob();
-            if (blob.size > 0) {
-              loadRef.current(blob, 'pasted.png');
-              return;
-            }
-          } catch { /* fall through to the notice below */ }
-          setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+          if (!img.complete || !img.naturalWidth) {
+            await new Promise<void>((resolve) => {
+              const done = () => resolve();
+              img.addEventListener('load', done, { once: true });
+              img.addEventListener('error', done, { once: true });
+              setTimeout(done, 1500);
+            });
+          }
+          let blob: Blob | null = null;
+          const fetched = await fetch(src).then((r) => r.blob()).catch(() => null);
+          if (fetched && fetched.size > 0) {
+            if (/^image\//.test(fetched.type || '')) blob = fetched;
+            else if (!fetched.type && /^(data:image\/|blob:)/i.test(src)) blob = new Blob([fetched], { type: 'image/png' });
+          }
+          if (!blob && img.naturalWidth > 0) {
+            try {
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth;
+              c.height = img.naturalHeight;
+              const ctx = c.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0);
+                blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, 'image/png'));
+              }
+            } catch { /* report the empty clipboard notice below */ }
+          }
+          clearSink(sink);
+          if (blob && blob.size > 0) {
+            setPastePanelOpen(false);
+            loadRef.current(blob, 'pasted.png');
+          } else {
+            const message = translate(settingsRef.current.lang, 'pasteEmpty');
+            setPasteNote(message);
+            setNotice(message);
+          }
           return;
         }
         tries++;
-        if (tries < 20) {
-          setTimeout(() => { void poll(); }, 50);
-        } else {
-          sink.innerHTML = '';
-          sink.blur();
-          setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+        if (tries < 40) setTimeout(() => { void poll(); }, 50);
+        else {
+          handled = true;
+          fail(translate(settingsRef.current.lang, 'pasteEmpty'));
         }
       };
       setTimeout(() => { void poll(); }, 0);
@@ -1405,56 +1457,68 @@ export default function App() {
     return () => window.removeEventListener('paste', onPaste);
   }, []);
 
-  /* Paste button for touch devices, which have no Ctrl+V. On touch
-     devices the button only focuses a hidden contenteditable sink
-     and shows a hint. The user then taps Paste on their own
-     keyboard, exactly as pasting into a chat app, and the image
-     lands in the sink where the paste handler above reads it back.
-     No scripted paste is attempted and the async clipboard read is
-     not used on touch, because both can fail for images copied by
-     other apps and can corrupt the clipboard for those apps. The
-     async read remains as the desktop path, with the sink as its
-     fallback. */
+  const closePastePanel = useCallback(() => {
+    setPastePanelOpen(false);
+    const sink = pasteSinkRef.current;
+    if (sink) { sink.innerHTML = ''; sink.blur(); }
+  }, []);
+
+  /* Focus the visible fallback paste field when it opens so the
+     keyboard paste lands in the field. */
+  useEffect(() => {
+    if (!pastePanelOpen) return;
+    const sink = pasteSinkRef.current;
+    if (!sink) return;
+    sink.innerHTML = '';
+    sink.focus({ preventScroll: true });
+    try {
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(sink);
+      range.collapse(true);
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    } catch { /* caret placement is best effort */ }
+  }, [pastePanelOpen]);
+
+  /* Paste photo button. Tries the async clipboard read first on every
+     device so one tap loads the copied image directly, with the
+     browser's own paste permission prompt where one is needed. Reading
+     never changes the clipboard. Only when the API is unavailable,
+     refused, or cannot decode an advertised image does the page show a
+     visible paste field for keyboard or Ctrl+V pasting. */
   const pasteFromClipboard = useCallback(async () => {
     const fail = () => setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
-    const focusSink = (): boolean => {
-      const sink = pasteSinkRef.current;
-      if (!sink) return false;
-      sink.innerHTML = '';
-      sink.focus({ preventScroll: true });
-      try {
-        const sel = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(sink);
-        range.collapse(true);
-        sel?.removeAllRanges();
-        sel?.addRange(range);
-      } catch { /* caret placement is best effort */ }
-      setNotice(translate(settingsRef.current.lang, 'pasteHint'));
-      return true;
+    const openPanel = () => {
+      setPasteNote(translate(settingsRef.current.lang, 'pasteHint'));
+      setPastePanelOpen(true);
     };
-    const asyncRead = async (): Promise<boolean> => {
-      if (!navigator.clipboard?.read) return false;
+    if (navigator.clipboard?.read) {
       try {
         const items = await navigator.clipboard.read();
+        let sawImageType = false;
         for (const item of items) {
           for (const type of item.types) {
             if (!type.startsWith('image/')) continue;
+            sawImageType = true;
             try {
               const blob = await item.getType(type);
-              loadImageFile(blob, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
-              return true;
+              if (blob && blob.size > 0) {
+                const typed = /^image\//.test(blob.type || '') ? blob : new Blob([blob], { type });
+                loadImageFile(typed, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
+                setPastePanelOpen(false);
+                return;
+              }
             } catch { /* try the next advertised type */ }
           }
         }
-      } catch { /* fall through to the other path */ }
-      return false;
-    };
-    const coarse = window.matchMedia('(pointer: coarse)').matches;
-    if (coarse && focusSink()) return;
-    if (await asyncRead()) return;
-    if (focusSink()) return;
-    fail();
+        if (!sawImageType) {
+          fail();
+          return;
+        }
+      } catch { /* permission denied or API unavailable: fall through */ }
+    }
+    openPanel();
   }, [loadImageFile]);
 
   /* Background removal, prototype (Phase 61). The button first tries
@@ -3044,15 +3108,28 @@ export default function App() {
       )}
 
       <div
-        id="pasteSink"
-        ref={pasteSinkRef}
-        className="paste-sink no-print"
-        contentEditable
-        suppressContentEditableWarning
-        aria-hidden="true"
-        tabIndex={-1}
-        onBlur={(e) => { e.currentTarget.innerHTML = ''; }}
-      />
+        className="paste-panel no-print"
+        role="dialog"
+        aria-label={t('pastePhoto')}
+        hidden={!pastePanelOpen}
+      >
+        <p>{pasteNote || t('pasteHint')}</p>
+        <div
+          id="pasteSink"
+          ref={pasteSinkRef}
+          className="paste-field"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-label={t('pastePhoto')}
+          tabIndex={0}
+        />
+        <div className="btn-row">
+          <button type="button" id="pastePanelCloseBtn" className="btn btn-small" onClick={closePastePanel}>
+            <IconClose size={14} /> {t('close')}
+          </button>
+        </div>
+      </div>
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('photo', 'uploadCard')}>

@@ -1,5 +1,36 @@
 # NOTES - autonomous build log
 
+## Update - Phase 66: direct clipboard read on mobile paste, contained download button
+
+The mobile Paste photo button now tries the async clipboard read first on
+every device, before any keyboard fallback. One tap therefore loads the
+copied image directly when the browser allows it, with the browser's own
+paste permission prompt where one is required. Reading the clipboard does
+not write to it, unlike the scripted paste attempts removed in Phase 65.
+The hidden offscreen sink is gone. When the read is unavailable, refused,
+or cannot decode an advertised image type, a small visible paste panel
+opens at the top of the screen with a focused editable field and a hint.
+The user pastes there with their keyboard, the paste event loads a file
+when offered or reads back an image node the browser inserts, and the
+field is cleared only after the image has been read or captured to a
+canvas. Known limits: the fallback still needs a keyboard paste, and a
+cross-origin image node that cannot be fetched or drawn to canvas shows
+the no image notice. Real Android Firefox clipboard behaviour could not
+be simulated in the headless suite, which mocks the clipboard read and
+the paste event.
+
+The mobile Download button overflowed its own box at 360px because the
+export row's flex rule stretched Print and App into equal thirds and left
+Download only 89px for 132px of icon, label, and chevron. Print and App
+now size to their labels, Download takes the leftover width, and the row
+wraps only when a very narrow screen or a long translation cannot fit all
+three on one line. Button content is clipped to its own box as a guard.
+
+Verified with a full test run. E2E adds the direct clipboard read path,
+the visible fallback field focus and close behaviour, loading an image
+pasted into it, and the 360px containment and non-overlap check. Mobile
+toolbar and paste panel screenshots were inspected at 360px.
+
 ## Update - Phase 4: header removal, landscape, zoom, resizable sidebar
 
 The app header was removed (it only repeated the title/tagline) and the

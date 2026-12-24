@@ -553,6 +553,57 @@ try {
   });
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.png'));
   ok('image inserted into the sink by the browser is loaded', true);
+  // Phase 66: the Paste photo button reads the clipboard directly in one
+  // tap instead of only focusing a hidden field and opening the keyboard.
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const x = c.getContext('2d'); x.fillStyle = '#00aacc'; x.fillRect(0, 0, 40, 40);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg'));
+    window.__origClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { read: async () => [{ types: ['image/jpeg'], getType: async () => blob }] },
+    });
+  });
+  await page.click('#pastePhotoBtn');
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.jpg'));
+  ok('Paste photo button reads a clipboard image directly', await page.evaluate(() => document.querySelector('.paste-panel').hidden));
+  // Phase 66: when the async read is refused or unavailable, a visible
+  // focused paste field opens so the user can paste with their keyboard.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { read: async () => { throw new DOMException('denied', 'NotAllowedError'); } },
+    });
+  });
+  await page.click('#pastePhotoBtn');
+  await page.waitForSelector('.paste-panel:not([hidden])');
+  const pastePanelState = await page.evaluate(() => {
+    const panel = document.querySelector('.paste-panel');
+    const sink = document.getElementById('pasteSink');
+    return {
+      open: !panel.hidden,
+      focused: document.activeElement === sink,
+      hint: panel.querySelector('p').textContent,
+    };
+  });
+  ok('Paste button shows a visible focused paste field when reading is refused', pastePanelState.open && pastePanelState.focused && pastePanelState.hint.length > 0, JSON.stringify(pastePanelState));
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const x = c.getContext('2d'); x.fillStyle = '#ccaa00'; x.fillRect(0, 0, 40, 40);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'panel.png', { type: 'image/png' });
+    const ev = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', {
+      value: { items: [{ type: 'image/png', getAsFile: () => file }] },
+    });
+    document.getElementById('pasteSink').dispatchEvent(ev);
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('panel.png'));
+  ok('pasting into the visible field loads the photo and closes the panel', await page.evaluate(() => document.querySelector('.paste-panel').hidden));
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: window.__origClipboard });
+  });
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(250);
@@ -1188,6 +1239,30 @@ try {
   ok('mobile: details, full-width zoom row, then full-width print row', toolbarRow.detailsAboveButtons && toolbarRow.exportsBelowZoom && toolbarRow.zoomRowFullWidth && toolbarRow.exportsRowFullWidth && toolbarRow.barH <= 155, JSON.stringify(toolbarRow));
   await page.click('#downloadBtn');
   ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
+  // Phase 66: at 360px the Download icon, label, and chevron stay inside
+  // the button and the button never overlaps Print or App.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.waitForTimeout(200);
+  const exportFit = await page.evaluate(() => {
+    const btn = document.getElementById('downloadBtn');
+    const b = btn.getBoundingClientRect();
+    const kids = [...btn.querySelectorAll('svg, span')].map(e => e.getBoundingClientRect());
+    const print = document.getElementById('printBtn').getBoundingClientRect();
+    const share = document.getElementById('sharePrintBtn').getBoundingClientRect();
+    const menu = document.querySelector('.download-menu').getBoundingClientRect();
+    const row = document.querySelector('.export-ctrls').getBoundingClientRect();
+    return {
+      inside: kids.every(k => k.left >= b.left - 0.5 && k.right <= b.right + 0.5 && k.top >= b.top - 0.5 && k.bottom <= b.bottom + 0.5),
+      noScrollOverflow: btn.scrollWidth <= btn.clientWidth + 1,
+      noOverlap: print.right <= menu.left + 0.5 && menu.right <= share.left + 0.5,
+      inRow: print.left >= row.left - 1 && share.right <= row.right + 1,
+      sameRow: Math.abs(print.top - b.top) < 1 && Math.abs(share.top - b.top) < 1,
+      btnW: b.width,
+    };
+  });
+  ok('mobile 360: download content stays inside the button without overlapping neighbours', exportFit.inside && exportFit.noScrollOverflow && exportFit.noOverlap && exportFit.inRow && exportFit.sameRow, JSON.stringify(exportFit));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
   const fillInfo = await page.evaluate(() => {
     const ws = document.getElementById('previewScroll').getBoundingClientRect();
     const nav = document.querySelector('.mobile-nav').getBoundingClientRect();
@@ -1356,7 +1431,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.65'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.66'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

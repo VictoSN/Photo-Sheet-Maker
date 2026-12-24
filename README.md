@@ -8,10 +8,11 @@ in your browser.
 **Features**
 
 - Upload by file picker, drag & drop, pasting (Ctrl+V on desktop, or the
-  Paste photo button on touch devices), or camera capture (mobile devices
-  open the phone's own camera app, with its flash controls; desktop uses
-  an in-app camera view); a generated sample photo is included for
-  trying things out.
+  Paste photo button on touch devices, which reads the clipboard directly
+  and opens a small paste field when the browser refuses), or camera
+  capture (mobile devices open the phone's own camera app, with its
+  flash controls; desktop uses an in-app camera view); a generated
+  sample photo is included for trying things out.
 - Crop tool: drag to pan, slider/scroll/pinch to zoom, flip, reset (reset
   keeps the chosen ratio), plus a Crop ratio dropdown (Native, Free,
   3:4, 4:3, and every photo size ratio). Freeform lets each edge move on

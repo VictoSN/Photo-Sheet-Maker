@@ -350,14 +350,27 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 }
 .photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .viewer-close { position: absolute; top: .8rem; right: .8rem; margin-top: 0; }
-.paste-sink {
-  position: fixed; left: -9999px; top: 0; width: 1px; height: 1px;
-  opacity: 0; pointer-events: none;
+.paste-panel {
+  position: fixed; left: 50%; top: max(.8rem, env(safe-area-inset-top, 0px));
+  transform: translateX(-50%); z-index: 105;
+  width: min(calc(100vw - 1.6rem), 26rem);
+  display: flex; flex-direction: column; gap: .5rem;
+  background: var(--card); border: 1.5px solid var(--line-dark);
+  border-radius: var(--radius); padding: .75rem; box-shadow: var(--shadow);
 }
+.paste-panel[hidden] { display: none; }
+.paste-panel p { margin: 0; font-size: .88rem; font-weight: 600; }
+.paste-field {
+  min-height: 3.5rem; max-height: 30vh; overflow: auto;
+  border: 1.5px dashed var(--line-dark); border-radius: 4px;
+  background: #fffdf6; padding: .5rem; outline: none;
+}
+.paste-field:focus { border-color: var(--accent); border-style: solid; }
+.paste-field img { max-width: 100%; max-height: 120px; display: block; }
 
 /* ---------- download dropdown ---------- */
 .download-menu { position: relative; display: flex; }
-.download-menu > .btn { width: 100%; }
+.download-menu > .btn { width: 100%; min-width: 0; overflow: hidden; }
 .download-options {
   position: absolute; top: calc(100% + .45rem); right: 0; z-index: 80;
   display: flex; gap: .5rem; margin-top: 0; width: max-content; max-width: calc(100vw - 1.2rem);
@@ -400,7 +413,11 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
     flex-wrap: wrap; overflow: visible;
     padding-bottom: .55rem; align-items: center;
   }
-  .toolbar .download-menu { flex: 1; min-width: 0; }
+  /* Print and App size to their labels, Download takes the leftover
+     width so its icon, label, and chevron always stay inside the button.
+     Wrap only when a narrow screen or long translation cannot fit all
+     three on one line. */
+  .toolbar .download-menu { flex: 1 1 auto; min-width: max-content; }
   /* Centre the dropdown under its button on mobile. Right aligned
      it ran off the left edge of narrow screens. */
   .download-options { left: 50%; right: auto; transform: translateX(-50%); }
@@ -408,7 +425,9 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   .toolbar-buttons { display: contents; }
   .toolbar .btn-row { flex: 1 1 100%; flex-wrap: nowrap; width: auto; margin-top: 0; gap: .4rem; }
   .toolbar .btn { white-space: nowrap; }
-  .zoom-ctrls .btn, .export-ctrls .btn { flex: 1; }
+  .zoom-ctrls .btn { flex: 1; }
+  .toolbar .export-ctrls { flex-wrap: wrap; }
+  .export-ctrls > .btn { flex: 0 0 auto; }
   .zoom-level {
     flex: 1; display: flex; align-items: center; justify-content: center;
   }
