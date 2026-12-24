@@ -384,6 +384,14 @@
 - [x] Keep the photo on the device throughout. Only model files are downloaded, from the imgly CDN, and cached by the browser for later removals
 - [x] E2E exercises the real button path with a long timeout for the first model download, version bumped to v1.61
 
+## Phase 64 - Mobile paste fix, processing lockout, photo viewer, download dropdown
+- [x] Fix mobile Paste photo by trying a native paste into a hidden sink textarea on touch devices before the async clipboard read, so a failed async read cannot consume the clipboard, with the paste event handler accepting the sink while still ignoring other text fields
+- [x] Retry each advertised image type in the async clipboard read instead of failing on the first type
+- [x] Block the whole app with a grey processing overlay and spinner while background removal or a sheet download runs, and guard the download, print, share, export, and remover entry points against reentry
+- [x] Add a View button beside Export in the crop section that opens the edited photo large in a page overlay (not the Fullscreen API) with a close button
+- [x] Replace the separate PDF and PNG toolbar buttons with one Download button that opens a dropdown holding the PDF and PNG options, with the new strings in all 15 languages
+- [x] E2E covers the sink paste path, the viewer open and close, the processing overlay, and the dropdown options, version bumped to v1.64
+
 ## Phase 63 - Cutout speckle cleanup after background removal
 - [x] Clean disconnected alpha speckles from the remover result by connected component labelling on a coarse grid, keeping the largest component and any component covering at least 0.05 percent of the image so a second large subject survives
 - [x] Collapse faint alpha haze at or below 32 to zero while keeping strong alpha in background sampled blocks so thin hair strands survive

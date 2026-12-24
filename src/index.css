@@ -329,6 +329,43 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   background: var(--sign-bg);
 }
 
+/* ---------- processing lockout and photo viewer ---------- */
+.processing-overlay {
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(60, 48, 36, .55);
+  display: flex; flex-direction: column; gap: .8rem;
+  align-items: center; justify-content: center;
+  color: #fff8ee; font-family: var(--serif); font-weight: 700; font-size: 1.15rem;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.spinner {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 5px solid rgba(255, 248, 238, .35); border-top-color: #fff8ee;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.photo-viewer {
+  position: fixed; inset: 0; z-index: 110; background: rgba(28, 19, 12, .94);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer-close { position: absolute; top: .8rem; right: .8rem; margin-top: 0; }
+.paste-sink {
+  position: fixed; left: -9999px; top: 0; width: 1px; height: 1px;
+  opacity: 0; pointer-events: none;
+}
+
+/* ---------- download dropdown ---------- */
+.download-menu { position: relative; display: flex; }
+.download-menu > .btn { width: 100%; }
+.download-options {
+  position: absolute; top: calc(100% + .45rem); right: 0; z-index: 80;
+  display: flex; gap: .5rem; margin-top: 0; width: max-content; max-width: calc(100vw - 2rem);
+  background: var(--card); border: 1.5px solid var(--line-dark); border-radius: var(--radius);
+  padding: .55rem; box-shadow: var(--shadow);
+}
+.download-options .btn { flex: 1; white-space: nowrap; }
+
 /* Mobile bottom nav + controls sheet (hidden on desktop) */
 .mobile-nav, .sheet-backdrop, .sheet-head { display: none; }
 
@@ -360,9 +397,10 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   /* Three full-width rows on mobile: details, zoom controls stretched
      edge to edge, then Print/PDF/PNG on their own row. */
   .toolbar {
-    flex-wrap: wrap; overflow-x: hidden; overflow-y: hidden;
+    flex-wrap: wrap; overflow: visible;
     padding-bottom: .55rem; align-items: center;
   }
+  .toolbar .download-menu { flex: 1; min-width: 0; }
   .toolbar-info { flex: 1 1 100%; max-width: none; }
   .toolbar-buttons { display: contents; }
   .toolbar .btn-row { flex: 1 1 100%; flex-wrap: nowrap; width: auto; margin-top: 0; gap: .4rem; }

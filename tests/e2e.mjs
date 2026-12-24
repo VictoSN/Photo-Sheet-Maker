@@ -42,6 +42,12 @@ function ok(name, cond, extra = '') {
   if (!cond) throw new Error(`FAIL: ${name} ${extra}`);
   passed++; console.log('ok -', name);
 }
+async function openDownloadMenu(p) {
+  if (!(await p.locator('#pdfBtn').isVisible().catch(() => false))) {
+    await p.click('#downloadBtn');
+    await p.waitForSelector('#pdfBtn');
+  }
+}
 
 const browser = await chromium.launch({
   executablePath, headless: true,
@@ -514,6 +520,21 @@ try {
   });
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.png'));
   ok('paste event loads the clipboard image', true);
+  // Phase 64: the hidden native paste sink used on touch devices also
+  // accepts the paste event even though it is a textarea
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const x = c.getContext('2d'); x.fillStyle = '#00aa00'; x.fillRect(0, 0, 40, 40);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'sink.png', { type: 'image/png' });
+    const ev = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', {
+      value: { items: [{ type: 'image/png', getAsFile: () => file }] },
+    });
+    document.getElementById('pasteSink').dispatchEvent(ev);
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('sink.png'));
+  ok('paste into the hidden sink loads the clipboard image', true);
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(250);
@@ -526,6 +547,13 @@ try {
   const photoBuf = fs.readFileSync(photoPath);
   const photoW = photoBuf.readUInt32BE(16), photoH = photoBuf.readUInt32BE(20);
   ok('export photo button downloads the full sample as PNG', photoW === 1200 && photoH === 1600, `got ${photoW}x${photoH}`);
+  await page.click('#viewPhotoBtn');
+  await page.waitForSelector('.photo-viewer img');
+  const viewerW = await page.evaluate(() => document.querySelector('.photo-viewer img').naturalWidth);
+  ok('view button opens the edited photo large', viewerW === 1200, `got ${viewerW}`);
+  await page.click('.viewer-close');
+  await page.waitForTimeout(150);
+  ok('viewer close button closes the overlay', (await page.locator('.photo-viewer').count()) === 0);
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 200; c.height = 200;
     const x = c.getContext('2d');
@@ -544,10 +572,14 @@ try {
   await page.click('#removeSolidBgBtn');
   let sawProcessing = false;
   try {
-    await page.waitForFunction(() => document.getElementById('removeSolidBgBtn').textContent.includes('Processing'), null, { timeout: 15000 });
+    await page.waitForFunction(() => document.getElementById('removeSolidBgBtn').textContent.includes('Processing') || !!document.querySelector('.processing-overlay'), null, { timeout: 15000 });
     sawProcessing = true;
   } catch { /* fast fallback may finish before the poll */ }
   ok('remover button shows Processing while working', sawProcessing);
+  ok('processing overlay covers the app while working', await page.evaluate(() => {
+    const el = document.querySelector('.processing-overlay');
+    return !el || getComputedStyle(el).position === 'fixed';
+  }));
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid-no-bg.png'), null, { timeout: 240000 });
   await page.waitForTimeout(300);
   const solidAfter = await cornerPixel();
@@ -656,6 +688,11 @@ try {
   await page.waitForTimeout(120);
   ok('back to English LTR', (await page.evaluate(() => document.documentElement.dir)) === 'ltr');
 
+  // Phase 64: PDF and PNG now sit behind one Download dropdown
+  ok('download button present and menu closed at start', await page.locator('#downloadBtn').isVisible() && (await page.locator('#pdfBtn').count()) === 0);
+  await openDownloadMenu(page);
+  ok('download dropdown shows PDF and PNG options', await page.locator('#pdfBtn').isVisible() && await page.locator('#pngBtn').isVisible());
+
   // PNG export at 300 DPI: A4 = 2480 x 3508 px
   const [pngDownload] = await Promise.all([
     page.waitForEvent('download', { timeout: 15000 }),
@@ -669,6 +706,7 @@ try {
   ok('PNG non-trivial size', pngBuf.length > 50000, `${pngBuf.length} bytes`);
 
   // PDF export: page MediaBox must be 595.28 x 841.89 pt (210x297mm)
+  await openDownloadMenu(page);
   const [pdfDownload] = await Promise.all([
     page.waitForEvent('download', { timeout: 20000 }),
     page.click('#pdfBtn'),
@@ -801,6 +839,7 @@ try {
   await page.selectOption('#paperSelect', 'Custom');
   await page.fill('#customW', '200'); await page.dispatchEvent('#customW', 'change');
   await page.fill('#customH', '100'); await page.dispatchEvent('#customH', 'change');
+  await openDownloadMenu(page);
   const [pdf3] = await Promise.all([
     page.waitForEvent('download', { timeout: 20000 }),
     page.click('#pdfBtn'),
@@ -878,8 +917,10 @@ try {
   await page.waitForTimeout(150);
 
   // Phase 5 polish: SVG icons (no emoji), solid section rules, short gap label
+  await openDownloadMenu(page);
   ok('toolbar buttons use SVG icons', await page.evaluate(() =>
-    ['#printBtn', '#pdfBtn', '#pngBtn'].every(s => document.querySelector(s + ' svg'))));
+    ['#printBtn', '#pdfBtn', '#pngBtn', '#downloadBtn'].every(s => document.querySelector(s + ' svg'))));
+  await page.click('#downloadBtn');
   ok('dropzone uses an SVG icon', await page.evaluate(() =>
     !!document.querySelector('.dz-icon svg')));
   ok('no emoji in toolbar buttons', await page.evaluate(() =>
@@ -1096,6 +1137,7 @@ try {
   await page.waitForTimeout(800);
   ok('mobile: app nudges scroll so the URL bar can minimize', await page.evaluate(() => window.scrollY >= 1));
   ok('mobile: viewport-fit cover for safe areas', (await page.evaluate(() => document.querySelector('meta[name="viewport"]').content)).includes('viewport-fit=cover'));
+  await openDownloadMenu(page);
   ok('mobile: toolbar visible', await page.locator('#pngBtn').isVisible());
   ok('mobile: PNG button drops the 300 DPI wording', !(await page.locator('#pngBtn').innerText()).includes('300 DPI'));
   const zoomBtnH = await page.locator('#zoomInBtn').boundingBox().then(b => b.height);
@@ -1121,6 +1163,7 @@ try {
     };
   });
   ok('mobile: details, full-width zoom row, then full-width print row', toolbarRow.detailsAboveButtons && toolbarRow.exportsBelowZoom && toolbarRow.zoomRowFullWidth && toolbarRow.exportsRowFullWidth && toolbarRow.barH <= 155, JSON.stringify(toolbarRow));
+  await page.click('#downloadBtn');
   ok('mobile: zoom percentage wording stays visible', toolbarRow.zoomWordingVisible, JSON.stringify(toolbarRow));
   const fillInfo = await page.evaluate(() => {
     const ws = document.getElementById('previewScroll').getBoundingClientRect();
@@ -1290,7 +1333,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.63'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.64'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

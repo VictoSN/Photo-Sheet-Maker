@@ -9,7 +9,7 @@ import { downloadBlob, makePdfBlob } from './exportUtils';
 import { cleanCutoutAlpha } from './cutoutClean';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand,
+  IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand, IconExpand, IconChevron,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -672,6 +672,10 @@ export default function App() {
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const [removingBg, setRemovingBg] = useState(false);
+  const [busyExport, setBusyExport] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  const busy = removingBg || busyExport;
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
   // tile image on each pointer move.
@@ -691,6 +695,7 @@ export default function App() {
   const cameraSessionRef = useRef(0);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
 
+  const pasteSinkRef = useRef<HTMLTextAreaElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const cropViewportRef = useRef<HTMLDivElement>(null);
@@ -1343,7 +1348,14 @@ export default function App() {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      const isSink = target?.id === 'pasteSink';
+      if (!isSink && target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (isSink) {
+        e.preventDefault();
+        const sink = target as HTMLTextAreaElement;
+        sink.value = '';
+        sink.blur();
+      }
       const items = e.clipboardData?.items;
       if (!items) return;
       for (const item of Array.from(items)) {
@@ -1356,33 +1368,54 @@ export default function App() {
           return;
         }
       }
+      if (isSink) setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
 
-  /* Paste button for touch devices, which have no Ctrl+V. The async
-     clipboard read needs a user gesture and a secure context. */
+  /* Paste button for touch devices, which have no Ctrl+V. Two paths:
+     the async clipboard read, and a native paste into a hidden sink
+     textarea. The native path matters on Android, where the async
+     read rejects for images copied by other apps and can leave the
+     clipboard empty, while the system paste popup into a focused
+     editable field works and fires our paste event handler. Touch
+     devices therefore try the native path first so a failed async
+     read never gets the chance to consume the clipboard. */
   const pasteFromClipboard = useCallback(async () => {
     const fail = () => setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
-    if (!navigator.clipboard?.read) {
-      fail();
-      return;
-    }
-    try {
-      const items = await navigator.clipboard.read();
-      for (const item of items) {
-        const type = item.types.find((ty) => ty.startsWith('image/'));
-        if (type) {
-          const blob = await item.getType(type);
-          loadImageFile(blob, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
-          return;
+    const nativePaste = (): boolean => {
+      const sink = pasteSinkRef.current;
+      if (!sink) return false;
+      sink.value = '';
+      sink.focus({ preventScroll: true });
+      sink.select();
+      let ok = false;
+      try { ok = document.execCommand('paste'); } catch { ok = false; }
+      if (!ok) sink.blur();
+      return ok;
+    };
+    const asyncRead = async (): Promise<boolean> => {
+      if (!navigator.clipboard?.read) return false;
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          for (const type of item.types) {
+            if (!type.startsWith('image/')) continue;
+            try {
+              const blob = await item.getType(type);
+              loadImageFile(blob, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
+              return true;
+            } catch { /* try the next advertised type */ }
+          }
         }
-      }
-      fail();
-    } catch {
-      fail();
-    }
+      } catch { /* fall through to the other path */ }
+      return false;
+    };
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    if (coarse ? nativePaste() : await asyncRead()) return;
+    if (coarse ? await asyncRead() : nativePaste()) return;
+    fail();
   }, [loadImageFile]);
 
   /* Background removal, prototype (Phase 61). The button first tries
@@ -1396,7 +1429,7 @@ export default function App() {
      background colour controls and every export apply to the cutout. */
   const removeBackgroundNow = useCallback(async () => {
     const current = loadedRef.current;
-    if (!current) return;
+    if (!current || removingBg) return;
     setRemovingBg(true);
     const base = (current.name || 'photo').replace(/\.[^.]+$/, '');
     try {
@@ -1461,7 +1494,7 @@ export default function App() {
     } finally {
       setRemovingBg(false);
     }
-  }, [loadImageFile]);
+  }, [loadImageFile, removingBg]);
 
   const makeSamplePhoto = useCallback(() => {
     const c = document.createElement('canvas');
@@ -1892,8 +1925,8 @@ export default function App() {
    * Rotation, flip, the crop box, the background colour, and the colour
    * mode all apply through the same tile renderer the sheet uses.
    */
-  const onExportPhoto = () => {
-    if (!loadedImage) return;
+  const buildEditedPhotoCanvas = useCallback((): HTMLCanvasElement | null => {
+    if (!loadedImage) return null;
     const src = makeFullCanvas(loadedImage.img, globalCrop.rotation, globalCrop.flip, Number.MAX_SAFE_INTEGER);
     const box = resolveBox(selectedSize, globalCrop, src.width, src.height);
     const tw = Math.max(1, Math.round(box.wFrac * src.width));
@@ -1902,21 +1935,59 @@ export default function App() {
     canvas.width = tw;
     canvas.height = th;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
     drawBoxToCanvas(ctx, src, box, backgroundColor, tw, th, colorMode === 'grayscale');
-    const base = (loadedImage.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+    return canvas;
+  }, [loadedImage, globalCrop, selectedSize, backgroundColor, colorMode]);
+
+  const onExportPhoto = () => {
+    if (busy) return;
+    const canvas = buildEditedPhotoCanvas();
+    if (!canvas) return;
+    const base = (loadedImage?.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
     canvas.toBlob((blob) => {
       if (blob) downloadBlob(blob, `${base}-edited.png`);
       setNotice(t('exportedPhoto'));
     }, 'image/png');
   };
 
-  const onDownloadPng = () => {
-    const canvas = buildExportCanvas();
-    canvas.toBlob((blob) => {
-      if (blob) downloadBlob(blob, sheetBaseName('png'));
-      setNotice(t('exportedPng'));
-    }, 'image/png');
+  /** Open the edited photo large in an overlay. This is a plain page
+   * overlay, not the Fullscreen API, so it works everywhere. */
+  const onViewPhoto = async () => {
+    if (busy) return;
+    const canvas = buildEditedPhotoCanvas();
+    if (!canvas) return;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return;
+    setViewerUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(blob);
+    });
+  };
+
+  const closeViewer = () => {
+    setViewerUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
+  const onDownloadPng = async () => {
+    if (busy) return;
+    setBusyExport(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const canvas = buildExportCanvas();
+      await new Promise<void>((resolve) => {
+        canvas.toBlob((blob) => {
+          if (blob) downloadBlob(blob, sheetBaseName('png'));
+          setNotice(t('exportedPng'));
+          resolve();
+        }, 'image/png');
+      });
+    } finally {
+      setBusyExport(false);
+    }
   };
 
   /** Build the exact-size PDF once, shared by download and Android print. */
@@ -1937,9 +2008,16 @@ export default function App() {
     }
   }, [buildExportCanvas, dims]);
 
-  const onDownloadPdf = () => {
-    downloadBlob(buildPdfBlob(), sheetBaseName('pdf'));
-    setNotice(t('exportedPdf'));
+  const onDownloadPdf = async () => {
+    if (busy) return;
+    setBusyExport(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      downloadBlob(buildPdfBlob(), sheetBaseName('pdf'));
+      setNotice(t('exportedPdf'));
+    } finally {
+      setBusyExport(false);
+    }
   };
 
   /**
@@ -1949,6 +2027,7 @@ export default function App() {
    * the size is fixed at the source instead. See NOTES Phase 29.
    */
   const onPrint = () => {
+    if (busy) return;
     window.print();
   };
 
@@ -1958,6 +2037,7 @@ export default function App() {
    * downloading the PDF where file sharing is unavailable.
    */
   const onSharePrint = async () => {
+    if (busy) return;
     const blob = buildPdfBlob();
     const file = new File([blob], sheetBaseName('pdf'), { type: 'application/pdf' });
     const canShareFiles =
@@ -2344,6 +2424,15 @@ export default function App() {
               >
                 <IconDownload size={15} /> {t('exportPhoto')}
               </button>
+              <button
+                type="button"
+                id="viewPhotoBtn"
+                className="btn btn-small"
+                disabled={!loadedImage || busy}
+                onClick={() => { void onViewPhoto(); }}
+              >
+                <IconExpand size={15} /> {t('viewPhoto')}
+              </button>
             </div>
           </section>
 
@@ -2704,14 +2793,45 @@ export default function App() {
               <button type="button" id="printBtn" className="btn" onClick={onPrint}>
                 <IconPrint size={16} /> <span>{t('print')}</span>
               </button>
-              <button type="button" id="pdfBtn" className="btn" onClick={onDownloadPdf}>
-                <IconDownload size={16} /> <span>{t('downloadPdf')}</span>
-              </button>
-              <button type="button" id="pngBtn" className="btn btn-primary" onClick={onDownloadPng}>
-                <IconDownload size={16} />
-                <span className="png-label-full">{t('downloadPng')}</span>
-                <span className="png-label-short">{t('downloadPng').replace(/\s*·.*$/, '')}</span>
-              </button>
+              <div className="download-menu">
+                <button
+                  type="button"
+                  id="downloadBtn"
+                  className="btn btn-primary"
+                  aria-haspopup="menu"
+                  aria-expanded={downloadOpen}
+                  disabled={busy}
+                  onClick={() => setDownloadOpen((open) => !open)}
+                >
+                  <IconDownload size={16} /> <span>{t('download')}</span> <IconChevron size={14} />
+                </button>
+                {downloadOpen && (
+                  <div className="download-options btn-row" role="menu" aria-label={t('download')}>
+                    <button
+                      type="button"
+                      id="pdfBtn"
+                      className="btn"
+                      role="menuitem"
+                      disabled={busy}
+                      onClick={() => { setDownloadOpen(false); void onDownloadPdf(); }}
+                    >
+                      <IconDownload size={16} /> <span>{t('downloadPdf')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="pngBtn"
+                      className="btn"
+                      role="menuitem"
+                      disabled={busy}
+                      onClick={() => { setDownloadOpen(false); void onDownloadPng(); }}
+                    >
+                      <IconDownload size={16} />
+                      <span className="png-label-full">{t('downloadPng')}</span>
+                      <span className="png-label-short">{t('downloadPng').replace(/\s*·.*$/, '')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
               <button type="button" id="sharePrintBtn" className="btn" onClick={() => { void onSharePrint(); }}>
                 <IconShare size={16} /> <span>{t('printViaApp')}</span>
               </button>
@@ -2833,6 +2953,22 @@ export default function App() {
         />
       )}
 
+      {viewerUrl && (
+        <div className="photo-viewer no-print" role="dialog" aria-label={t('viewPhoto')} onClick={closeViewer}>
+          <img src={viewerUrl} alt={t('viewPhoto')} />
+          <button type="button" className="btn viewer-close" onClick={closeViewer}>
+            <IconClose size={16} /> {t('close')}
+          </button>
+        </div>
+      )}
+
+      {busy && (
+        <div className="processing-overlay no-print" role="status" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          <span>{t('processing')}</span>
+        </div>
+      )}
+
       {cameraOpen && (
         <div className="camera-modal no-print" role="dialog" aria-label={t('takePhoto')}>
           <video ref={cameraVideoRef} className="camera-video" autoPlay playsInline muted />
@@ -2867,6 +3003,15 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <textarea
+        id="pasteSink"
+        ref={pasteSinkRef}
+        className="paste-sink no-print"
+        aria-hidden="true"
+        tabIndex={-1}
+        onBlur={(e) => { e.target.value = ''; }}
+      />
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('photo', 'uploadCard')}>

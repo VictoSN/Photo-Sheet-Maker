@@ -242,6 +242,23 @@ export function IconWand(props: IconProps) {
   );
 }
 
+export function IconExpand(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />
+      <path d="M12 8v8M8 12h8" />
+    </Base>
+  );
+}
+
+export function IconChevron(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 9l6 6 6-6" />
+    </Base>
+  );
+}
+
 export function IconReset(props: IconProps) {
   return (
     <Base {...props}>

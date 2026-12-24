@@ -380,6 +380,59 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 64: mobile paste fix, processing lockout, photo viewer, download dropdown
+
+Mobile paste was broken by path choice, not by the clipboard. The
+Paste photo button only tried the async clipboard read. On Android
+Chrome that read rejects for images copied by other apps such as
+WhatsApp, and the failed attempt can also leave the clipboard
+empty, which matched the report of the image vanishing after a tap.
+Touch devices now try a native paste first. A hidden textarea sink
+is focused and select all then paste is requested there, so the
+system paste popup appears in a real editable field and the paste
+event fires with the image. The window paste handler accepts that
+sink as the one exception to its rule of ignoring pastes into text
+fields, and clears and blurs the sink afterwards. Only if the
+native path is unavailable does the button fall back to the async
+read, and that read now tries every advertised image type instead
+of giving up on the first failure. Desktop order is unchanged
+because the async read works there and Ctrl+V still works through
+the same handler. Limitation: a browser that blocks scripted paste
+into the sink returns false from the paste command, and the button
+then falls back to the async read and the usual notice.
+
+While a background removal or a sheet PDF or PNG download runs, a
+fixed grey overlay with a spinner and the Processing word now
+covers the whole app and blocks every pointer interaction, so
+repeated taps cannot stack jobs. The download, print, share,
+export, view, and remover entry points also guard against reentry
+while busy. The overlay is a plain div with a spinner span, so it
+adds no new dependency. Synchronous preview rendering is not
+covered because the main thread is blocked during it and no
+overlay could paint in time anyway.
+
+The crop section gained a View button beside Export. It builds the
+same edited photo canvas as Export (rotation, flip, crop box,
+background colour, colour mode at full source resolution) and
+shows it in a fixed dark overlay that fits the whole image to the
+screen with a Close button. The Fullscreen API was deliberately
+not used, per the request, so the viewer is just a page overlay.
+
+The toolbar PDF and PNG buttons are replaced by one Download
+button with a chevron. Tapping it opens a dropdown under the button
+holding the PDF and PNG options with their original labels and
+behaviour. The menu is absolutely positioned inside the toolbar,
+so the mobile toolbar overflow was changed from hidden to visible
+to stop the popover being clipped, and the download menu wrapper
+takes an equal share of the mobile exports row. New keys download
+and viewPhoto were added to all 15 languages.
+
+Verified with a full test run. E2E now asserts the hidden sink
+paste path loads an image, the viewer opens at full source width
+and closes, the processing overlay appears during removal, and the
+Download dropdown starts closed and shows both options, plus the
+previous export, geometry, and pixel checks through the dropdown.
+
 ## Update - Phase 63: cutout speckle cleanup after background removal
 
 The local AI remover often leaves small islands of partial alpha
