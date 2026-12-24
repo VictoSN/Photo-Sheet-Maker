@@ -6,6 +6,7 @@ import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
 import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
+import { cleanCutoutAlpha } from './cutoutClean';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
   IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand,
@@ -548,6 +549,15 @@ function removeSolidBackgroundFromImage(img: HTMLImageElement): HTMLCanvasElemen
   }
   ctx.putImageData(imageData, 0, 0);
   return canvas;
+}
+
+/** Remove disconnected alpha speckles from a cutout canvas. */
+function cleanCanvasSpeckles(canvas: HTMLCanvasElement): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  cleanCutoutAlpha(imageData.data, canvas.width, canvas.height);
+  ctx.putImageData(imageData, 0, 0);
 }
 
 /**
@@ -1406,9 +1416,43 @@ export default function App() {
           }
         },
       });
-      loadImageFile(blob, `${base}-no-bg.png`);
+      // The model leaves small detached alpha islands in the removed
+      // background, visible as pale dots on a strong fill colour.
+      // Clean them off the cutout before loading it. Any failure
+      // here loads the raw model result instead.
+      let cleaned = false;
+      try {
+        const cutoutUrl = URL.createObjectURL(blob);
+        try {
+          const cutoutImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('cutout decode failed'));
+            img.src = cutoutUrl;
+          });
+          const cutoutCanvas = document.createElement('canvas');
+          cutoutCanvas.width = cutoutImg.naturalWidth;
+          cutoutCanvas.height = cutoutImg.naturalHeight;
+          const cutoutCtx = cutoutCanvas.getContext('2d');
+          if (cutoutCtx) {
+            cutoutCtx.drawImage(cutoutImg, 0, 0);
+            cleanCanvasSpeckles(cutoutCanvas);
+            const cleanedBlob = await new Promise<Blob | null>((resolve) => {
+              cutoutCanvas.toBlob(resolve, 'image/png');
+            });
+            if (cleanedBlob) {
+              loadImageFile(cleanedBlob, `${base}-no-bg.png`);
+              cleaned = true;
+            }
+          }
+        } finally {
+          URL.revokeObjectURL(cutoutUrl);
+        }
+      } catch { /* fall through to the raw result */ }
+      if (!cleaned) loadImageFile(blob, `${base}-no-bg.png`);
     } catch {
       const canvas = removeSolidBackgroundFromImage(current.img);
+      if (canvas) cleanCanvasSpeckles(canvas);
       if (canvas) {
         canvas.toBlob((blob) => {
           if (blob) loadImageFile(blob, `${base}-no-bg.png`);

@@ -384,6 +384,12 @@
 - [x] Keep the photo on the device throughout. Only model files are downloaded, from the imgly CDN, and cached by the browser for later removals
 - [x] E2E exercises the real button path with a long timeout for the first model download, version bumped to v1.61
 
+## Phase 63 - Cutout speckle cleanup after background removal
+- [x] Clean disconnected alpha speckles from the remover result by connected component labelling on a coarse grid, keeping the largest component and any component covering at least 0.05 percent of the image so a second large subject survives
+- [x] Collapse faint alpha haze at or below 32 to zero while keeping strong alpha in background sampled blocks so thin hair strands survive
+- [x] Apply the cleanup to both the AI model result and the backdrop flood fill fallback before the cleaned PNG is loaded
+- [x] Unit test covers a main subject, a second large subject, strong and faint speckles, and background haze, and e2e covers a speckle free corner grid, version bumped to v1.63
+
 ## Phase 62 - Combined privacy note in Other and clearer local remover labelling
 - [x] Merge the upload card privacy note and the Other footer note into one combined sentence kept only in Other, and remove the privacyNote key from all 15 languages
 - [x] Rename the remover button to Local background remover, show Processing on the button while removal runs, and add a one sentence warning under it pointing to the alternative remover for complex photos

@@ -380,6 +380,38 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 63: cutout speckle cleanup after background removal
+
+The local AI remover often leaves small islands of partial alpha
+floating in the removed background. They are nearly invisible on a
+white fill but show up as pale dots and mottled patches on a strong
+fill colour such as red, which is how this was reported. The model
+result was previously loaded exactly as returned, with no cleanup.
+
+Both remover paths now pass through the cleanup in
+`src/cutoutClean.ts` before the result is loaded. The alpha channel
+is labelled into connected components on a coarse grid sampled at
+block centres with the long side capped at 1200 px, so the label
+arrays stay small on large photos. The largest component always
+survives, and any component covering at least 0.05 percent of the
+sampled image also survives, so a second person or a large held
+object is kept while dots and mottled patches are deleted. Pixels
+in blocks that sampled as background lose weak alpha but keep
+strong alpha, so hair strands narrower than a block are not eaten.
+Surviving alpha is remapped so faint haze at or below 32 collapses
+to zero. Edge alpha near the middle stays near its original value.
+
+Known limitation. A speckle web that touches the subject at the
+coarse sampling step is part of the kept component and is only
+dimmed by the alpha remap, not deleted. A genuinely separate small
+accessory under the size threshold can also be removed. Both are
+accepted trade offs against dots across the whole background.
+
+Verified with a new unit test for the cleanup (main subject, second
+large subject, strong and faint speckles, background haze) and an
+e2e corner grid assertion that no non white pixels remain in the
+removed background. Full test result recorded in the commit.
+
 ## Update - Phase 62: combined privacy note in Other, clearer local remover labelling
 
 The two privacy sentences that repeated each other, one under the upload

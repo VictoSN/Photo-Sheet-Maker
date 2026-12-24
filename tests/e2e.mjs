@@ -552,6 +552,23 @@ try {
   await page.waitForTimeout(300);
   const solidAfter = await cornerPixel();
   ok('solid background removal makes the backdrop transparent', solidAfter.r > 200 && solidAfter.g > 200 && solidAfter.b > 200, JSON.stringify(solidAfter));
+  // Phase 63 regression: no leftover alpha speckles in the corners
+  const speckleBad = await page.evaluate(async () => {
+    const img = document.querySelector('.tile img');
+    const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 200, 200);
+    const d = ctx.getImageData(0, 0, 200, 200).data;
+    let bad = 0;
+    for (let y = 0; y < 200; y += 2) {
+      for (let x = 0; x < 200; x += 2) {
+        if (x > 55 && x < 145 && y > 55 && y < 145) continue;
+        const i = (y * 200 + x) * 4;
+        if (d[i] < 180 || d[i + 1] < 180 || d[i + 2] < 180) bad++;
+      }
+    }
+    return bad;
+  });
+  ok('background removal leaves no speckles in the corners', speckleBad === 0, `bad=${speckleBad}`);
   // Phase 60: a gradient backdrop with noise is modelled, not one flat colour
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 200; c.height = 200;
@@ -1273,7 +1290,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.62'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.63'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
