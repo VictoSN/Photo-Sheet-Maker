@@ -695,7 +695,7 @@ export default function App() {
   const cameraSessionRef = useRef(0);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
 
-  const pasteSinkRef = useRef<HTMLTextAreaElement>(null);
+  const pasteSinkRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const cropViewportRef = useRef<HTMLDivElement>(null);
@@ -1344,56 +1344,94 @@ export default function App() {
   }, []);
 
   /* Paste an image from the clipboard with Ctrl+V. Pastes into text
-     inputs keep their normal text behaviour. */
+     inputs keep their normal text behaviour. The one exception is
+     the hidden paste sink, a contenteditable div used on touch
+     devices. Desktop browsers expose the pasted image as a file on
+     the event. Android often exposes no file to web content and
+     instead inserts an image node into the editable sink, so for
+     the sink the default paste is allowed to happen and the
+     inserted image is read back out of the sink afterwards. */
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const isSink = target?.id === 'pasteSink';
+      const isSink = target?.id === 'pasteSink' || !!target?.closest?.('#pasteSink');
       if (!isSink && target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      if (isSink) {
-        e.preventDefault();
-        const sink = target as HTMLTextAreaElement;
-        sink.value = '';
-        sink.blur();
-      }
+      const sink = document.getElementById('pasteSink');
       const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of Array.from(items)) {
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (file) {
-            e.preventDefault();
-            loadRef.current(file, file.name || 'pasted.png');
+      if (items) {
+        for (const item of Array.from(items)) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              e.preventDefault();
+              if (sink) { sink.innerHTML = ''; sink.blur(); }
+              loadRef.current(file, file.name || 'pasted.png');
+            }
+            return;
           }
-          return;
         }
       }
-      if (isSink) setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+      if (!isSink || !sink) return;
+      let tries = 0;
+      const poll = async (): Promise<void> => {
+        const img = sink.querySelector('img');
+        if (img?.getAttribute('src')) {
+          const src = img.getAttribute('src') as string;
+          sink.innerHTML = '';
+          sink.blur();
+          try {
+            const res = await fetch(src);
+            const blob = await res.blob();
+            if (blob.size > 0) {
+              loadRef.current(blob, 'pasted.png');
+              return;
+            }
+          } catch { /* fall through to the notice below */ }
+          setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+          return;
+        }
+        tries++;
+        if (tries < 20) {
+          setTimeout(() => { void poll(); }, 50);
+        } else {
+          sink.innerHTML = '';
+          sink.blur();
+          setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+        }
+      };
+      setTimeout(() => { void poll(); }, 0);
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
 
-  /* Paste button for touch devices, which have no Ctrl+V. Two paths:
-     the async clipboard read, and a native paste into a hidden sink
-     textarea. The native path matters on Android, where the async
-     read rejects for images copied by other apps and can leave the
-     clipboard empty, while the system paste popup into a focused
-     editable field works and fires our paste event handler. Touch
-     devices therefore try the native path first so a failed async
-     read never gets the chance to consume the clipboard. */
+  /* Paste button for touch devices, which have no Ctrl+V. On touch
+     devices the button only focuses a hidden contenteditable sink
+     and shows a hint. The user then taps Paste on their own
+     keyboard, exactly as pasting into a chat app, and the image
+     lands in the sink where the paste handler above reads it back.
+     No scripted paste is attempted and the async clipboard read is
+     not used on touch, because both can fail for images copied by
+     other apps and can corrupt the clipboard for those apps. The
+     async read remains as the desktop path, with the sink as its
+     fallback. */
   const pasteFromClipboard = useCallback(async () => {
     const fail = () => setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
-    const nativePaste = (): boolean => {
+    const focusSink = (): boolean => {
       const sink = pasteSinkRef.current;
       if (!sink) return false;
-      sink.value = '';
+      sink.innerHTML = '';
       sink.focus({ preventScroll: true });
-      sink.select();
-      let ok = false;
-      try { ok = document.execCommand('paste'); } catch { ok = false; }
-      if (!ok) sink.blur();
-      return ok;
+      try {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(sink);
+        range.collapse(true);
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } catch { /* caret placement is best effort */ }
+      setNotice(translate(settingsRef.current.lang, 'pasteHint'));
+      return true;
     };
     const asyncRead = async (): Promise<boolean> => {
       if (!navigator.clipboard?.read) return false;
@@ -1413,8 +1451,9 @@ export default function App() {
       return false;
     };
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    if (coarse ? nativePaste() : await asyncRead()) return;
-    if (coarse ? await asyncRead() : nativePaste()) return;
+    if (coarse && focusSink()) return;
+    if (await asyncRead()) return;
+    if (focusSink()) return;
     fail();
   }, [loadImageFile]);
 
@@ -3004,13 +3043,15 @@ export default function App() {
         </div>
       )}
 
-      <textarea
+      <div
         id="pasteSink"
         ref={pasteSinkRef}
         className="paste-sink no-print"
+        contentEditable
+        suppressContentEditableWarning
         aria-hidden="true"
         tabIndex={-1}
-        onBlur={(e) => { e.target.value = ''; }}
+        onBlur={(e) => { e.currentTarget.innerHTML = ''; }}
       />
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>

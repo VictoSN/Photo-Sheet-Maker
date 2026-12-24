@@ -384,6 +384,12 @@
 - [x] Keep the photo on the device throughout. Only model files are downloaded, from the imgly CDN, and cached by the browser for later removals
 - [x] E2E exercises the real button path with a long timeout for the first model download, version bumped to v1.61
 
+## Phase 65 - Keyboard paste into contenteditable sink, centred mobile dropdown
+- [x] Replace the Phase 64 textarea sink and scripted paste with a hidden contenteditable sink. On touch devices the Paste photo button only focuses the sink and shows a hint, and the user pastes with their own keyboard. No scripted paste is attempted and the async clipboard read is not used on touch, because both can fail for other app images and can corrupt the clipboard for those apps
+- [x] Read a pasted image back in both forms the browser offers: an image file on the paste event, or an image node inserted into the sink on Android, which is fetched and loaded
+- [x] Centre the download dropdown under its button on mobile and cap its width to the screen minus margins, so it cannot run off the left or right edge
+- [x] E2E covers the contenteditable sink, the browser inserted image path, and dropdown screen edge geometry on mobile, version bumped to v1.65
+
 ## Phase 64 - Mobile paste fix, processing lockout, photo viewer, download dropdown
 - [x] Fix mobile Paste photo by trying a native paste into a hidden sink textarea on touch devices before the async clipboard read, so a failed async read cannot consume the clipboard, with the paste event handler accepting the sink while still ignoring other text fields
 - [x] Retry each advertised image type in the async clipboard read instead of failing on the first type

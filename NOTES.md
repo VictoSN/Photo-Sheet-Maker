@@ -380,6 +380,47 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 65: keyboard paste into a contenteditable sink, centred mobile dropdown
+
+Phase 64 paste still failed on a real phone and made things worse,
+because the sink was a textarea and the paste was scripted. Plain
+text fields cannot receive a pasted image as anything usable, and
+scripted paste through the clipboard API can rewrite the clipboard
+in a form other apps then reject, which matches the report of
+WhatsApp calling the file wrong afterwards. Both the scripted
+paste and the touch side async clipboard read are removed.
+
+The touch path is now the same gesture that works in chat apps.
+The Paste photo button focuses a hidden contenteditable sink and
+shows a hint telling the user to tap Paste in their keyboard. The
+browser then inserts the copied image into the sink itself. The
+paste handler accepts the image in either form a browser may
+offer. Desktop style browsers put an image file on the paste
+event, which is loaded directly. Android Chrome often exposes no
+file to web content and instead inserts an image node into the
+editable element, so the handler lets that default insertion
+happen and polls the sink for an image element, fetches its source
+as a blob, and loads it. The sink is cleared and blurred after
+every attempt, success or failure. The async clipboard read stays
+only as the desktop path, with the sink focus as its fallback.
+Known limit: this needs one extra tap on the keyboard Paste
+button, and an inserted image whose source the page cannot fetch
+falls back to the no image found notice.
+
+The mobile download dropdown also broke at the screen edges. It
+was right aligned to the Download button with a width based on its
+content, so on narrow screens it extended past the left edge. On
+mobile it is now centred under the button and capped to the
+viewport width minus margins, and its buttons may shrink. Desktop
+keeps the right aligned anchoring. The mobile toolbar overflow
+stays visible from Phase 64 so the popover is not clipped.
+
+Verified with a full test run. E2E now asserts the sink is
+contenteditable, loads an image the browser inserts into the sink
+with no file on the paste event, and checks the open dropdown
+stays inside both screen edges at mobile width, plus the previous
+paste, geometry, and pixel checks.
+
 ## Update - Phase 64: mobile paste fix, processing lockout, photo viewer, download dropdown
 
 Mobile paste was broken by path choice, not by the clipboard. The

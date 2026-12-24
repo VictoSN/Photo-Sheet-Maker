@@ -522,6 +522,7 @@ try {
   ok('paste event loads the clipboard image', true);
   // Phase 64: the hidden native paste sink used on touch devices also
   // accepts the paste event even though it is a textarea
+  ok('paste sink is a contenteditable field', await page.evaluate(() => document.getElementById('pasteSink').isContentEditable));
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 40; c.height = 40;
     const x = c.getContext('2d'); x.fillStyle = '#00aa00'; x.fillRect(0, 0, 40, 40);
@@ -535,6 +536,23 @@ try {
   });
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('sink.png'));
   ok('paste into the hidden sink loads the clipboard image', true);
+  // Phase 65: Android often exposes no image file on the paste event
+  // and instead inserts an image node into the editable sink. The
+  // handler reads that inserted image back out of the sink.
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const x = c.getContext('2d'); x.fillStyle = '#0000aa'; x.fillRect(0, 0, 40, 40);
+    const dataUrl = c.toDataURL('image/png');
+    const ev = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', {
+      value: { items: [{ type: 'text/plain', getAsFile: () => null }] },
+    });
+    const sink = document.getElementById('pasteSink');
+    sink.dispatchEvent(ev);
+    setTimeout(() => { sink.innerHTML = '<img src="' + dataUrl + '">'; }, 30);
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.png'));
+  ok('image inserted into the sink by the browser is loaded', true);
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
   await page.waitForTimeout(250);
@@ -1139,6 +1157,11 @@ try {
   ok('mobile: viewport-fit cover for safe areas', (await page.evaluate(() => document.querySelector('meta[name="viewport"]').content)).includes('viewport-fit=cover'));
   await openDownloadMenu(page);
   ok('mobile: toolbar visible', await page.locator('#pngBtn').isVisible());
+  const ddRect = await page.evaluate(() => {
+    const r = document.querySelector('.download-options').getBoundingClientRect();
+    return { left: r.left, right: r.right, iw: window.innerWidth };
+  });
+  ok('mobile: download dropdown stays inside the screen edges', ddRect.left >= 8 && ddRect.right <= ddRect.iw - 8, JSON.stringify(ddRect));
   ok('mobile: PNG button drops the 300 DPI wording', !(await page.locator('#pngBtn').innerText()).includes('300 DPI'));
   const zoomBtnH = await page.locator('#zoomInBtn').boundingBox().then(b => b.height);
   ok('mobile: zoom buttons are compact', zoomBtnH <= 36, String(zoomBtnH));
@@ -1333,7 +1356,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.64'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.65'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

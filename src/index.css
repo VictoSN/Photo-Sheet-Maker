@@ -360,11 +360,11 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 .download-menu > .btn { width: 100%; }
 .download-options {
   position: absolute; top: calc(100% + .45rem); right: 0; z-index: 80;
-  display: flex; gap: .5rem; margin-top: 0; width: max-content; max-width: calc(100vw - 2rem);
+  display: flex; gap: .5rem; margin-top: 0; width: max-content; max-width: calc(100vw - 1.2rem);
   background: var(--card); border: 1.5px solid var(--line-dark); border-radius: var(--radius);
   padding: .55rem; box-shadow: var(--shadow);
 }
-.download-options .btn { flex: 1; white-space: nowrap; }
+.download-options .btn { flex: 1; white-space: nowrap; min-width: 0; }
 
 /* Mobile bottom nav + controls sheet (hidden on desktop) */
 .mobile-nav, .sheet-backdrop, .sheet-head { display: none; }
@@ -401,6 +401,9 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
     padding-bottom: .55rem; align-items: center;
   }
   .toolbar .download-menu { flex: 1; min-width: 0; }
+  /* Centre the dropdown under its button on mobile. Right aligned
+     it ran off the left edge of narrow screens. */
+  .download-options { left: 50%; right: auto; transform: translateX(-50%); }
   .toolbar-info { flex: 1 1 100%; max-width: none; }
   .toolbar-buttons { display: contents; }
   .toolbar .btn-row { flex: 1 1 100%; flex-wrap: nowrap; width: auto; margin-top: 0; gap: .4rem; }
