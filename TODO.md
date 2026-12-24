@@ -439,3 +439,7 @@
 - [x] Opening a mobile sheet pushes a history entry so the back button closes the sheet instead of leaving the app, and closing through the UI consumes that entry
 - [x] Save the loaded photo in IndexedDB on the device only and restore it on load, so a reload or accidental exit does not clear the images
 - [x] E2E covers the switch knob and checked state, the absence of the local remover, controls below the preview with the Zoom label, the narrower editor, back button closing the sheet, and the photo surviving a reload, version bumped to v1.70
+
+## Phase 71 - Crop preview shows the chosen colour mode
+- [x] Apply the grayscale filter to the crop editor image when Grayscale is selected, so the crop preview matches the sheet tiles and the exports
+- [x] E2E covers the crop preview filter in grayscale and its removal back in colour, version bumped to v1.71

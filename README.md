@@ -29,7 +29,8 @@ in your browser.
   the Paper section only changes the surrounding sheet (white, or the
   checkerboard in the preview when off), never the photos themselves.
   The Color mode switch in the Photo section toggles between Color
-  and Grayscale with the knob on the active side. There is no in-app
+  and Grayscale with the knob on the active side, and the crop
+  preview shows the chosen mode as well. There is no in-app
   background remover. A Background remover link to removebg.net
   opens that site in a new tab, where you can download a cutout PNG
   and then load it here with Choose photo.

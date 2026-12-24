@@ -430,11 +430,15 @@ try {
       pressed: document.getElementById('colorModeToggleBtn').getAttribute('aria-checked'),
       knobX: document.querySelector('.color-toggle-knob').getBoundingClientRect().left,
       trackX: document.querySelector('.color-toggle-track').getBoundingClientRect().left,
+      cropFilter: getComputedStyle(document.getElementById('cropImg')).filter,
     };
   });
   ok('grayscale mode desaturates tile pixels', grayCheck.maxDiff <= 2 && grayCheck.filter.includes('grayscale') && grayCheck.pressed === 'true' && grayCheck.knobX > grayCheck.trackX + 12, JSON.stringify(grayCheck));
+  // Phase 71: the crop preview shows the chosen colour mode too.
+  ok('grayscale mode desaturates the crop preview', grayCheck.cropFilter.includes('grayscale'), JSON.stringify(grayCheck));
   await page.click('#colorModeToggleBtn');
   await page.waitForTimeout(200);
+  ok('colour mode restores the colour crop preview', await page.evaluate(() => getComputedStyle(document.getElementById('cropImg')).filter === 'none'));
 
   // Phase 56: background colour fills transparent areas of the photo
   await page.evaluate(async () => {
@@ -1335,7 +1339,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.70'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.71'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

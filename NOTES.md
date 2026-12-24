@@ -1,5 +1,18 @@
 # NOTES - autonomous build log
 
+## Update - Phase 71: crop preview shows the chosen colour mode
+
+Grayscale was applied to the sheet tiles and to the exports, but
+the crop editor image stayed in colour, so cropping a grayscale
+sheet was judged on a colour preview. The crop editor image now
+gets the same grayscale(1) filter while Grayscale is selected and
+no filter in Color mode. It is a CSS filter on the displayed image
+only, so the underlying photo data and the baked exports are
+unchanged.
+
+Verified with a full test run. E2E asserts the crop preview filter
+in grayscale and its removal after switching back to colour.
+
 ## Update - Phase 70: colour switch, local remover deleted, mobile back button and photo restore
 
 The Color and Grayscale chips are replaced by one switch styled

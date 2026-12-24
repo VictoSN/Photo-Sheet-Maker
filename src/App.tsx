@@ -1460,6 +1460,7 @@ export default function App() {
       height: displayRect.dh,
       left: displayRect.ox,
       top: displayRect.oy,
+      filter: colorMode === 'grayscale' ? 'grayscale(1)' : undefined,
     };
   }
 
