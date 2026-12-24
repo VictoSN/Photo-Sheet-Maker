@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { Analytics } from "@vercel/analytics/react"
 import { jsPDF } from 'jspdf';
 import { computeLayout, computeGapGuides, mmToPxAtDpi, pxPerMmAtDpi, PAPER_PRESETS } from './layout';
 import type { LayoutResult } from './layout';
@@ -1842,10 +1843,11 @@ export default function App() {
 
   return (
     <>
+      <Analytics/>
       <main
         className="layout"
         style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}
-      >
+        >
         <aside
           className={sheetOpen ? 'panel no-print sheet-open' : 'panel no-print'}
           id="controlsPanel"
