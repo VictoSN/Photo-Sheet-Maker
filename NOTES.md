@@ -1,5 +1,26 @@
 # NOTES - autonomous build log
 
+## Update - Phase 67: paste field opens whenever the direct read finds no image
+
+Firefox's async clipboard read asks the system only for plain text, HTML and
+PNG images (dom/events/Clipboard.cpp). A copied web photo is often a JPEG, so
+the read can return nothing, and Phase 66 then showed the no image notice and
+stopped before the paste field. The paste event exposes only PNG as a file too
+(DataTransfer.cpp), but Firefox for Android offers Paste on HTML editable
+content for JPEG, PNG and GIF (SelectionActionDelegateChild.sys.mjs), and the
+editor inserts the image. That makes the visible field the route for JPEG.
+
+The field now opens after any read that loads nothing. Touch screens no longer
+focus it, so the keyboard does not cover the touch and hold step. It has a
+Choose photo button for formats that cannot be pasted. Opening the page with
+?pastedebug lists clipboard types and paste event contents inside the field.
+
+Verified with unit tests, typecheck, build and 188 e2e checks, run with Linux
+Chrome through a temporary copy of the e2e script. Not verified: anything on a
+real phone. This diagnosis comes from reading current Firefox source, and the
+user's Firefox version is unknown. The cause of the WhatsApp damaged file
+message is still unknown.
+
 ## Update - Phase 66: direct clipboard read on mobile paste, contained download button
 
 The mobile Paste photo button now tries the async clipboard read first on

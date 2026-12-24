@@ -366,6 +366,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
   background: #fffdf6; padding: .5rem; outline: none;
 }
 .paste-field:focus { border-color: var(--accent); border-style: solid; }
+.paste-log { margin: 0; max-height: 25vh; overflow: auto; font-size: .7rem; white-space: pre-wrap; word-break: break-all; }
 .paste-field img { max-width: 100%; max-height: 120px; display: block; }
 
 /* ---------- download dropdown ---------- */

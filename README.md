@@ -9,7 +9,8 @@ in your browser.
 
 - Upload by file picker, drag & drop, pasting (Ctrl+V on desktop, or the
   Paste photo button on touch devices, which reads the clipboard directly
-  and opens a small paste field when the browser refuses), or camera
+  or else opens a paste box to touch and hold, with a file picker beside
+  it), or camera
   capture (mobile devices open the phone's own camera app, with its
   flash controls; desktop uses an in-app camera view); a generated
   sample photo is included for trying things out.

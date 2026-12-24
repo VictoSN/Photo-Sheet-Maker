@@ -414,3 +414,9 @@
 - [x] Merge the upload card privacy note and the Other footer note into one combined sentence kept only in Other, and remove the privacyNote key from all 15 languages
 - [x] Rename the remover button to Local background remover, show Processing on the button while removal runs, and add a one sentence warning under it pointing to the alternative remover for complex photos
 - [x] E2E covers the combined note location, the new button label, the one sentence warning, and the Processing state, version bumped to v1.62
+
+## Phase 67 - Paste field opens when the direct clipboard read finds no image
+- [x] Open the paste field after any read that loads no image, including empty and text only results
+- [x] Do not focus the field on touch screens, update the hint in all 15 languages, and add a Choose photo button
+- [x] Add ?pastedebug diagnostics, E2E coverage, version bumped to v1.67
+- [ ] Verify on a real Android phone in Firefox with a copied JPEG, and check whether WhatsApp can still paste it afterwards

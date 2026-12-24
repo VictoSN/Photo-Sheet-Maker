@@ -568,6 +568,55 @@ try {
   await page.click('#pastePhotoBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.jpg'));
   ok('Paste photo button reads a clipboard image directly', await page.evaluate(() => document.querySelector('.paste-panel').hidden));
+  // Phase 67: Firefox returns no image for a copied JPEG, so an empty or
+  // text-only read must open the paste field instead of ending there.
+  for (const [label, items] of [['empty', []], ['html only', [{ types: ['text/html'] }]]]) {
+    await page.evaluate((list) => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => list } });
+    }, items);
+    await page.click('#pastePhotoBtn');
+    await page.waitForSelector('.paste-panel:not([hidden])', { timeout: 3000 });
+    ok(`an ${label} clipboard read opens the paste field`, true);
+    await page.click('#pastePanelCloseBtn');
+  }
+  // Phase 67: the editor inserts a JPEG as an image node
+  await page.click('#pastePhotoBtn');
+  await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    c.getContext('2d').fillRect(0, 0, 40, 40);
+    const url = c.toDataURL('image/jpeg');
+    const sink = document.getElementById('pasteSink');
+    const ev = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', { value: { types: [], items: [] } });
+    sink.dispatchEvent(ev);
+    sink.innerHTML = '<img src="' + url + '">';
+  });
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.jpg'));
+  ok('a JPEG inserted into the paste field is loaded', true);
+  await page.click('#pastePhotoBtn');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 3000 }),
+    page.click('#pastePanelChooseBtn'),
+  ]);
+  ok('paste field offers the file picker', !!chooser && await page.evaluate(() => document.querySelector('.paste-panel').hidden));
+  {
+    const touch = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    const phone = await touch.newPage();
+    await phone.goto(url + '?pastedebug');
+    await phone.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => [] } });
+    });
+    await phone.locator('.mobile-nav-btn').nth(0).click();
+    await phone.click('#pastePhotoBtn');
+    await phone.waitForSelector('.paste-panel:not([hidden])');
+    ok('touch screens do not focus the paste field by themselves', await phone.evaluate(() => document.activeElement.id !== 'pasteSink'));
+    ok('paste diagnostics show with ?pastedebug', (await phone.locator('.paste-log').innerText()).includes('read: 0 items'));
+    await phone.screenshot({ path: path.join(downloadsDir, 'paste-mobile.png') });
+    await touch.close();
+  }
+  await page.click('#pastePhotoBtn');
+  await page.screenshot({ path: path.join(downloadsDir, 'paste-desktop.png') });
+  await page.click('#pastePanelCloseBtn');
   // Phase 66: when the async read is refused or unavailable, a visible
   // focused paste field opens so the user can paste with their keyboard.
   await page.evaluate(() => {
@@ -1431,7 +1480,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.66'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.67'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

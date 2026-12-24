@@ -677,6 +677,13 @@ export default function App() {
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [pastePanelOpen, setPastePanelOpen] = useState(false);
   const [pasteNote, setPasteNote] = useState('');
+  const [pasteLog, setPasteLog] = useState<string[]>([]);
+  /* Phone diagnostics, shown in the paste field only when the page is
+     opened with ?pastedebug. Nothing is sent anywhere. */
+  const logPaste = useCallback((line: string) => {
+    if (!new URLSearchParams(window.location.search).has('pastedebug')) return;
+    setPasteLog((lines) => [...lines, line].slice(-20));
+  }, []);
   const busy = removingBg || busyExport;
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
@@ -1368,6 +1375,7 @@ export default function App() {
 
       let imageFile: File | null = null;
       const data = e.clipboardData;
+      logPaste(`paste: types ${JSON.stringify(Array.from(data?.types || []))} items ${JSON.stringify(Array.from(data?.items || []).map((i) => i.type))}`);
       if (data) {
         for (const item of Array.from(data.items || [])) {
           if (!item.type.startsWith('image/')) continue;
@@ -1407,6 +1415,7 @@ export default function App() {
         if (img && img.getAttribute('src')) {
           handled = true;
           const src = img.getAttribute('src') as string;
+          logPaste(`inserted image: ${src.slice(0, 40)}`);
           if (!img.complete || !img.naturalWidth) {
             await new Promise<void>((resolve) => {
               const done = () => resolve();
@@ -1436,7 +1445,7 @@ export default function App() {
           clearSink(sink);
           if (blob && blob.size > 0) {
             setPastePanelOpen(false);
-            loadRef.current(blob, 'pasted.png');
+            loadRef.current(blob, blob.type === 'image/jpeg' ? 'pasted.jpg' : 'pasted.png');
           } else {
             const message = translate(settingsRef.current.lang, 'pasteEmpty');
             setPasteNote(message);
@@ -1455,7 +1464,7 @@ export default function App() {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, []);
+  }, [logPaste]);
 
   const closePastePanel = useCallback(() => {
     setPastePanelOpen(false);
@@ -1470,6 +1479,9 @@ export default function App() {
     const sink = pasteSinkRef.current;
     if (!sink) return;
     sink.innerHTML = '';
+    /* On touch screens focusing would raise the keyboard before the
+       user can touch and hold the field, so leave that to the user. */
+    if (window.matchMedia('(pointer: coarse)').matches) return;
     sink.focus({ preventScroll: true });
     try {
       const sel = window.getSelection();
@@ -1481,26 +1493,19 @@ export default function App() {
     } catch { /* caret placement is best effort */ }
   }, [pastePanelOpen]);
 
-  /* Paste photo button. Tries the async clipboard read first on every
-     device so one tap loads the copied image directly, with the
-     browser's own paste permission prompt where one is needed. Reading
-     never changes the clipboard. Only when the API is unavailable,
-     refused, or cannot decode an advertised image does the page show a
-     visible paste field for keyboard or Ctrl+V pasting. */
+  /* Paste photo button. The async clipboard read is tried first. It
+     only sees PNG images in Firefox, so a copied JPEG comes back as
+     nothing at all. Every path that does not load an image therefore
+     opens the visible paste field, where the browser's own Paste action
+     can insert JPEG, PNG and GIF. Nothing writes to the clipboard. */
   const pasteFromClipboard = useCallback(async () => {
-    const fail = () => setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
-    const openPanel = () => {
-      setPasteNote(translate(settingsRef.current.lang, 'pasteHint'));
-      setPastePanelOpen(true);
-    };
     if (navigator.clipboard?.read) {
       try {
         const items = await navigator.clipboard.read();
-        let sawImageType = false;
+        logPaste(`read: ${items.length} items ${JSON.stringify(items.map((i) => i.types))}`);
         for (const item of items) {
           for (const type of item.types) {
             if (!type.startsWith('image/')) continue;
-            sawImageType = true;
             try {
               const blob = await item.getType(type);
               if (blob && blob.size > 0) {
@@ -1509,17 +1514,14 @@ export default function App() {
                 setPastePanelOpen(false);
                 return;
               }
-            } catch { /* try the next advertised type */ }
+            } catch (err) { logPaste(`getType ${type} failed: ${String(err)}`); }
           }
         }
-        if (!sawImageType) {
-          fail();
-          return;
-        }
-      } catch { /* permission denied or API unavailable: fall through */ }
+      } catch (err) { logPaste(`read failed: ${String(err)}`); }
     }
-    openPanel();
-  }, [loadImageFile]);
+    setPasteNote(translate(settingsRef.current.lang, 'pasteHint'));
+    setPastePanelOpen(true);
+  }, [loadImageFile, logPaste]);
 
   /* Background removal, prototype (Phase 61). The button first tries
      the browser ML model from the imgly library, lazy loaded so the
@@ -3124,7 +3126,11 @@ export default function App() {
           aria-label={t('pastePhoto')}
           tabIndex={0}
         />
+        {pasteLog.length > 0 && <pre className="paste-log">{[navigator.userAgent, ...pasteLog].join('\n')}</pre>}
         <div className="btn-row">
+          <button type="button" id="pastePanelChooseBtn" className="btn btn-small" onClick={() => { closePastePanel(); photoInputRef.current?.click(); }}>
+            <IconImage size={14} /> {t('choosePhoto')}
+          </button>
           <button type="button" id="pastePanelCloseBtn" className="btn btn-small" onClick={closePastePanel}>
             <IconClose size={14} /> {t('close')}
           </button>
