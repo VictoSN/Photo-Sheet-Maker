@@ -1,5 +1,22 @@
 # NOTES - autonomous build log
 
+## Update - Phase 69: delete the paste panel entirely
+
+The paste panel, its editable sink, its styles, and the ?pastedebug
+diagnostics are deleted. Phase 68 only removed the hint text, and the
+panel itself was the unwanted part. The Paste photo button now only
+tries the direct async clipboard read. When the read is unavailable,
+refused, or finds no image, it shows the no image notice and opens
+nothing. The global paste event still loads an image file exposed by
+Ctrl+V on desktop, and pastes into text inputs keep their normal text
+behaviour. Firefox for Android only exposes PNG through the async read,
+so a copied JPEG still cannot be pasted there and the file picker is
+the fallback.
+
+Verified with a full test run. E2E asserts no paste panel or sink
+exists in the page and that empty or refused reads show the notice on
+desktop and touch. The mobile photo screenshot was inspected at 360px.
+
 ## Update - Phase 68: remove the paste instruction hint
 
 The user reported that the touch and hold hint in the paste panel was

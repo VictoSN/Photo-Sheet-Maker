@@ -675,15 +675,6 @@ export default function App() {
   const [busyExport, setBusyExport] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
-  const [pastePanelOpen, setPastePanelOpen] = useState(false);
-  const [pasteNote, setPasteNote] = useState('');
-  const [pasteLog, setPasteLog] = useState<string[]>([]);
-  /* Phone diagnostics, shown in the paste field only when the page is
-     opened with ?pastedebug. Nothing is sent anywhere. */
-  const logPaste = useCallback((line: string) => {
-    if (!new URLSearchParams(window.location.search).has('pastedebug')) return;
-    setPasteLog((lines) => [...lines, line].slice(-20));
-  }, []);
   const busy = removingBg || busyExport;
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
@@ -704,7 +695,6 @@ export default function App() {
   const cameraSessionRef = useRef(0);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
 
-  const pasteSinkRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const cropViewportRef = useRef<HTMLDivElement>(null);
@@ -1352,30 +1342,17 @@ export default function App() {
     };
   }, []);
 
-  /* Paste an image from the clipboard. Pastes into text inputs keep
-     their normal text behaviour. The one exception is the visible
-     paste field, which the Paste photo button focuses when the async
-     clipboard read is unavailable or refused. Desktop Ctrl+V and that
-     field both land here. Browsers expose a pasted image either as a
-     file on the event or as an image node inserted into the editable
-     field (common on Android). The inserted node is read back before
-     the field is cleared, because some browsers tie the image to the
-     element that is still in the page. */
+  /* Paste an image with Ctrl+V. Pastes into text inputs keep their
+     normal text behaviour. Browsers that expose the pasted image as a
+     file on the event load it directly. There is no paste panel or
+     editable sink, so nothing is focused and no keyboard is opened. */
   useEffect(() => {
-    const clearSink = (sink: HTMLElement | null) => {
-      if (!sink) return;
-      sink.innerHTML = '';
-      sink.blur();
-    };
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const sink = document.getElementById('pasteSink');
-      const isSink = target?.id === 'pasteSink' || !!target?.closest?.('#pasteSink');
-      if (!isSink && target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
       let imageFile: File | null = null;
       const data = e.clipboardData;
-      logPaste(`paste: types ${JSON.stringify(Array.from(data?.types || []))} items ${JSON.stringify(Array.from(data?.items || []).map((i) => i.type))}`);
       if (data) {
         for (const item of Array.from(data.items || [])) {
           if (!item.type.startsWith('image/')) continue;
@@ -1396,116 +1373,23 @@ export default function App() {
       }
       if (imageFile) {
         e.preventDefault();
-        clearSink(sink);
-        setPasteNote('');
-        setPastePanelOpen(false);
         loadRef.current(imageFile, imageFile.name || 'pasted.png');
-        return;
       }
-      if (!isSink || !sink) return;
-      let tries = 0;
-      let handled = false;
-      const fail = (message: string) => {
-        clearSink(sink);
-        setPasteNote(message);
-        setNotice(message);
-      };
-      const poll = async (): Promise<void> => {
-        if (handled || !sink.isConnected) return;
-        const img = sink.querySelector('img');
-        if (img && img.getAttribute('src')) {
-          handled = true;
-          const src = img.getAttribute('src') as string;
-          logPaste(`inserted image: ${src.slice(0, 40)}`);
-          if (!img.complete || !img.naturalWidth) {
-            await new Promise<void>((resolve) => {
-              const done = () => resolve();
-              img.addEventListener('load', done, { once: true });
-              img.addEventListener('error', done, { once: true });
-              setTimeout(done, 1500);
-            });
-          }
-          let blob: Blob | null = null;
-          const fetched = await fetch(src).then((r) => r.blob()).catch(() => null);
-          if (fetched && fetched.size > 0) {
-            if (/^image\//.test(fetched.type || '')) blob = fetched;
-            else if (!fetched.type && /^(data:image\/|blob:)/i.test(src)) blob = new Blob([fetched], { type: 'image/png' });
-          }
-          if (!blob && img.naturalWidth > 0) {
-            try {
-              const c = document.createElement('canvas');
-              c.width = img.naturalWidth;
-              c.height = img.naturalHeight;
-              const ctx = c.getContext('2d');
-              if (ctx) {
-                ctx.drawImage(img, 0, 0);
-                blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, 'image/png'));
-              }
-            } catch { /* report the empty clipboard notice below */ }
-          }
-          clearSink(sink);
-          if (blob && blob.size > 0) {
-            setPasteNote('');
-            setPastePanelOpen(false);
-            loadRef.current(blob, blob.type === 'image/jpeg' ? 'pasted.jpg' : 'pasted.png');
-          } else {
-            const message = translate(settingsRef.current.lang, 'pasteEmpty');
-            setPasteNote(message);
-            setNotice(message);
-          }
-          return;
-        }
-        tries++;
-        if (tries < 40) setTimeout(() => { void poll(); }, 50);
-        else {
-          handled = true;
-          fail(translate(settingsRef.current.lang, 'pasteEmpty'));
-        }
-      };
-      setTimeout(() => { void poll(); }, 0);
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [logPaste]);
-
-  const closePastePanel = useCallback(() => {
-    setPasteNote('');
-    setPastePanelOpen(false);
-    const sink = pasteSinkRef.current;
-    if (sink) { sink.innerHTML = ''; sink.blur(); }
   }, []);
 
-  /* Focus the visible fallback paste field when it opens so the
-     keyboard paste lands in the field. */
-  useEffect(() => {
-    if (!pastePanelOpen) return;
-    const sink = pasteSinkRef.current;
-    if (!sink) return;
-    sink.innerHTML = '';
-    /* On touch screens focusing would raise the keyboard as soon as
-       the field opens, so leave focus to the user. */
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    sink.focus({ preventScroll: true });
-    try {
-      const sel = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(sink);
-      range.collapse(true);
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-    } catch { /* caret placement is best effort */ }
-  }, [pastePanelOpen]);
-
-  /* Paste photo button. The async clipboard read is tried first. It
-     only sees PNG images in Firefox, so a copied JPEG comes back as
-     nothing at all. Every path that does not load an image therefore
-     opens the visible paste field, where the browser's own Paste action
-     can insert JPEG, PNG and GIF. Nothing writes to the clipboard. */
+  /* Paste photo button. One tap tries the async clipboard read and
+     loads an advertised image directly. Reading never writes to the
+     clipboard. When the read is unavailable, refused, or finds no
+     image, the no image notice is shown and nothing opens. Firefox
+     for Android only exposes PNG through this API, so copied JPEG
+     photos fail here and the user chooses the file instead. */
   const pasteFromClipboard = useCallback(async () => {
     if (navigator.clipboard?.read) {
       try {
         const items = await navigator.clipboard.read();
-        logPaste(`read: ${items.length} items ${JSON.stringify(items.map((i) => i.types))}`);
         for (const item of items) {
           for (const type of item.types) {
             if (!type.startsWith('image/')) continue;
@@ -1514,18 +1398,15 @@ export default function App() {
               if (blob && blob.size > 0) {
                 const typed = /^image\//.test(blob.type || '') ? blob : new Blob([blob], { type });
                 loadImageFile(typed, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
-                setPasteNote('');
-                setPastePanelOpen(false);
                 return;
               }
-            } catch (err) { logPaste(`getType ${type} failed: ${String(err)}`); }
+            } catch { /* try the next advertised type */ }
           }
         }
-      } catch (err) { logPaste(`read failed: ${String(err)}`); }
+      } catch { /* fall through to the no image notice below */ }
     }
-    setPasteNote('');
-    setPastePanelOpen(true);
-  }, [loadImageFile, logPaste]);
+    setNotice(translate(settingsRef.current.lang, 'pasteEmpty'));
+  }, [loadImageFile]);
 
   /* Background removal, prototype (Phase 61). The button first tries
      the browser ML model from the imgly library, lazy loaded so the
@@ -3112,34 +2993,6 @@ export default function App() {
           </div>
         </div>
       )}
-
-      <div
-        className="paste-panel no-print"
-        role="dialog"
-        aria-label={t('pastePhoto')}
-        hidden={!pastePanelOpen}
-      >
-        {pasteNote && <p>{pasteNote}</p>}
-        <div
-          id="pasteSink"
-          ref={pasteSinkRef}
-          className="paste-field"
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-label={t('pastePhoto')}
-          tabIndex={0}
-        />
-        {pasteLog.length > 0 && <pre className="paste-log">{[navigator.userAgent, ...pasteLog].join('\n')}</pre>}
-        <div className="btn-row">
-          <button type="button" id="pastePanelChooseBtn" className="btn btn-small" onClick={() => { closePastePanel(); photoInputRef.current?.click(); }}>
-            <IconImage size={14} /> {t('choosePhoto')}
-          </button>
-          <button type="button" id="pastePanelCloseBtn" className="btn btn-small" onClick={closePastePanel}>
-            <IconClose size={14} /> {t('close')}
-          </button>
-        </div>
-      </div>
 
       <nav className="mobile-nav no-print" aria-label={t('controls')}>
         <button type="button" className="mobile-nav-btn" onClick={() => openSheetSection('photo', 'uploadCard')}>

@@ -520,41 +520,11 @@ try {
   });
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.png'));
   ok('paste event loads the clipboard image', true);
-  // Phase 64: the hidden native paste sink used on touch devices also
-  // accepts the paste event even though it is a textarea
-  ok('paste sink is a contenteditable field', await page.evaluate(() => document.getElementById('pasteSink').isContentEditable));
-  await page.evaluate(async () => {
-    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
-    const x = c.getContext('2d'); x.fillStyle = '#00aa00'; x.fillRect(0, 0, 40, 40);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'sink.png', { type: 'image/png' });
-    const ev = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(ev, 'clipboardData', {
-      value: { items: [{ type: 'image/png', getAsFile: () => file }] },
-    });
-    document.getElementById('pasteSink').dispatchEvent(ev);
-  });
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('sink.png'));
-  ok('paste into the hidden sink loads the clipboard image', true);
-  // Phase 65: Android often exposes no image file on the paste event
-  // and instead inserts an image node into the editable sink. The
-  // handler reads that inserted image back out of the sink.
-  await page.evaluate(async () => {
-    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
-    const x = c.getContext('2d'); x.fillStyle = '#0000aa'; x.fillRect(0, 0, 40, 40);
-    const dataUrl = c.toDataURL('image/png');
-    const ev = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(ev, 'clipboardData', {
-      value: { items: [{ type: 'text/plain', getAsFile: () => null }] },
-    });
-    const sink = document.getElementById('pasteSink');
-    sink.dispatchEvent(ev);
-    setTimeout(() => { sink.innerHTML = '<img src="' + dataUrl + '">'; }, 30);
-  });
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.png'));
-  ok('image inserted into the sink by the browser is loaded', true);
+  // Phase 69: the paste panel and sink are deleted, so pasting is only
+  // the direct clipboard read and the global Ctrl+V paste event.
+  ok('no paste panel or sink in the page', await page.evaluate(() => !document.querySelector('.paste-panel') && !document.getElementById('pasteSink')));
   // Phase 66: the Paste photo button reads the clipboard directly in one
-  // tap instead of only focusing a hidden field and opening the keyboard.
+  // tap instead of focusing a field and opening the keyboard.
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 40; c.height = 40;
     const x = c.getContext('2d'); x.fillStyle = '#00aacc'; x.fillRect(0, 0, 40, 40);
@@ -567,59 +537,17 @@ try {
   });
   await page.click('#pastePhotoBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.jpg'));
-  ok('Paste photo button reads a clipboard image directly', await page.evaluate(() => document.querySelector('.paste-panel').hidden));
-  // Phase 67: Firefox returns no image for a copied JPEG, so an empty or
-  // text-only read must open the paste field instead of ending there.
+  ok('Paste photo button reads a clipboard image directly', await page.evaluate(() => !document.querySelector('.paste-panel')));
+  // Phase 69: an empty, text only, or refused read shows the no image
+  // notice and opens nothing.
   for (const [label, items] of [['empty', []], ['html only', [{ types: ['text/html'] }]]]) {
     await page.evaluate((list) => {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => list } });
     }, items);
     await page.click('#pastePhotoBtn');
-    await page.waitForSelector('.paste-panel:not([hidden])', { timeout: 3000 });
-    ok(`an ${label} clipboard read opens the paste field`, true);
-    await page.click('#pastePanelCloseBtn');
+    await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('No image found on the clipboard.'));
+    ok(`an ${label} clipboard read shows the no image notice without a panel`, await page.evaluate(() => !document.querySelector('.paste-panel')));
   }
-  // Phase 67: the editor inserts a JPEG as an image node
-  await page.click('#pastePhotoBtn');
-  await page.evaluate(() => {
-    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
-    c.getContext('2d').fillRect(0, 0, 40, 40);
-    const url = c.toDataURL('image/jpeg');
-    const sink = document.getElementById('pasteSink');
-    const ev = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(ev, 'clipboardData', { value: { types: [], items: [] } });
-    sink.dispatchEvent(ev);
-    sink.innerHTML = '<img src="' + url + '">';
-  });
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('pasted.jpg'));
-  ok('a JPEG inserted into the paste field is loaded', true);
-  await page.click('#pastePhotoBtn');
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser', { timeout: 3000 }),
-    page.click('#pastePanelChooseBtn'),
-  ]);
-  ok('paste field offers the file picker', !!chooser && await page.evaluate(() => document.querySelector('.paste-panel').hidden));
-  {
-    const touch = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
-    const phone = await touch.newPage();
-    await phone.goto(url + '?pastedebug');
-    await phone.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => [] } });
-    });
-    await phone.locator('.mobile-nav-btn').nth(0).click();
-    await phone.click('#pastePhotoBtn');
-    await phone.waitForSelector('.paste-panel:not([hidden])');
-    ok('touch screens do not focus the paste field by themselves', await phone.evaluate(() => document.activeElement.id !== 'pasteSink'));
-    ok('touch paste field opens without instruction text', await phone.evaluate(() => !document.querySelector('.paste-panel p')));
-    ok('paste diagnostics show with ?pastedebug', (await phone.locator('.paste-log').innerText()).includes('read: 0 items'));
-    await phone.screenshot({ path: path.join(downloadsDir, 'paste-mobile.png') });
-    await touch.close();
-  }
-  await page.click('#pastePhotoBtn');
-  await page.screenshot({ path: path.join(downloadsDir, 'paste-desktop.png') });
-  await page.click('#pastePanelCloseBtn');
-  // Phase 66: when the async read is refused or unavailable, a visible
-  // focused paste field opens so the user can paste with their keyboard.
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -627,31 +555,22 @@ try {
     });
   });
   await page.click('#pastePhotoBtn');
-  await page.waitForSelector('.paste-panel:not([hidden])');
-  const pastePanelState = await page.evaluate(() => {
-    const panel = document.querySelector('.paste-panel');
-    const sink = document.getElementById('pasteSink');
-    return {
-      open: !panel.hidden,
-      focused: document.activeElement === sink,
-      text: panel.querySelector('p')?.textContent || '',
-    };
-  });
-  ok('Paste button shows a visible focused paste field when reading is refused', pastePanelState.open && pastePanelState.focused, JSON.stringify(pastePanelState));
-  ok('paste field opens without instruction text', pastePanelState.text === '', JSON.stringify(pastePanelState));
-  await page.evaluate(async () => {
-    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
-    const x = c.getContext('2d'); x.fillStyle = '#ccaa00'; x.fillRect(0, 0, 40, 40);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], 'panel.png', { type: 'image/png' });
-    const ev = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(ev, 'clipboardData', {
-      value: { items: [{ type: 'image/png', getAsFile: () => file }] },
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('No image found on the clipboard.'));
+  ok('a refused clipboard read shows the no image notice without a panel', await page.evaluate(() => !document.querySelector('.paste-panel')));
+  {
+    const touch = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    const phone = await touch.newPage();
+    await phone.goto(url);
+    await phone.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: async () => [] } });
     });
-    document.getElementById('pasteSink').dispatchEvent(ev);
-  });
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('panel.png'));
-  ok('pasting into the visible field loads the photo and closes the panel', await page.evaluate(() => document.querySelector('.paste-panel').hidden));
+    await phone.locator('.mobile-nav-btn').nth(0).click();
+    await phone.click('#pastePhotoBtn');
+    await phone.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('No image found on the clipboard.'));
+    ok('touch tap with no clipboard image opens no panel', await phone.evaluate(() => !document.querySelector('.paste-panel') && !document.getElementById('pasteSink')));
+    await phone.screenshot({ path: path.join(downloadsDir, 'paste-mobile.png') });
+    await touch.close();
+  }
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: window.__origClipboard });
   });
@@ -1482,7 +1401,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.68'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.69'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

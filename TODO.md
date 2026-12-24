@@ -421,6 +421,11 @@
 - [x] Add ?pastedebug diagnostics, E2E coverage, version bumped to v1.67
 - [ ] Verify on a real Android phone in Firefox with a copied JPEG, and check whether WhatsApp can still paste it afterwards
 
+## Phase 69 - Delete the paste panel entirely
+- [x] Remove the paste panel, its editable sink, its styles, and the ?pastedebug diagnostics from the app
+- [x] Paste photo now only tries the direct clipboard read and shows the no image notice when it finds nothing, and the global Ctrl+V paste event still loads an exposed image file
+- [x] E2E asserts no paste panel or sink exists and empty or refused reads show the notice on desktop and touch, version bumped to v1.69
+
 ## Phase 68 - Remove the paste instruction hint
 - [x] Remove the touch and hold paste hint text from the paste panel and remove the `pasteHint` key from all 15 languages
 - [x] Keep the paste field, error notice, Choose photo, Close, direct clipboard read, and ?pastedebug diagnostics unchanged

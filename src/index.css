@@ -350,24 +350,6 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 }
 .photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .viewer-close { position: absolute; top: .8rem; right: .8rem; margin-top: 0; }
-.paste-panel {
-  position: fixed; left: 50%; top: max(.8rem, env(safe-area-inset-top, 0px));
-  transform: translateX(-50%); z-index: 105;
-  width: min(calc(100vw - 1.6rem), 26rem);
-  display: flex; flex-direction: column; gap: .5rem;
-  background: var(--card); border: 1.5px solid var(--line-dark);
-  border-radius: var(--radius); padding: .75rem; box-shadow: var(--shadow);
-}
-.paste-panel[hidden] { display: none; }
-.paste-panel p { margin: 0; font-size: .88rem; font-weight: 600; }
-.paste-field {
-  min-height: 3.5rem; max-height: 30vh; overflow: auto;
-  border: 1.5px dashed var(--line-dark); border-radius: 4px;
-  background: #fffdf6; padding: .5rem; outline: none;
-}
-.paste-field:focus { border-color: var(--accent); border-style: solid; }
-.paste-log { margin: 0; max-height: 25vh; overflow: auto; font-size: .7rem; white-space: pre-wrap; word-break: break-all; }
-.paste-field img { max-width: 100%; max-height: 120px; display: block; }
 
 /* ---------- download dropdown ---------- */
 .download-menu { position: relative; display: flex; }
