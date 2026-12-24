@@ -610,6 +610,7 @@ try {
     await phone.click('#pastePhotoBtn');
     await phone.waitForSelector('.paste-panel:not([hidden])');
     ok('touch screens do not focus the paste field by themselves', await phone.evaluate(() => document.activeElement.id !== 'pasteSink'));
+    ok('touch paste field opens without instruction text', await phone.evaluate(() => !document.querySelector('.paste-panel p')));
     ok('paste diagnostics show with ?pastedebug', (await phone.locator('.paste-log').innerText()).includes('read: 0 items'));
     await phone.screenshot({ path: path.join(downloadsDir, 'paste-mobile.png') });
     await touch.close();
@@ -633,10 +634,11 @@ try {
     return {
       open: !panel.hidden,
       focused: document.activeElement === sink,
-      hint: panel.querySelector('p').textContent,
+      text: panel.querySelector('p')?.textContent || '',
     };
   });
-  ok('Paste button shows a visible focused paste field when reading is refused', pastePanelState.open && pastePanelState.focused && pastePanelState.hint.length > 0, JSON.stringify(pastePanelState));
+  ok('Paste button shows a visible focused paste field when reading is refused', pastePanelState.open && pastePanelState.focused, JSON.stringify(pastePanelState));
+  ok('paste field opens without instruction text', pastePanelState.text === '', JSON.stringify(pastePanelState));
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 40; c.height = 40;
     const x = c.getContext('2d'); x.fillStyle = '#ccaa00'; x.fillRect(0, 0, 40, 40);
@@ -1480,7 +1482,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.67'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.68'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

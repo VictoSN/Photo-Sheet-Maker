@@ -1397,6 +1397,7 @@ export default function App() {
       if (imageFile) {
         e.preventDefault();
         clearSink(sink);
+        setPasteNote('');
         setPastePanelOpen(false);
         loadRef.current(imageFile, imageFile.name || 'pasted.png');
         return;
@@ -1444,6 +1445,7 @@ export default function App() {
           }
           clearSink(sink);
           if (blob && blob.size > 0) {
+            setPasteNote('');
             setPastePanelOpen(false);
             loadRef.current(blob, blob.type === 'image/jpeg' ? 'pasted.jpg' : 'pasted.png');
           } else {
@@ -1467,6 +1469,7 @@ export default function App() {
   }, [logPaste]);
 
   const closePastePanel = useCallback(() => {
+    setPasteNote('');
     setPastePanelOpen(false);
     const sink = pasteSinkRef.current;
     if (sink) { sink.innerHTML = ''; sink.blur(); }
@@ -1479,8 +1482,8 @@ export default function App() {
     const sink = pasteSinkRef.current;
     if (!sink) return;
     sink.innerHTML = '';
-    /* On touch screens focusing would raise the keyboard before the
-       user can touch and hold the field, so leave that to the user. */
+    /* On touch screens focusing would raise the keyboard as soon as
+       the field opens, so leave focus to the user. */
     if (window.matchMedia('(pointer: coarse)').matches) return;
     sink.focus({ preventScroll: true });
     try {
@@ -1511,6 +1514,7 @@ export default function App() {
               if (blob && blob.size > 0) {
                 const typed = /^image\//.test(blob.type || '') ? blob : new Blob([blob], { type });
                 loadImageFile(typed, type === 'image/png' ? 'pasted.png' : 'pasted.jpg');
+                setPasteNote('');
                 setPastePanelOpen(false);
                 return;
               }
@@ -1519,7 +1523,7 @@ export default function App() {
         }
       } catch (err) { logPaste(`read failed: ${String(err)}`); }
     }
-    setPasteNote(translate(settingsRef.current.lang, 'pasteHint'));
+    setPasteNote('');
     setPastePanelOpen(true);
   }, [loadImageFile, logPaste]);
 
@@ -3115,7 +3119,7 @@ export default function App() {
         aria-label={t('pastePhoto')}
         hidden={!pastePanelOpen}
       >
-        <p>{pasteNote || t('pasteHint')}</p>
+        {pasteNote && <p>{pasteNote}</p>}
         <div
           id="pasteSink"
           ref={pasteSinkRef}

@@ -420,3 +420,8 @@
 - [x] Do not focus the field on touch screens, update the hint in all 15 languages, and add a Choose photo button
 - [x] Add ?pastedebug diagnostics, E2E coverage, version bumped to v1.67
 - [ ] Verify on a real Android phone in Firefox with a copied JPEG, and check whether WhatsApp can still paste it afterwards
+
+## Phase 68 - Remove the paste instruction hint
+- [x] Remove the touch and hold paste hint text from the paste panel and remove the `pasteHint` key from all 15 languages
+- [x] Keep the paste field, error notice, Choose photo, Close, direct clipboard read, and ?pastedebug diagnostics unchanged
+- [x] E2E asserts the paste field opens on desktop and touch without instruction text, version bumped to v1.68

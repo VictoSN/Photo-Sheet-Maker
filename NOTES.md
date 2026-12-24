@@ -1,5 +1,19 @@
 # NOTES - autonomous build log
 
+## Update - Phase 68: remove the paste instruction hint
+
+The user reported that the touch and hold hint in the paste panel was
+annoying and that touching and holding the box does not work in Firefox
+for Android. The hint paragraph is no longer rendered when the panel
+opens, and the pasteHint key is removed from all 15 languages. Error
+feedback from a failed paste still appears in the panel and the photo
+notice. The paste field, Choose photo, Close, direct clipboard read, and
+?pastedebug diagnostics are unchanged.
+
+Verified with a full test run. E2E asserts the paste field opens on
+desktop and touch without instruction text, and the mobile paste panel
+screenshot was inspected at 360px.
+
 ## Update - Phase 67: paste field opens whenever the direct read finds no image
 
 Firefox's async clipboard read asks the system only for plain text, HTML and
