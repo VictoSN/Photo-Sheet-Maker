@@ -27,7 +27,9 @@ in your browser.
   print output, and both exports. The White paper background toggle in
   the Paper section only changes the surrounding sheet (white, or the
   checkerboard in the preview when off), never the photos themselves.
-  The Remove background button first tries a browser AI model (the
+  The Local background remover button (which reads Processing while it
+  works, with a one sentence warning underneath that it may take a
+  while and be less accurate) first tries a browser AI model (the
   small quantized ISNet from the imgly library, lazy loaded on first
   use at about 40 MB downloaded from the imgly CDN and cached by the
   browser, with the photo itself never leaving the device), and falls

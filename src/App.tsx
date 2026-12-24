@@ -8,7 +8,7 @@ import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
-  IconGrid, IconImage, IconLock, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand,
+  IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconWand,
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
@@ -2058,7 +2058,6 @@ export default function App() {
               </button>
             </div>
             <p id="photoInfo" className="hint" role="status">{notice || t('noPhoto')}</p>
-            <p className="hint privacy privacy-row"><IconLock size={14} /><span>{t('privacyNote')}</span></p>
             <label htmlFor="bgSelect">{t('backgroundColor')}</label>
             <select
               id="bgSelect"
@@ -2107,9 +2106,10 @@ export default function App() {
                 disabled={!loadedImage || removingBg}
                 onClick={() => { void removeBackgroundNow(); }}
               >
-                <IconWand size={15} /> {t('removeSolidBg')}
+                <IconWand size={15} /> {removingBg ? t('processing') : t('removeSolidBg')}
               </button>
             </div>
+            <p className="hint">{t('localRemoverWarning')}</p>
             <p className="bg-remove-link">
               <IconExternal size={14} />
               <a href="https://removebg.net/" target="_blank" rel="noreferrer">{t('alternativeRemover')}</a>

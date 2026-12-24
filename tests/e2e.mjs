@@ -484,6 +484,16 @@ try {
   const greenCorner = await cornerPixel();
   ok('custom hex background fills transparent photo areas', greenCorner.g > 200 && greenCorner.r < 80 && greenCorner.b < 80, JSON.stringify(greenCorner));
   ok('remove background link points to removebg.net', (await page.locator('a[href="https://removebg.net/"]').count()) === 1);
+  // Phase 62: combined privacy note lives only in Other, remover relabelled with a one sentence warning
+  ok('combined privacy note is in Other only', await page.evaluate(() =>
+    document.querySelector('#otherCard').textContent.includes('never uploaded anywhere and settings are saved in this browser only.') &&
+    !document.querySelector('#uploadCard').textContent.includes('never uploaded anywhere') &&
+    !document.querySelector('.privacy-row')));
+  ok('remover button is labelled Local background remover', (await page.locator('#removeSolidBgBtn').innerText()).includes('Local background remover'));
+  ok('local remover warning is one sentence', await page.evaluate(() => {
+    const el = [...document.querySelectorAll('#uploadCard .hint')].find(e => e.textContent.includes('less accurate'));
+    return !!el && (el.textContent.match(/\./g) || []).length === 1 && el.textContent.includes('alternative remover below');
+  }));
   await page.selectOption('#bgSelect', 'white');
   await page.click('#sampleBtn');
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
@@ -532,6 +542,12 @@ try {
   const solidBefore = await cornerPixel();
   ok('solid backdrop photo starts opaque red', solidBefore.r > 200 && solidBefore.g < 80 && solidBefore.b < 80, JSON.stringify(solidBefore));
   await page.click('#removeSolidBgBtn');
+  let sawProcessing = false;
+  try {
+    await page.waitForFunction(() => document.getElementById('removeSolidBgBtn').textContent.includes('Processing'), null, { timeout: 15000 });
+    sawProcessing = true;
+  } catch { /* fast fallback may finish before the poll */ }
+  ok('remover button shows Processing while working', sawProcessing);
   await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('solid-no-bg.png'), null, { timeout: 240000 });
   await page.waitForTimeout(300);
   const solidAfter = await cornerPixel();
@@ -847,8 +863,8 @@ try {
   // Phase 5 polish: SVG icons (no emoji), solid section rules, short gap label
   ok('toolbar buttons use SVG icons', await page.evaluate(() =>
     ['#printBtn', '#pdfBtn', '#pngBtn'].every(s => document.querySelector(s + ' svg'))));
-  ok('dropzone and privacy note use SVG icons', await page.evaluate(() =>
-    !!document.querySelector('.dz-icon svg') && !!document.querySelector('.privacy-row svg')));
+  ok('dropzone uses an SVG icon', await page.evaluate(() =>
+    !!document.querySelector('.dz-icon svg')));
   ok('no emoji in toolbar buttons', await page.evaluate(() =>
     !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/u.test(document.querySelector('.toolbar').innerText)));
   ok('section heading rule is solid', await page.evaluate(() =>
@@ -1257,7 +1273,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.61'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.62'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

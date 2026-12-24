@@ -380,6 +380,29 @@ zoom slider and pinch scale every size box by the same ratio so zoom
 still carries across sizes, and rotation and flip stay global. The editor
 frame stays fixed at 4:3 while the box moves inside it.
 
+## Update - Phase 62: combined privacy note in Other, clearer local remover labelling
+
+The two privacy sentences that repeated each other, one under the upload
+controls and one in the Other section, are now a single combined note
+that lives only in Other. It reads "Everything runs locally in your
+browser. Your photo is never uploaded anywhere and settings are saved in
+this browser only." The old privacyNote key was removed from all 15
+languages and the Photo section no longer shows a privacy row, so the
+upload card is shorter and the statement is not repeated on screen.
+
+The remover button was renamed from Remove background to Local
+background remover in all 15 languages, and while a removal runs its
+label changes to Processing and it stays disabled. A single hint sentence
+under the button warns that the local remover may take a while and be
+less accurate, and points to the alternative remover link below it for
+complex photos. New keys processing and localRemoverWarning were added
+to every language with placeholders intact.
+
+Verified with a full npm test run. E2E now asserts the combined note is
+present in Other and absent from the upload card, the new button label,
+the one sentence warning, and the Processing label while removal runs,
+plus the previous removal pixel checks.
+
 ## Update - Phase 61: browser AI remover prototype behind the Remove background button
 
 The user approved prototyping a real model behind the existing button

@@ -383,3 +383,8 @@
 - [x] Keep the Phase 60 backdrop flood fill as an automatic fallback when the model download or inference fails for any reason
 - [x] Keep the photo on the device throughout. Only model files are downloaded, from the imgly CDN, and cached by the browser for later removals
 - [x] E2E exercises the real button path with a long timeout for the first model download, version bumped to v1.61
+
+## Phase 62 - Combined privacy note in Other and clearer local remover labelling
+- [x] Merge the upload card privacy note and the Other footer note into one combined sentence kept only in Other, and remove the privacyNote key from all 15 languages
+- [x] Rename the remover button to Local background remover, show Processing on the button while removal runs, and add a one sentence warning under it pointing to the alternative remover for complex photos
+- [x] E2E covers the combined note location, the new button label, the one sentence warning, and the Processing state, version bumped to v1.62
