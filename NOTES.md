@@ -1,5 +1,38 @@
 # NOTES - autonomous build log
 
+## Update - Phase 72: preset JSON import and export
+
+The Presets card gains Export JSON and Import JSON buttons under the
+save row. Export downloads every saved user preset as one JSON file
+named `photo-sheet-presets.json` and is disabled while no preset is
+saved. The built in presets are code, not data, so they are not part
+of the file.
+
+Import reads the export format, a bare array of presets, a
+`userPresets` object, or a single preset object. Parsing lives in the
+pure `src/presetTransfer.ts` module so Node can unit test it. Invalid
+entries are skipped, sizes must be positive centimetre values, counts
+clamp to 0 to 99, and a repeated name in one file keeps the last entry.
+Importing merges by name, so a preset with the same name replaces the
+saved one in place, matching the existing save behaviour. A file with
+no usable preset shows a notice and changes nothing. Success and
+failure use the existing photo notice line, like the preset saved
+message already did.
+
+Verified with unit tests, typecheck, build and the e2e suite. E2E
+covers the downloaded file contents, the disabled export button with
+no saved presets, the invalid file notice, a valid import, and a
+second import overwriting instead of duplicating.
+
+One test fix came with it. The full suite failed its zero console
+error check on the untouched v1.71 code too, in this local preview
+environment. The cause is Vercel Analytics, which loads
+/_vercel/insights/script.js. That path only exists on Vercel deploys,
+so locally it 404s, and after a reload the service worker can serve
+the cached page HTML for it, which fails to parse as a script. The
+Analytics component is now skipped on localhost style hosts only, so
+deployed behaviour is unchanged and local preview runs stay clean.
+
 ## Update - Phase 71: crop preview shows the chosen colour mode
 
 Grayscale was applied to the sheet tiles and to the exports, but

@@ -443,3 +443,8 @@
 ## Phase 71 - Crop preview shows the chosen colour mode
 - [x] Apply the grayscale filter to the crop editor image when Grayscale is selected, so the crop preview matches the sheet tiles and the exports
 - [x] E2E covers the crop preview filter in grayscale and its removal back in colour, version bumped to v1.71
+
+## Phase 72 - Preset JSON import and export
+- [x] Export all saved user presets to one JSON file (`photo-sheet-presets.json`) from the Presets card, disabled when none are saved
+- [x] Import a preset JSON file (export format, bare array, `userPresets` object, or single preset), skipping invalid entries, clamping counts, and overwriting saved presets with the same name
+- [x] Unit tests cover the round trip, accepted shapes, invalid input, and merge behaviour, and e2e covers the download contents, the disabled state, the invalid-file notice, and re-import overwrite, version bumped to v1.72

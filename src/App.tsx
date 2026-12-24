@@ -7,6 +7,7 @@ import type { LayoutResult } from './layout';
 import { translate, LANGUAGES } from './i18n';
 import { APP_VERSION_LABEL } from './version';
 import { downloadBlob, makePdfBlob } from './exportUtils';
+import { buildPresetsExport, mergeUserPresets, parsePresetsExport, PRESETS_EXPORT_FILENAME } from './presetTransfer';
 import {
   IconCamera, IconClose, IconDoc, IconDownload, IconFit, IconFlip,
   IconGrid, IconImage, IconMinus, IconPaste, IconPlus, IconPrint, IconReset, IconUpload, IconExternal, IconSliders, IconShare, IconRotate, IconSwapCamera, IconFlash, IconExpand, IconChevron,
@@ -21,6 +22,11 @@ const STORAGE_KEY = 'photoSheetMaker.v1';
 const SHARED_CROP_ID = '__shared__';
 const DPI = 300;
 const MAX_COUNT = 99;
+/** Vercel Analytics loads /_vercel/insights/script.js, which only exists on Vercel deploys. Skip it on local hosts so local preview stays error free. */
+const ANALYTICS_ENABLED = typeof window !== 'undefined'
+  && window.location.hostname !== 'localhost'
+  && window.location.hostname !== '127.0.0.1'
+  && window.location.hostname !== '';
 
 let idCounter = 0;
 function uid(): string {
@@ -493,6 +499,7 @@ export default function App() {
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const presetImportRef = useRef<HTMLInputElement>(null);
   const cropViewportRef = useRef<HTMLDivElement>(null);
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -1596,6 +1603,29 @@ export default function App() {
     setSettings((s) => ({ ...s, userPresets: s.userPresets.filter((_, i) => i !== idx) }));
   };
 
+  const exportUserPresets = () => {
+    if (userPresets.length === 0) return;
+    const blob = new Blob([buildPresetsExport(userPresets)], { type: 'application/json' });
+    downloadBlob(blob, PRESETS_EXPORT_FILENAME);
+    setNotice(t('presetsExported', { count: userPresets.length }));
+  };
+
+  const onPresetImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    let imported: UserPreset[] | null = null;
+    try {
+      imported = parsePresetsExport(await file.text());
+    } catch { /* fall through to the invalid notice below */ }
+    if (!imported || imported.length === 0) {
+      setNotice(t('presetsImportInvalid'));
+      return;
+    }
+    setSettings((s) => ({ ...s, userPresets: mergeUserPresets(s.userPresets, imported) }));
+    setNotice(t('presetsImported', { count: imported.length }));
+  };
+
   /* ---------------- export ---------------- */
 
   const sheetBaseName = (ext: string) =>
@@ -1843,7 +1873,7 @@ export default function App() {
 
   return (
     <>
-      <Analytics/>
+      {ANALYTICS_ENABLED && <Analytics/>}
       <main
         className="layout"
         style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}
@@ -2422,6 +2452,33 @@ export default function App() {
               <button type="button" id="savePresetBtn" className="btn btn-small" onClick={saveUserPreset}>
                 {t('savePreset')}
               </button>
+            </div>
+            <div className="btn-row wrap">
+              <button
+                type="button"
+                id="exportPresetsBtn"
+                className="btn btn-small"
+                disabled={userPresets.length === 0}
+                onClick={exportUserPresets}
+              >
+                <IconDownload size={16} /> {t('exportPresets')}
+              </button>
+              <button
+                type="button"
+                id="importPresetsBtn"
+                className="btn btn-small"
+                onClick={() => presetImportRef.current?.click()}
+              >
+                <IconUpload size={16} /> {t('importPresets')}
+              </button>
+              <input
+                type="file"
+                id="presetImportInput"
+                ref={presetImportRef}
+                accept=".json,application/json"
+                hidden
+                onChange={onPresetImportFile}
+              />
             </div>
           </section>
           <section className="card" id="otherCard">

@@ -173,11 +173,47 @@ try {
   await page.getByRole('button', { name: 'Apply' }).first().click();
   await page.waitForTimeout(100);
   ok('user preset applied (6 tiles)', (await page.locator('.tile').count()) === 6);
+
+  // Phase 72: export user presets as JSON, then import them back
+  ok('export presets button enabled with a saved preset', !(await page.locator('#exportPresetsBtn').isDisabled()));
+  const presetDownloadPromise = page.waitForEvent('download');
+  await page.click('#exportPresetsBtn');
+  const presetDownload = await presetDownloadPromise;
+  ok('preset export downloads photo-sheet-presets.json', presetDownload.suggestedFilename() === 'photo-sheet-presets.json');
+  const exportedPresets = JSON.parse(fs.readFileSync(await presetDownload.path(), 'utf8'));
+  ok('exported JSON holds the saved preset', Array.isArray(exportedPresets.presets)
+    && exportedPresets.presets.length === 1
+    && exportedPresets.presets[0].name === 'Uji Preset'
+    && exportedPresets.presets[0].sizes.length === 5
+    && exportedPresets.presets[0].sizes.some((s) => s.wCm === 3 && s.hCm === 4 && s.count === 2));
+
   await page.getByRole('button', { name: /Hapus|Delete Uji/ }).first().click().catch(async () => {
     await page.locator('.preset-item .btn').last().click();
   });
   await page.waitForTimeout(100);
   ok('user preset deleted', (await page.locator('.preset-item').count()) === 0);
+  ok('export presets button disabled with no saved presets', await page.locator('#exportPresetsBtn').isDisabled());
+
+  // invalid preset JSON shows a notice and imports nothing
+  const badPresetsPath = path.join(downloadsDir, 'bad-presets.json');
+  fs.writeFileSync(badPresetsPath, '{"hello": "world"}');
+  await page.setInputFiles('#presetImportInput', badPresetsPath);
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('not a valid preset JSON'));
+  ok('invalid preset JSON shows a notice', (await page.locator('.preset-item').count()) === 0);
+
+  // valid preset JSON imports, and importing it again overwrites by name
+  const importPresetsPath = path.join(downloadsDir, 'import-presets.json');
+  fs.writeFileSync(importPresetsPath, JSON.stringify({ presets: [
+    { name: 'Imported One', sizes: [{ wCm: 3, hCm: 4, count: 2 }] },
+    { name: 'Uji Preset', sizes: [{ wCm: 4, hCm: 6, count: 3 }] },
+  ] }));
+  await page.setInputFiles('#presetImportInput', importPresetsPath);
+  await page.waitForFunction(() => document.querySelectorAll('.preset-item').length === 2);
+  ok('preset JSON imported (2 presets)', (await page.locator('#presetsCard').innerText()).includes('Imported One'));
+  await page.setInputFiles('#presetImportInput', importPresetsPath);
+  await page.waitForTimeout(500);
+  ok('re-import overwrites same names instead of duplicating', (await page.locator('.preset-item').count()) === 2
+    && (await page.locator('#photoInfo').innerText()).includes('2 preset(s) imported'));
 
   // add + remove custom size
   await page.click('#addSizeBtn');
@@ -1339,7 +1375,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.71'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.72'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

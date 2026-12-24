@@ -44,7 +44,10 @@ in your browser.
 - Editable photo sizes (cm) with counters (+/- and number input), plus
   one-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1, 4x3) to add sizes back.
 - One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* -
-  plus your own presets saved in `localStorage`.
+  plus your own presets saved in `localStorage`. Your own presets can be
+  exported to a JSON file and imported back (for example on another
+  device or browser). Importing replaces a saved preset with the same
+  name instead of adding a copy.
 - Live preview at true aspect ratio/multiple sizes, with a warning when
   copies don't fit the page. Copies pack tallest first, so different
   sizes share a row band, and shorter copies stack in a column inside
