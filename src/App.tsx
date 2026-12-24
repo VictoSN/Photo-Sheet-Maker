@@ -14,7 +14,7 @@ import {
 } from './icons';
 import type { StringKey } from './i18n';
 import type {
-  ColorMode, CropRatioMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, SizeCropBox, UserPreset,
+  ColorMode, CropRatioMode, CropState, Lang, LoadedImage, PaperPresetKey, PhotoSize, RotationDeg, Settings, SizeCropBox, UserPreset, UserPresetSize,
 } from './types';
 
 const STORAGE_KEY = 'photoSheetMaker.v1';
@@ -460,6 +460,11 @@ async function loadPhotoFromDb(): Promise<{ blob: Blob; name: string } | null> {
   } catch { return null; }
 }
 
+/** Pending confirmation for overwriting or deleting one saved preset. */
+type PresetConfirmAction =
+  | { kind: 'save'; name: string; snapshot: UserPresetSize[] }
+  | { kind: 'delete'; name: string };
+
 /* ---------------------------------- App ---------------------------------- */
 
 export default function App() {
@@ -477,6 +482,7 @@ export default function App() {
   const [busyExport, setBusyExport] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  const [presetConfirm, setPresetConfirm] = useState<PresetConfirmAction | null>(null);
   const busy = busyExport;
   // True while a crop drag, pinch, or zoom slider drag is running. Tile
   // previews stay frozen until it ends so dragging does not re-encode every
@@ -1139,6 +1145,13 @@ export default function App() {
     }
   }, [cameraOpen]);
 
+  useEffect(() => {
+    if (!presetConfirm) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPresetConfirm(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [presetConfirm]);
+
   const captureFromCamera = useCallback(() => {
     const video = cameraVideoRef.current;
     if (!video || !video.videoWidth) return;
@@ -1599,8 +1612,32 @@ export default function App() {
     });
   };
 
-  const deleteUserPreset = (idx: number) => {
-    setSettings((s) => ({ ...s, userPresets: s.userPresets.filter((_, i) => i !== idx) }));
+  const saveCurrentSizesToPreset = (preset: UserPreset) => {
+    const snapshot = sizes.map((s) => ({ wCm: s.wCm, hCm: s.hCm, count: s.count }));
+    setPresetConfirm({ kind: 'save', name: preset.name, snapshot });
+  };
+
+  const requestDeleteUserPreset = (preset: UserPreset) => {
+    setPresetConfirm({ kind: 'delete', name: preset.name });
+  };
+
+  const cancelPresetConfirm = () => setPresetConfirm(null);
+
+  const runPresetConfirm = () => {
+    if (!presetConfirm) return;
+    if (presetConfirm.kind === 'save') {
+      const { name, snapshot } = presetConfirm;
+      setSettings((s) => ({
+        ...s,
+        userPresets: s.userPresets.map((p) => (p.name === name ? { ...p, sizes: snapshot } : p)),
+      }));
+      setNotice(t('presetOverwritten', { name }));
+    } else {
+      const { name } = presetConfirm;
+      setSettings((s) => ({ ...s, userPresets: s.userPresets.filter((p) => p.name !== name) }));
+      setNotice(t('presetDeleted', { name }));
+    }
+    setPresetConfirm(null);
   };
 
   const exportUserPresets = () => {
@@ -2425,17 +2462,27 @@ export default function App() {
                         {preset.sizes.map((x) => `${labelOf(x)} ×${x.count}`).join(' + ')}
                       </span>
                     </span>
-                    <button type="button" className="btn btn-small" onClick={() => applyUserPreset(preset)}>
-                      {t('apply')}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-small"
-                      aria-label={`${t('delete')} ${preset.name}`}
-                      onClick={() => deleteUserPreset(idx)}
-                    >
-                      {t('delete')}
-                    </button>
+                    <div className="preset-actions">
+                      <button type="button" className="btn btn-small preset-apply-btn" onClick={() => applyUserPreset(preset)}>
+                        {t('apply')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-small preset-save-btn"
+                        aria-label={t('saveSizesToPreset', { name: preset.name })}
+                        onClick={() => saveCurrentSizesToPreset(preset)}
+                      >
+                        {t('savePreset')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-small preset-delete-btn"
+                        aria-label={`${t('delete')} ${preset.name}`}
+                        onClick={() => requestDeleteUserPreset(preset)}
+                      >
+                        {t('delete')}
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -2739,6 +2786,36 @@ export default function App() {
           aria-label={t('close')}
           onClick={() => closeSheet()}
         />
+      )}
+
+      {presetConfirm && (
+        <div className="confirm-backdrop no-print" onClick={cancelPresetConfirm}>
+          <div
+            className="confirm-dialog"
+            id="confirmDialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmDialogTitle"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="confirmDialogTitle">
+              {presetConfirm.kind === 'save' ? t('savePreset') : t('delete')}
+            </h3>
+            <p>
+              {presetConfirm.kind === 'save'
+                ? t('confirmOverwritePreset', { name: presetConfirm.name })
+                : t('confirmDeletePreset', { name: presetConfirm.name })}
+            </p>
+            <div className="confirm-btns">
+              <button type="button" id="confirmCancelBtn" className="btn" autoFocus onClick={cancelPresetConfirm}>
+                {t('cancel')}
+              </button>
+              <button type="button" id="confirmActionBtn" className="btn btn-primary" onClick={runPresetConfirm}>
+                {presetConfirm.kind === 'save' ? t('savePreset') : t('delete')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {viewerUrl && (

@@ -174,6 +174,58 @@ try {
   await page.waitForTimeout(100);
   ok('user preset applied (6 tiles)', (await page.locator('.tile').count()) === 6);
 
+  // Phase 73: preset buttons below the preset, Save between Apply and Delete, confirmation dialog
+  const presetLayout = await page.evaluate(() => {
+    const item = document.querySelector('.preset-item');
+    const name = item.querySelector('.preset-name').getBoundingClientRect();
+    const btns = [...item.querySelectorAll('.preset-actions .btn')];
+    const rects = btns.map((b) => b.getBoundingClientRect());
+    return {
+      nameBottom: name.bottom,
+      firstBtnTop: rects[0].top,
+      sameRow: rects.every((r) => Math.abs(r.top - rects[0].top) < 2),
+      labels: btns.map((b) => b.textContent.trim()),
+    };
+  });
+  ok('preset buttons sit below the preset name in one row', presetLayout.firstBtnTop >= presetLayout.nameBottom - 2 && presetLayout.sameRow, JSON.stringify(presetLayout));
+  ok('preset buttons are Apply Save Delete', presetLayout.labels.join('/') === 'Apply/Save/Delete', presetLayout.labels.join('/'));
+
+  // change the 3x4 counter to 3, then try to save it over the preset but cancel
+  const setCount34 = async (v) => {
+    await page.evaluate((val) => {
+      const rows = [...document.querySelectorAll('.size-row')];
+      const r = rows.find((x) => x.querySelector('.size-label').textContent === '3×4');
+      const inp = r.querySelector('.count-input');
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(inp, val);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+    await page.waitForTimeout(100);
+  };
+  await setCount34('3');
+  ok('counter change to 3 gives 7 tiles', (await page.locator('.tile').count()) === 7);
+  await page.locator('.preset-item .preset-save-btn').first().click();
+  await page.waitForSelector('#confirmDialog');
+  ok('save preset asks in a confirmation dialog', (await page.locator('#confirmDialog').innerText()).includes('Save the current photo sizes over preset'));
+  await page.click('#confirmCancelBtn');
+  await page.waitForTimeout(100);
+  ok('cancelling save closes the dialog', (await page.locator('#confirmDialog').count()) === 0);
+  await page.locator('.preset-item .preset-apply-btn').first().click();
+  await page.waitForTimeout(100);
+  ok('cancelled save did not overwrite the preset (6 tiles)', (await page.locator('.tile').count()) === 6);
+
+  // change again and confirm the save this time
+  await setCount34('3');
+  await page.locator('.preset-item .preset-save-btn').first().click();
+  await page.waitForSelector('#confirmDialog');
+  await page.click('#confirmActionBtn');
+  await page.waitForTimeout(100);
+  ok('confirmed save closes the dialog and notices', (await page.locator('#confirmDialog').count()) === 0
+    && (await page.locator('#photoInfo').innerText()).includes('updated'));
+  await page.locator('.preset-item .preset-apply-btn').first().click();
+  await page.waitForTimeout(100);
+  ok('confirmed save overwrote the preset (7 tiles)', (await page.locator('.tile').count()) === 7);
+
   // Phase 72: export user presets as JSON, then import them back
   ok('export presets button enabled with a saved preset', !(await page.locator('#exportPresetsBtn').isDisabled()));
   const presetDownloadPromise = page.waitForEvent('download');
@@ -185,13 +237,23 @@ try {
     && exportedPresets.presets.length === 1
     && exportedPresets.presets[0].name === 'Uji Preset'
     && exportedPresets.presets[0].sizes.length === 5
-    && exportedPresets.presets[0].sizes.some((s) => s.wCm === 3 && s.hCm === 4 && s.count === 2));
+    && exportedPresets.presets[0].sizes.some((s) => s.wCm === 3 && s.hCm === 4 && s.count === 3));
 
-  await page.getByRole('button', { name: /Hapus|Delete Uji/ }).first().click().catch(async () => {
-    await page.locator('.preset-item .btn').last().click();
-  });
+  // delete also asks first, and cancel leaves the preset in place
+  await page.locator('.preset-item .preset-delete-btn').first().click();
+  await page.waitForSelector('#confirmDialog');
+  ok('delete preset asks in a confirmation dialog', (await page.locator('#confirmDialog').innerText()).includes('Delete preset'));
+  await page.click('#confirmCancelBtn');
   await page.waitForTimeout(100);
-  ok('user preset deleted', (await page.locator('.preset-item').count()) === 0);
+  ok('cancelling delete keeps the preset', (await page.locator('.preset-item').count()) === 1
+    && (await page.locator('#confirmDialog').count()) === 0);
+  await page.locator('.preset-item .preset-delete-btn').first().click();
+  await page.waitForSelector('#confirmDialog');
+  await page.click('#confirmActionBtn');
+  await page.waitForTimeout(100);
+  ok('user preset deleted after confirming', (await page.locator('.preset-item').count()) === 0);
+  await setCount34('2');
+  ok('counter restored to 2 for the later steps (6 tiles)', (await page.locator('.tile').count()) === 6);
   ok('export presets button disabled with no saved presets', await page.locator('#exportPresetsBtn').isDisabled());
 
   // invalid preset JSON shows a notice and imports nothing
@@ -1375,7 +1437,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.72'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.73'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

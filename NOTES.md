@@ -1,5 +1,30 @@
 # NOTES - autonomous build log
 
+## Update - Phase 73: preset buttons below each preset, save over, confirmation popup
+
+Each saved preset is now a column. The name and full size list take
+the whole card width and wrap instead of truncating behind the
+buttons, and an actions row sits below with Apply, Save, and Delete
+sharing the width. Save snapshots the current photo sizes and sizes
+counters and writes them over that preset by name, which is the same
+update the named save box already did for an existing name.
+
+Save over and Delete both open a custom confirmation dialog first.
+The browser prompt is not used because it can be suppressed. The
+dialog is a centred card over a dimmed backdrop with a heading, a
+message naming the preset, and Cancel plus the action button. Cancel
+is focused on open, backdrop click cancels, and Escape cancels through
+a key handler that only exists while the dialog is open. Confirming
+saves or deletes and shows the result in the existing photo notice.
+The snapshot is taken when Save is clicked, so later changes cannot
+leak into a pending confirmation. The dialog carries the no-print
+class, so it never reaches paper.
+
+Verified with a full test run. E2E covers the actions row sitting
+below the preset name with the three labels in order, a cancelled
+save leaving the preset unchanged, a confirmed save changing what
+Apply produces, and the same cancel then confirm pair for delete.
+
 ## Update - Phase 72: preset JSON import and export
 
 The Presets card gains Export JSON and Import JSON buttons under the

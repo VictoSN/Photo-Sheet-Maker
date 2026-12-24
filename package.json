@@ -1,6 +1,6 @@
 {
   "name": "photo-sheet-maker",
-  "version": "1.72.0",
+  "version": "1.73.0",
   "private": true,
   "description": "Static, client-side photo sheet composer (React + TypeScript + Vite). No backend.",
   "type": "module",

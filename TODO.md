@@ -444,6 +444,12 @@
 - [x] Apply the grayscale filter to the crop editor image when Grayscale is selected, so the crop preview matches the sheet tiles and the exports
 - [x] E2E covers the crop preview filter in grayscale and its removal back in colour, version bumped to v1.71
 
+## Phase 73 - Preset buttons below each preset, save over, confirmation popup
+- [x] Move Apply and Delete below each saved preset so the preset name and sizes get the full card width and can wrap
+- [x] Add a Save button between Apply and Delete that overwrites the preset with the current photo sizes
+- [x] Ask before saving over or deleting a preset in a custom confirmation modal (cancel button, backdrop click, and Escape all cancel), never the browser prompt
+- [x] E2E covers the button row position and order, save cancel and confirm flows, and delete cancel and confirm flows, version bumped to v1.73
+
 ## Phase 72 - Preset JSON import and export
 - [x] Export all saved user presets to one JSON file (`photo-sheet-presets.json`) from the Presets card, disabled when none are saved
 - [x] Import a preset JSON file (export format, bare array, `userPresets` object, or single preset), skipping invalid entries, clamping counts, and overwriting saved presets with the same name

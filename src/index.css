@@ -269,9 +269,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .size-row .hint { margin-top: .25rem; }
 
 /* ---------- presets ---------- */
-.preset-item { display: flex; align-items: center; gap: .45rem; margin-bottom: .4rem; }
-.preset-item .preset-name { flex: 1; font-weight: 700; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset-item { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .7rem; }
+.preset-item .preset-name { font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
 .preset-item .preset-desc { color: var(--muted); font-size: .78rem; font-weight: 400; font-family: var(--serif); font-style: italic; }
+.preset-actions { display: flex; gap: .45rem; flex-wrap: wrap; }
+.preset-actions .btn { flex: 1; min-width: 0; }
 
 /* ---------- preview ---------- */
 .preview-pane { min-width: 0; }
@@ -370,6 +372,20 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
 }
 .photo-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .viewer-close { position: absolute; top: .8rem; right: .8rem; margin-top: 0; }
+
+/* ---------- confirmation dialog ---------- */
+.confirm-backdrop {
+  position: fixed; inset: 0; z-index: 130; background: rgba(60, 48, 36, .55);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.confirm-dialog {
+  background: var(--card); border: 1.5px solid var(--line-dark); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 1.1rem 1.2rem; max-width: 24rem; width: 100%;
+}
+.confirm-dialog h3 { margin: 0 0 .5rem; }
+.confirm-dialog p { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.confirm-btns { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
+.confirm-btns .btn { min-width: 6rem; }
 
 /* ---------- download dropdown ---------- */
 .download-menu { position: relative; display: flex; }
