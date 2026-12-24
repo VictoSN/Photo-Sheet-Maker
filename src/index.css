@@ -185,16 +185,16 @@ input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focu
 .color-toggle-label { font-size: .82rem; font-weight: 700; padding: .25rem .55rem; border-radius: 4px; color: var(--muted); }
 .color-toggle-label.is-active { background: var(--accent); color: #fff7e8; box-shadow: 2px 2px 0 var(--accent-dark); }
 .color-toggle-track {
-  position: relative; flex: none; width: 52px; height: 28px; border-radius: 999px;
-  border: 1.5px solid var(--line-dark); background: #fffdf6;
+  position: relative; flex: none; width: 54px; height: 30px; border-radius: 999px;
+  border: 2px solid var(--line-dark); background: #fffdf6;
 }
 .color-toggle-knob {
-  position: absolute; top: 2px; inset-inline-start: 3px; width: 20px; height: 20px;
+  position: absolute; top: 2px; inset-inline-start: 3px; width: 22px; height: 22px;
   border-radius: 999px; background: var(--accent); border: 1.5px solid var(--accent-dark);
   transition: transform .18s ease;
 }
-.color-toggle.is-gray .color-toggle-knob { transform: translateX(24px); }
-[dir="rtl"] .color-toggle.is-gray .color-toggle-knob { transform: translateX(-24px); }
+.color-toggle.is-gray .color-toggle-knob { transform: translateX(22px); }
+[dir="rtl"] .color-toggle.is-gray .color-toggle-knob { transform: translateX(-22px); }
 .crop-ratio-row { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .45rem; }
 .crop-ratio-row label { margin: 0; flex: none; padding-top: .3rem; }
 .crop-ratio-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -476,7 +476,7 @@ footer { text-align: center; color: var(--muted); font-family: var(--serif); fon
      with the Zoom label back next to the slider. The editor is a
      little narrower than the card so a thumb can press the bare
      sides to scroll the sheet up and down. */
-  #cropCard .crop-viewport { width: 80%; margin-inline: auto; }
+  #cropCard .crop-viewport { width: 90%; margin-inline: auto; }
   .crop-ctrls { flex-wrap: wrap; }
   .crop-ctrls input[type="range"] { flex: 1 1 100%; }
   /* Slimmer, translucent crop handles on touch screens. */

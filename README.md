@@ -30,7 +30,7 @@ in your browser.
   checkerboard in the preview when off), never the photos themselves.
   The Color mode switch in the Photo section toggles between Color
   and Grayscale with the knob on the active side. There is no in-app
-  background remover. An Alternative remover link to removebg.net
+  background remover. A Background remover link to removebg.net
   opens that site in a new tab, where you can download a cutout PNG
   and then load it here with Choose photo.
 - Export button beside Rotate in the Crop section downloads the single
