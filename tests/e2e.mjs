@@ -64,7 +64,7 @@ try {
   await page.waitForSelector('.size-row');
   ok('title', (await page.title()).includes('Photo Sheet Maker'));
   ok('tab title has no em dash', !(await page.title()).includes('—'));
-  ok('5 default size rows', (await page.locator('.size-row').count()) === 5);
+  ok('4 default size rows', (await page.locator('.size-row').count()) === 4);
   ok('default tiles 3x4x4 + 4x6x4 = 8', (await page.locator('.tile').count()) === 8);
   ok('page priced in mm (A4)', (await page.locator('#page').evaluate(e => e.style.width)) === '210mm');
 
@@ -134,18 +134,24 @@ try {
   ok('custom page 100mm', (await page.locator('#page').evaluate(e => e.style.width)) === '100mm');
   ok('overflow warning visible on small custom paper', await page.locator('#warningBar').isVisible());
 
-  // back to A4, apply Mini preset
+  // back to A4, apply School preset (Phase 79 removed the Mini preset)
   await page.selectOption('#paperSelect', 'A4');
   await page.fill('#marginInput', '10'); await page.dispatchEvent('#marginInput', 'change');
   await page.fill('#gapInput', '2'); await page.dispatchEvent('#gapInput', 'change');
-  await page.getByRole('button', { name: 'Mini' }).click();
+  await page.getByRole('button', { name: 'School' }).click();
   await page.waitForTimeout(100);
-  ok('Mini preset -> 8 tiles', (await page.locator('.tile').count()) === 8);
-  ok('Mini preset counters (2x1=8)', await page.evaluate(() => {
+  ok('School preset -> 6 tiles', (await page.locator('.tile').count()) === 6);
+  ok('School preset counters (3x4=6)', await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.size-row')];
-    const r = rows.find(x => x.querySelector('.size-label').textContent === '2×1');
-    return r && r.querySelector('.count-input').value === '8';
+    const r = rows.find(x => x.querySelector('.size-label').textContent === '3×4');
+    return r && r.querySelector('.count-input').value === '6';
   }));
+  // Phase 79: Mini and 4R preset buttons and the 2x1 size button are gone
+  ok('Mini and 4R preset buttons removed', await page.evaluate(() => {
+    const texts = [...document.querySelectorAll('#builtinPresets button')].map(b => b.textContent.trim());
+    return !texts.some(t => t.includes('Mini')) && !texts.some(t => t === '4R');
+  }));
+  ok('2x1 preset size button removed', (await page.locator('.preset-size-btn[data-w-cm="2"][data-h-cm="1"]').count()) === 0);
 
   // apply Passport preset
   await page.getByRole('button', { name: 'Passport' }).click();
@@ -236,7 +242,7 @@ try {
   ok('exported JSON holds the saved preset', Array.isArray(exportedPresets.presets)
     && exportedPresets.presets.length === 1
     && exportedPresets.presets[0].name === 'Uji Preset'
-    && exportedPresets.presets[0].sizes.length === 5
+    && exportedPresets.presets[0].sizes.length === 4
     && exportedPresets.presets[0].sizes.some((s) => s.wCm === 3 && s.hCm === 4 && s.count === 3));
 
   // delete also asks first, and cancel leaves the preset in place
@@ -279,9 +285,9 @@ try {
 
   // add + remove custom size
   await page.click('#addSizeBtn');
-  ok('custom size added (-> 6 rows)', (await page.locator('.size-row').count()) === 6);
+  ok('custom size added (-> 5 rows)', (await page.locator('.size-row').count()) === 5);
   await page.locator('.size-row').last().locator('.remove-size').click();
-  ok('custom size removed (-> 5 rows)', (await page.locator('.size-row').count()) === 5);
+  ok('custom size removed (-> 4 rows)', (await page.locator('.size-row').count()) === 4);
 
   // crop zoom slider (React controlled range input)
   await page.evaluate(() => {
@@ -361,7 +367,7 @@ try {
     const labels = sel ? [...sel.options].map((o) => o.textContent.trim()) : [];
     return !!sel && !sel.disabled &&
       document.querySelectorAll('#cropCard .chip').length === 0 &&
-      JSON.stringify(labels) === JSON.stringify(['Native', 'Free', '3:4', '4:3', '2:3', '3:5', '2:1']);
+      JSON.stringify(labels) === JSON.stringify(['Native', 'Free', '3:4', '4:3', '2:3', '3:5']);
   }));
   ok('native is the default crop ratio', (await page.evaluate(() => document.getElementById('cropRatioSelect').value)) === 'native');
   await page.selectOption('#cropRatioSelect', '43');
@@ -1052,15 +1058,15 @@ try {
     return r ? Number(r.querySelector('.count-input').value) : null;
   }, label);
   await page.evaluate(() => {
-    const r = [...document.querySelectorAll('.size-row')].find(x => x.querySelector('.size-label').textContent === '2×1');
+    const r = [...document.querySelectorAll('.size-row')].find(x => x.querySelector('.size-label').textContent === '3×5');
     r.querySelector('.remove-size').click();
   });
   await page.waitForTimeout(120);
-  ok('2x1 row removed', (await countOf('2×1')) === null);
+  ok('3x5 row removed', (await countOf('3×5')) === null);
   const rowsBefore = await page.locator('.size-row').count();
-  await page.locator('.preset-size-btn[data-w-cm="2"][data-h-cm="1"]').click();
+  await page.locator('.preset-size-btn[data-w-cm="3"][data-h-cm="5"]').click();
   await page.waitForTimeout(120);
-  ok('preset button re-adds 2x1', (await page.locator('.size-row').count()) === rowsBefore + 1 && (await countOf('2×1')) === 1);
+  ok('preset button re-adds 3x5', (await page.locator('.size-row').count()) === rowsBefore + 1 && (await countOf('3×5')) === 1);
   const c34 = await countOf('3×4');
   await page.locator('.preset-size-btn[data-w-cm="3"][data-h-cm="4"]').click();
   await page.waitForTimeout(120);
@@ -1114,7 +1120,26 @@ try {
     bracket !== null && bracket.text === '12.2 cm' && Math.abs(bracket.ratio - 122 / 40) < 0.15 &&
       bracket.leftOfTile && bracket.topAboveTile, JSON.stringify(bracket));
   // Phase 53: short copies stack in a column beside tall ones (regression
-  // for 2x1 copies each taking a fresh row under a 3x4 photo)
+  // for 2x1 copies each taking a fresh row under a 3x4 photo).
+  // Phase 79 removed the default 2x1 size, so add it as a custom size here
+  // to keep exercising short-copy column stacking through the UI.
+  await page.click('#addSizeBtn');
+  await page.waitForTimeout(150);
+  await page.evaluate(() => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    const row = [...document.querySelectorAll('.size-row')].at(-1);
+    const setDim = (sel, value) => {
+      const inp = row.querySelector(sel);
+      setter.call(inp, String(value));
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('blur', { bubbles: true }));
+    };
+    setDim('.dim-w', '2');
+    setDim('.dim-h', '1');
+  });
+  await page.waitForTimeout(150);
+  ok('custom 2x1 size added for stacking test', await page.evaluate(() =>
+    [...document.querySelectorAll('.size-row')].some(x => x.querySelector('.size-label').textContent === '2×1')));
   await page.evaluate(() => {
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
     const setCount = (label, value) => {
@@ -1497,7 +1522,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.78'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.79'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

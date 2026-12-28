@@ -481,3 +481,9 @@
 - [x] Remove the preview pane border, shadow, and background in print so the sheet starts at the very top of the page instead of 1px down spilling onto a blank second page
 - [x] Strengthen the print guide borders to a darker .35mm dash, and the PNG and PDF export guide stroke to match, so cut guides survive on paper
 - [x] E2E covers the sheet top position in print, the stronger print guide border, and single page browser print output, version bumped to v1.78
+
+## Phase 79 - Remove Mini preset, 4R preset button, and 2x1 size
+- [x] Remove the Mini and 4R built-in preset buttons, keeping 4R as a paper size in the Paper dropdown
+- [x] Remove the 2x1 default size row and its preset size button, and drop saved 2x1 rows on load so existing profiles lose it too
+- [x] Remove the builtinMini and builtin4R strings from all 15 languages
+- [x] E2E covers the four default rows, the School preset in place of Mini, the missing buttons, and column stacking with a custom 2x1 size, version bumped to v1.79

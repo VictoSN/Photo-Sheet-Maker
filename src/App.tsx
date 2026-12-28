@@ -86,7 +86,6 @@ function defaultSizes(): PhotoSize[] {
     { id: uid(), wCm: 3, hCm: 4, count: 4 },
     { id: uid(), wCm: 4, hCm: 6, count: 4 },
     { id: uid(), wCm: 3, hCm: 5, count: 0 },
-    { id: uid(), wCm: 2, hCm: 1, count: 0 },
   ];
 }
 
@@ -230,7 +229,9 @@ function loadInitialSettings(): Settings {
           wCm: clampNum(Number(s.wCm), 0.5, 100, 3),
           hCm: clampNum(Number(s.hCm), 0.5, 100, 4),
           count: clampInt(Number(s.count), 0, MAX_COUNT, 0),
-        }));
+        }))
+        // Phase 79: the 2x1 size was removed, drop it from saved settings
+        .filter((s) => !((s.wCm === 2 && s.hCm === 1) || (s.wCm === 1 && s.hCm === 2)));
       if (!merged.sizes.length) merged.sizes = base.sizes;
     }
     if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
@@ -259,10 +260,8 @@ interface BuiltinPreset {
 const BUILTIN_PRESETS: BuiltinPreset[] = [
   { key: 'builtinPassport', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 4 }, { label: '4×6', wCm: 4, hCm: 6, count: 4 }] },
   { key: 'builtinIdMix', parts: [{ label: '2×3', wCm: 2, hCm: 3, count: 6 }, { label: '3×4', wCm: 3, hCm: 4, count: 4 }, { label: '4×6', wCm: 4, hCm: 6, count: 2 }] },
-  { key: 'builtinMini', parts: [{ label: '2×1', wCm: 2, hCm: 1, count: 8 }] },
   { key: 'builtinSchool', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 6 }] },
   { key: 'builtinWallet', parts: [{ label: '2×3', wCm: 2, hCm: 3, count: 8 }] },
-  { key: 'builtin4R', parts: [{ label: '4×6', wCm: 4, hCm: 6, count: 6 }] },
   // Full-page presets are sized for A4 with 10 mm margins and 2 mm gaps.
   // 3x4: 6 per row (6x30 + 5x2 = 190 mm) by 6 rows (6x40 + 5x2 = 250 mm).
   { key: 'builtinFull34', parts: [{ label: '3×4', wCm: 3, hCm: 4, count: 36 }] },
@@ -1530,7 +1529,6 @@ export default function App() {
     { wCm: 3, hCm: 4 },
     { wCm: 4, hCm: 6 },
     { wCm: 3, hCm: 5 },
-    { wCm: 2, hCm: 1 },
     { wCm: 4, hCm: 3 },
   ];
 

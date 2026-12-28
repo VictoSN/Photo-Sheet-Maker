@@ -42,8 +42,8 @@ in your browser.
   offset by half the gap on all four sides of every photo (including
   the outer sheet edges) so each cut copy keeps that white padding.
 - Editable photo sizes (cm) with counters (+/- and number input), plus
-  one-click preset buttons (2x3, 3x4, 4x6, 3x5, 2x1, 4x3) to add sizes back.
-- One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *Mini* -
+  one-click preset buttons (2x3, 3x4, 4x6, 3x5, 4x3) to add sizes back.
+- One-click presets - *Passport* (3×4 ×4 + 4×6 ×4), *ID Mix*, *School* -
   plus your own presets saved in `localStorage`. Each saved preset shows
   its sizes in full with Apply, Save, and Delete buttons on the row
   below. Save writes the current photo sizes over that preset, and both
@@ -54,8 +54,7 @@ in your browser.
 - Live preview at true aspect ratio/multiple sizes, with a warning when
   copies don't fit the page. Copies pack tallest first, so different
   sizes share a row band, and shorter copies stack in a column inside
-  the band when they fit its height (for example several 2x1 copies
-  pile beside one 3x4), which keeps the stacked height as small as the
+  the band when they fit its height, which keeps the stacked height as small as the
   rows allow. Untick "Pack different sizes together" in the Paper
   section for the original arrangement instead, where each size gets
   its own row group. A bracket just outside the left edge of the

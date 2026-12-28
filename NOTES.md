@@ -1,5 +1,31 @@
 # NOTES - autonomous build log
 
+## Update - Phase 79: Mini preset, 4R preset button, and 2x1 size removed
+
+The Mini preset button and the 2x1 photo size are removed, and
+the 4R preset button is removed at the user request. Only the
+preset button named 4R goes away. The 4R paper size stays in the
+Paper dropdown, because it is a real paper option and removing
+it was not asked for.
+
+2x1 is removed from the default sizes and from the one-click
+preset size buttons. Saved settings from older versions are
+filtered on load so a saved 2x1 row disappears instead of
+lingering in existing profiles. A user can still type a custom
+2x1 size by hand through the custom size button if they ever
+want it. The builtinMini and builtin4R strings are deleted from
+all 15 languages.
+
+The layout engine tests still use 2x1 inputs, which is fine
+because the engine is size agnostic. The e2e column stacking
+regression now adds 2x1 as a custom size through the UI, so it
+keeps covering short-copy stacking without the default size.
+
+Verified with a full test run. E2E covers four default size
+rows, the School preset where Mini used to be applied, the
+absence of the Mini, 4R, and 2x1 buttons, and stacking with the
+custom size.
+
 ## Update - Phase 78: blank second printed page and faint print guides
 
 Two print bugs reported together. The blank second page came
