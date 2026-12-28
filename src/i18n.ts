@@ -74,7 +74,7 @@ const BASE_STRINGS = {
     "download": "Download",
     "viewPhoto": "View",
     "downloadPdf": "PDF",
-    "downloadPng": "PNG · 300 DPI",
+    "downloadPng": "PNG · {dpi} DPI",
     "printTip": "Print at 100% scale (“Actual size”), paper set to the same size, margins “None” - millimetre sizes then print exactly.",
     "footerNote": "Everything runs locally in your browser. Your photo is never uploaded anywhere and settings are saved in this browser only.",
     "warningOverflow": "{count} photo(s) do not fit on this page. Reduce copies, the gap/margin, or pick a larger paper.",
@@ -98,7 +98,7 @@ const BASE_STRINGS = {
     "presetDeleted": "Preset “{name}” deleted.",
     "saveSizesToPreset": "Save current sizes to {name}",
     "notAnImage": "That file is not an image.",
-    "exportedPng": "PNG exported at 300 DPI.",
+    "exportedPng": "PNG exported at {dpi}.",
     "exportedPdf": "PDF exported.",
     "builtinPassport": "Passport",
     "builtinIdMix": "ID Mix",
@@ -136,7 +136,9 @@ const BASE_STRINGS = {
     "cropRatio": "Crop ratio",
     "ratioSize": "Size",
     "ratioFree": "Free",
-    "ratioNative": "Native"
+    "ratioNative": "Native",
+    "exportResolution": "Export resolution",
+    "exportResolutionHint": "Sheet PNG and PDF use this resolution. Native matches the sheet long edge to the loaded photo long edge. The crop Export button always uses the full photo resolution."
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -192,7 +194,7 @@ const BASE_STRINGS = {
     "download": "Unduh",
     "viewPhoto": "Lihat",
     "downloadPdf": "PDF",
-    "downloadPng": "PNG · 300 DPI",
+    "downloadPng": "PNG · {dpi} DPI",
     "printTip": "Cetak pada skala 100% (“Ukuran sebenarnya”), kertas sama dengan pilihan di sini, margin “Tidak ada” - ukuran milimeter akan tercetak persis.",
     "footerNote": "Semua proses berjalan lokal di browser Anda. Foto Anda tidak pernah diunggah ke mana pun dan pengaturan hanya disimpan di browser ini.",
     "warningOverflow": "{count} foto tidak muat di halaman ini. Kurangi jumlah salinan, jarak/margin, atau pilih kertas yang lebih besar.",
@@ -216,7 +218,7 @@ const BASE_STRINGS = {
     "presetDeleted": "Prasetel “{name}” dihapus.",
     "saveSizesToPreset": "Simpan ukuran saat ini ke {name}",
     "notAnImage": "File itu bukan gambar.",
-    "exportedPng": "PNG diekspor pada 300 DPI.",
+    "exportedPng": "PNG diekspor pada {dpi}.",
     "exportedPdf": "PDF diekspor.",
     "builtinPassport": "Paspor",
     "builtinIdMix": "Campuran ID",
@@ -254,7 +256,9 @@ const BASE_STRINGS = {
     "cropRatio": "Rasio pangkasan",
     "ratioSize": "Ukuran",
     "ratioFree": "Bebas",
-    "ratioNative": "Asli"
+    "ratioNative": "Asli",
+    "exportResolution": "Resolusi ekspor",
+    "exportResolutionHint": "PNG dan PDF lembar memakai resolusi ini. Asli menyelaraskan sisi panjang lembar dengan sisi panjang foto yang dimuat. Tombol Ekspor di pangkasan selalu memakai resolusi penuh foto."
   }
 } as const;
 

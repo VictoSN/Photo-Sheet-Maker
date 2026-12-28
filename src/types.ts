@@ -69,6 +69,10 @@ export type Orientation = 'portrait' | 'landscape';
 
 export type ColorMode = 'color' | 'grayscale';
 
+/** Sheet PNG and PDF raster resolution. Native fits the sheet long edge
+ *  to the loaded photo long edge. */
+export type ExportResolution = 150 | 300 | 600 | 'native';
+
 export interface Settings {
   lang: Lang;
   paperPreset: PaperPresetKey;
@@ -85,6 +89,7 @@ export interface Settings {
   /** True packs mixed sizes together, false keeps one size per row group. */
   optimizePacking: boolean;
   whiteBg: boolean;
+  exportResolution: ExportResolution;
   backgroundColor: string; // Background color for photo tiles (hex string)
   backgroundMode: string; // 'white' | 'red' | 'blue' | 'custom'
   sizes: PhotoSize[];

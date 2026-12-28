@@ -66,7 +66,10 @@ in your browser.
   prints.
 - Print at exact millimetre size (`@page` = paper size, zero margins),
   download PDF (jsPDF, with a built-in fallback writer), or
-  download PNG at exactly 300 DPI.
+  download PNG. The sheet raster resolution is chosen in the Other
+  section (150, 300, or 600 DPI, or Native). Native fits the sheet long
+  edge to the loaded photo long edge. The single photo Export button in
+  the Crop section always uses the full photo resolution.
 - UI in 15 languages (English, Bahasa Indonesia, Bahasa Melayu, Español,
   Français, Deutsch, Português, Italiano, Nederlands, Tiếng Việt, 日本語,
   한국어, 简体中文, हिन्दी, and العربية with right-to-left layout).
@@ -133,7 +136,9 @@ the Other section of the sidebar (for example v1.30).
   (e.g. A4), scale **100% / "Actual size"** (not "Fit to page"), and
   margins **None**. The app already emits `@page { size: <paper>; margin: 0 }`.
 - Millimetre math is exact: CSS `mm` units, PDF `MediaBox` in points
-  (mm × 72 / 25.4), and PNG at 300 DPI (mm × 300 / 25.4 px, A4 ⇒ 2480 × 3508 px).
+  (mm × 72 / 25.4), and PNG at the chosen export resolution (at 300 DPI,
+  mm × 300 / 25.4 px, A4 ⇒ 2480 × 3508 px). The PDF page size is unchanged
+  at every resolution. Only the embedded raster resolution changes.
 - Cut guides, when enabled, are drawn on the sheet (and in PDF/PNG exports).
 - **Android:** the normal print prompt works, but select the **same paper
   size** in the Android print preview as the one chosen here (for example

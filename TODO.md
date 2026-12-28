@@ -454,3 +454,9 @@
 - [x] Export all saved user presets to one JSON file (`photo-sheet-presets.json`) from the Presets card, disabled when none are saved
 - [x] Import a preset JSON file (export format, bare array, `userPresets` object, or single preset), skipping invalid entries, clamping counts, and overwriting saved presets with the same name
 - [x] Unit tests cover the round trip, accepted shapes, invalid input, and merge behaviour, and e2e covers the download contents, the disabled state, the invalid-file notice, and re-import overwrite, version bumped to v1.72
+
+## Phase 74 - Export resolution choice in Other
+- [x] Add an Export resolution select in Other with 150, 300, 600 DPI, and Native, persisted in settings with the 300 default for old saves
+- [x] Sheet PNG, PDF, and App share all use the chosen resolution, with the PNG menu label, notice, and filename suffix following it, and strings in all 15 languages
+- [x] Native fits the sheet long edge to the loaded photo long edge, and sheet exports now draw from the uncapped photo instead of the 2400 px preview canvas, while the crop Export button stays at full photo resolution
+- [x] E2E covers the default 300 DPI sheet, a 600 DPI sheet at 4961 by 7016 px, and a Native sheet whose long edge equals the sample photo long edge, version bumped to v1.74

@@ -1,5 +1,34 @@
 # NOTES - autonomous build log
 
+## Update - Phase 74: export resolution choice in Other
+
+The Other section gains an Export resolution select with 150, 300,
+600 DPI, and Native. The sheet PNG, the PDF (which embeds the same
+sheet canvas), and the App share all use it. The PDF page size in
+millimetres and points does not change. Only the embedded raster
+resolution changes. The choice persists in settings, defaults to
+300 for old saves, and shows in the PNG menu label, the exported
+notice, and the download filename suffix.
+
+Native fits the sheet long edge to the loaded photo long edge in
+pixels, so the canvas is never larger than the source photo. With
+no photo loaded it falls back to 300 DPI. Per tile native sizing is
+not possible on one sheet canvas because copies of different
+physical sizes share one pixel per millimetre scale.
+
+Sheet exports now draw from the uncapped full photo, like the crop
+Export button already did. Before this phase they drew from the
+2400 px capped preview canvas, so a 600 DPI choice would have
+upscaled that capped source. The capped canvas stays for the
+responsive preview only. The crop Export button is unchanged and
+was already at full source resolution, limited only by the crop
+box pixels.
+
+Verified with a full test run. E2E covers the default 300 DPI A4
+sheet at 2480 by 3508 px, a 600 DPI sheet at 4961 by 7016 px with
+the 600dpi filename, and a Native sheet at 1131 by 1600 px for the
+1200 by 1600 sample photo.
+
 ## Update - Phase 73: preset buttons below each preset, save over, confirmation popup
 
 Each saved preset is now a column. The name and full size list take
