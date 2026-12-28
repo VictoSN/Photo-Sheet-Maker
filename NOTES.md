@@ -1,5 +1,25 @@
 # NOTES - autonomous build log
 
+## Update - Phase 80: sample photo is a transparent close-up portrait
+
+The generated sample photo no longer has the scenery background
+of sky, sun, clouds, and hills. It is now a close-up bust on a
+transparent background, saved as PNG instead of JPEG. The head
+is large in the upper half and the wide shoulders cover the
+lower half of the frame.
+
+Transparency is the point. The old opaque scenery hid the
+background colour feature completely, because the chosen colour
+only fills transparent photo areas. With the new sample the
+colour shows around the guy as soon as it changes, which makes
+the feature discoverable without loading a cutout photo first.
+The sample name strings now end in .png in all 15 languages.
+
+Verified with a full test run. E2E samples the crop preview
+pixels directly and confirms a transparent corner with opaque
+head and shoulder centres, plus the PNG sample name in the
+photo notice.
+
 ## Update - Phase 79: Mini preset, 4R preset button, and 2x1 size removed
 
 The Mini preset button and the 2x1 photo size are removed, and

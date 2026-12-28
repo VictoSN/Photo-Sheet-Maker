@@ -1275,43 +1275,24 @@ export default function App() {
     c.height = 1600;
     const x = c.getContext('2d');
     if (!x) return;
-    const sky = x.createLinearGradient(0, 0, 0, 1600);
-    sky.addColorStop(0, '#7db3f2');
-    sky.addColorStop(0.55, '#cfe8ff');
-    sky.addColorStop(1, '#ffe9c9');
-    x.fillStyle = sky;
-    x.fillRect(0, 0, 1200, 1600);
-    x.fillStyle = '#ffd94d';
-    x.beginPath(); x.arc(880, 360, 130, 0, Math.PI * 2); x.fill();
-    x.fillStyle = 'rgba(255,217,77,.35)';
-    x.beginPath(); x.arc(880, 360, 190, 0, Math.PI * 2); x.fill();
-    x.fillStyle = 'rgba(255,255,255,.9)';
-    const clouds: Array<[number, number, number]> = [[260, 300, 150], [380, 260, 110], [180, 250, 90], [700, 560, 120], [820, 520, 85]];
-    clouds.forEach(([cx, cy, r]) => {
-      x.beginPath(); x.arc(cx, cy, r * 0.55, 0, Math.PI * 2); x.fill();
-    });
-    x.fillStyle = '#5b7fa6';
-    x.beginPath();
-    x.moveTo(0, 1050); x.lineTo(300, 700); x.lineTo(560, 980); x.lineTo(820, 760); x.lineTo(1200, 1080);
-    x.lineTo(1200, 1600); x.lineTo(0, 1600); x.closePath(); x.fill();
-    x.fillStyle = '#3f7d4e';
-    x.beginPath();
-    x.moveTo(0, 1250);
-    x.quadraticCurveTo(400, 1080, 800, 1240);
-    x.quadraticCurveTo(1050, 1340, 1200, 1280);
-    x.lineTo(1200, 1600); x.lineTo(0, 1600); x.closePath(); x.fill();
-    x.fillStyle = '#f2c29b';
-    x.beginPath(); x.arc(600, 880, 150, 0, Math.PI * 2); x.fill();
+    // Phase 80: no scenery and a transparent background, so the sample
+    // shows the chosen background colour around the guy right away.
+    // Close up like a portrait: wide shoulders cover the lower half.
     x.fillStyle = '#26436b';
-    x.beginPath(); x.ellipse(600, 1220, 260, 240, 0, Math.PI, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(600, 1180, 760, 480, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f2c29b';
+    x.fillRect(490, 700, 220, 260);
+    x.beginPath(); x.arc(252, 510, 58, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.arc(948, 510, 58, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(600, 500, 360, 320, 0, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#16213a';
-    x.beginPath(); x.arc(548, 865, 14, 0, Math.PI * 2); x.arc(652, 865, 14, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.arc(490, 470, 28, 0, Math.PI * 2); x.arc(710, 470, 28, 0, Math.PI * 2); x.fill();
     x.strokeStyle = '#16213a';
-    x.lineWidth = 9;
-    x.beginPath(); x.arc(600, 905, 62, 0.25 * Math.PI, 0.75 * Math.PI); x.stroke();
+    x.lineWidth = 16;
+    x.beginPath(); x.arc(600, 560, 120, 0.25 * Math.PI, 0.75 * Math.PI); x.stroke();
     c.toBlob((blob) => {
       if (blob) loadRef.current(blob, translate(settingsRef.current.lang, 'sampleName'));
-    }, 'image/jpeg', 0.92);
+    }, 'image/png');
   }, []);
 
   const onFileInput = (e: ChangeEvent<HTMLInputElement>) => {

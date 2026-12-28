@@ -73,6 +73,20 @@ try {
   await page.waitForSelector('#photoInfo:not(:empty)');
   await page.waitForSelector('.tile img');
   ok('sample photo loads into tiles', (await page.locator('.tile img').count()) === 8);
+  // Phase 80: sample is a close-up bust on transparency, so the chosen
+  // background colour shows around him. Corner alpha 0, head centre opaque.
+  ok('sample photo has a transparent background', await page.evaluate(() => {
+    const img = document.getElementById('cropImg');
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    const corner = x.getImageData(5, 5, 1, 1).data;
+    const head = x.getImageData(600, 500, 1, 1).data;
+    const shoulder = x.getImageData(600, 1400, 1, 1).data;
+    return corner[3] === 0 && head[3] === 255 && shoulder[3] === 255;
+  }));
+  ok('sample photo is a PNG', (await page.locator('#photoInfo').innerText()).includes('sample-photo.png'));
 
   // drag & drop via dispatched drop event with a real File
   const dropOk = await page.evaluate(async () => {
@@ -117,7 +131,7 @@ try {
 
   // re-load sample for crop/export steps (nicer pixels)
   await page.click('#sampleBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.png'));
 
   // paper change to F4
   await page.selectOption('#paperSelect', 'F4');
@@ -613,7 +627,7 @@ try {
     ![...document.querySelectorAll('#uploadCard .hint')].some(e => e.textContent.includes('local remover'))));
   await page.selectOption('#bgSelect', 'white');
   await page.click('#sampleBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.png'));
   await page.waitForTimeout(200);
 
   // Phase 57: paste an image, export the edited photo, remove a solid bg
@@ -686,7 +700,7 @@ try {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: window.__origClipboard });
   });
   await page.click('#sampleBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.png'));
   await page.waitForTimeout(250);
   const [photoDownload] = await Promise.all([
     page.waitForEvent('download', { timeout: 15000 }),
@@ -705,7 +719,7 @@ try {
   await page.waitForTimeout(150);
   ok('viewer close button closes the overlay', (await page.locator('.photo-viewer').count()) === 0);
   await page.click('#sampleBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.png'));
   await page.waitForTimeout(200);
 
   // Phase 59 regression: a saved colour must show on a newly inserted
@@ -733,7 +747,7 @@ try {
   await page.locator('#whiteBgToggle').click();
   await page.selectOption('#bgSelect', 'white');
   await page.click('#sampleBtn');
-  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.jpg'));
+  await page.waitForFunction(() => document.getElementById('photoInfo').textContent.includes('.png'));
   await page.waitForTimeout(200);
 
   // language switch to Indonesian
@@ -1522,7 +1536,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.79'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.80'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

@@ -487,3 +487,8 @@
 - [x] Remove the 2x1 default size row and its preset size button, and drop saved 2x1 rows on load so existing profiles lose it too
 - [x] Remove the builtinMini and builtin4R strings from all 15 languages
 - [x] E2E covers the four default rows, the School preset in place of Mini, the missing buttons, and column stacking with a custom 2x1 size, version bumped to v1.79
+
+## Phase 80 - Sample photo is a transparent close-up portrait
+- [x] Remove the scenery from the generated sample photo and draw a close-up bust instead, with wide shoulders covering the lower half of the frame
+- [x] Save the sample as a transparent PNG so the chosen background colour shows around him, with the sample name updated to .png in all 15 languages
+- [x] E2E covers the transparent corner alpha, opaque head and shoulders, and the PNG sample name, version bumped to v1.80
