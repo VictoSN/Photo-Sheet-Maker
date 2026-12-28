@@ -780,6 +780,30 @@ try {
   // Phase 76: only 300 and 600 DPI remain, no 150 DPI and no Native sheet mode
   ok('export resolution offers only 300 and 600 DPI', await page.evaluate(() =>
     JSON.stringify([...document.getElementById('exportResolutionSelect').options].map((o) => o.value)) === JSON.stringify(['300', '600'])));
+
+  // Phase 77: the Other label is just Resolution, and Print swaps in tiles
+  // at the chosen resolution (600 DPI here, so a 4cm tile is 945px wide)
+  ok('Other label says Resolution', (await page.locator('label[for="exportResolutionSelect"]').innerText()).trim() === 'Resolution');
+  await page.evaluate(() => {
+    window.__origPrint77 = window.print;
+    window.__printTileW = 0;
+    window.print = () => {
+      const tile = [...document.querySelectorAll('.tile')].find((el) => el.title === '4×6 cm');
+      const img = tile && tile.querySelector('img');
+      window.__printTileW = img ? img.naturalWidth : -1;
+    };
+  });
+  await page.click('#printBtn');
+  await page.waitForTimeout(500);
+  const printTileW = await page.evaluate(() => window.__printTileW);
+  ok('Print uses tiles at the chosen 600 DPI (945px for 4cm)', printTileW === 945, String(printTileW));
+  await page.evaluate(() => { window.print = window.__origPrint77; });
+  await page.waitForTimeout(200);
+  ok('preview tiles restored after print', await page.evaluate(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((el) => el.title === '4×6 cm');
+    const img = tile && tile.querySelector('img');
+    return !!img && img.naturalWidth === 600;
+  }));
   await page.selectOption('#exportResolutionSelect', '300');
 
   // PDF export: page MediaBox must be 595.28 x 841.89 pt (210x297mm)
@@ -1457,7 +1481,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.76'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.77'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

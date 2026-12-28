@@ -66,8 +66,9 @@ in your browser.
   prints.
 - Print at exact millimetre size (`@page` = paper size, zero margins),
   download PDF (jsPDF, with a built-in fallback writer), or
-  download PNG. The sheet raster resolution is chosen in the Other
-  section (300 or 600 DPI). The single photo Export button in
+  download PNG. The print and sheet raster resolution is chosen in
+  the Other section (300 or 600 DPI), and browser printing renders
+  its tiles at that resolution from the full photo. The single photo Export button in
   the Crop section always uses the full photo resolution.
 - UI in 15 languages (English, Bahasa Indonesia, Bahasa Melayu, Español,
   Français, Deutsch, Português, Italiano, Nederlands, Tiếng Việt, 日本語,

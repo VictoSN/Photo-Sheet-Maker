@@ -471,3 +471,8 @@
 - [x] Old saved settings with 150 DPI or Native fall back to 300 DPI on load, and the hint text no longer mentions Native in all 15 languages
 - [x] Sheet exports keep drawing from the uncapped photo, and the crop Export button stays at full photo resolution as the true native export
 - [x] E2E covers the two remaining options, the 600 DPI sheet, and version bumped to v1.76
+
+## Phase 77 - Print follows the Resolution choice, label shortened to Resolution
+- [x] Rename the Other Export resolution label to Resolution in all 15 languages, with the hint now covering print as well
+- [x] Browser Print swaps in tiles rendered at the chosen 300 or 600 DPI from the uncapped photo and restores the preview tiles after printing, keeping the original print prompt and exact mm page box
+- [x] E2E covers the Resolution label, a 4cm tile at 945px wide in the print tiles at 600 DPI, and preview tiles restored after, version bumped to v1.77

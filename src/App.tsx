@@ -481,6 +481,8 @@ export default function App() {
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const [busyExport, setBusyExport] = useState(false);
+  // Hi-resolution tile images swapped in only while printing (Phase 77).
+  const [printUrls, setPrintUrls] = useState<Map<string, string> | null>(null);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [presetConfirm, setPresetConfirm] = useState<PresetConfirmAction | null>(null);
@@ -874,9 +876,12 @@ export default function App() {
     };
     window.addEventListener('beforeprint', convert);
     window.addEventListener('afterprint', restore);
+    const clearPrintUrls = () => setPrintUrls(null);
+    window.addEventListener('afterprint', clearPrintUrls);
     return () => {
       window.removeEventListener('beforeprint', convert);
       window.removeEventListener('afterprint', restore);
+      window.removeEventListener('afterprint', clearPrintUrls);
     };
   }, []);
 
@@ -1851,9 +1856,44 @@ export default function App() {
    * being ignored when the printer paper differs, so the prompt stays and
    * the size is fixed at the source instead. See NOTES Phase 29.
    */
+  /**
+   * Print tiles at the chosen resolution (Phase 77). The preview tiles
+   * are capped at 600 px wide from the capped preview photo, so print
+   * swaps in tiles rendered at the Other resolution from the uncapped
+   * photo, then restores the preview tiles after printing. The browser
+   * print prompt and exact mm page box stay exactly as before.
+   */
+  const buildPrintUrls = (): Map<string, string> | null => {
+    if (!loadedImage) return null;
+    const src = makeFullCanvas(loadedImage.img, globalCrop.rotation, globalCrop.flip, Number.MAX_SAFE_INTEGER);
+    const map = new Map<string, string>();
+    for (const size of sizes) {
+      const tw = Math.max(1, Math.round(mmToPxAtDpi(size.wCm * 10, exportResolution)));
+      const th = Math.max(1, Math.round(mmToPxAtDpi(size.hCm * 10, exportResolution)));
+      const canvas = document.createElement('canvas');
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) continue;
+      const box = resolveBox(size, globalCrop, src.width, src.height);
+      drawBoxToCanvas(ctx, src, box, backgroundColor, tw, th, colorMode === 'grayscale');
+      map.set(size.id, canvas.toDataURL('image/jpeg', 0.92));
+    }
+    return map;
+  };
+
   const onPrint = () => {
     if (busy) return;
-    window.print();
+    const urls = buildPrintUrls();
+    if (!urls) {
+      window.print();
+      return;
+    }
+    setPrintUrls(urls);
+    requestAnimationFrame(() => {
+      window.print();
+      window.setTimeout(() => setPrintUrls(null), 50);
+    });
   };
 
   /**
@@ -2767,7 +2807,7 @@ export default function App() {
                       }}
                     >
                       {loadedImage ? (
-                        <img alt="" src={previewUrls.get(item.sizeId)} />
+                        <img alt="" src={printUrls?.get(item.sizeId) ?? previewUrls.get(item.sizeId)} />
                       ) : (
                         <span>{labelOf(size)}</span>
                       )}

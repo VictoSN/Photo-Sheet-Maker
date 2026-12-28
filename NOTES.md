@@ -1,5 +1,26 @@
 # NOTES - autonomous build log
 
+## Update - Phase 77: print follows the Resolution choice
+
+The Other label is now just Resolution, and the browser Print
+button follows the same 300 or 600 DPI choice as the PNG, PDF,
+and App exports. Before this phase print used the preview tiles,
+which are 600 px wide from the 2400 px capped preview photo.
+
+At print time the app now renders one tile image per photo size
+at the chosen DPI from the uncapped photo and swaps those images
+into the sheet for the print prompt only. Preview tiles come
+back on afterprint, and also shortly after the print call returns
+as a fallback for engines that do not fire afterprint reliably.
+The original browser print prompt, the Android mm conversion,
+and the exact millimetre page box are unchanged. Routing print
+through a generated PDF was not used, because earlier phases
+found that path unreliable in some browsers.
+
+Verified with a full test run. E2E stubs the print prompt and
+confirms a 4 cm tile is 945 px wide at 600 DPI while printing,
+and back to the 600 px preview width afterwards.
+
 ## Update - Phase 76: export resolution is 300 or 600 DPI only
 
 The Other export resolution select now offers only 300 and 600
