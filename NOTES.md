@@ -1,5 +1,25 @@
 # NOTES - autonomous build log
 
+## Update - Phase 76: export resolution is 300 or 600 DPI only
+
+The Other export resolution select now offers only 300 and 600
+DPI. The 150 DPI and Native options from Phase 74 are removed at
+the user request. A saved Native or 150 DPI setting falls back to
+300 DPI on load. The hint under the select no longer mentions
+Native in any language.
+
+Native for a sheet was only an approximation. One sheet canvas
+has one pixel per millimetre scale, so small tiles cannot each
+keep their source crop pixels one to one without an enormous
+canvas, and the extra pixels would not show in print at those
+physical sizes. The crop Export button remains the true native
+export, because it writes the single edited photo at its full
+source resolution. Sheet exports still draw from the uncapped
+photo, so 600 DPI gets real source detail.
+
+Verified with a full test run. E2E covers the select holding only
+the 300 and 600 options and the 600 DPI sheet export.
+
 ## Update - Phase 75: PNG menu label is just PNG
 
 The Download menu PNG item no longer carries the resolution

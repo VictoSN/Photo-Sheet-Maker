@@ -67,8 +67,7 @@ in your browser.
 - Print at exact millimetre size (`@page` = paper size, zero margins),
   download PDF (jsPDF, with a built-in fallback writer), or
   download PNG. The sheet raster resolution is chosen in the Other
-  section (150, 300, or 600 DPI, or Native). Native fits the sheet long
-  edge to the loaded photo long edge. The single photo Export button in
+  section (300 or 600 DPI). The single photo Export button in
   the Crop section always uses the full photo resolution.
 - UI in 15 languages (English, Bahasa Indonesia, Bahasa Melayu, Español,
   Français, Deutsch, Português, Italiano, Nederlands, Tiếng Việt, 日本語,

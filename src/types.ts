@@ -69,9 +69,8 @@ export type Orientation = 'portrait' | 'landscape';
 
 export type ColorMode = 'color' | 'grayscale';
 
-/** Sheet PNG and PDF raster resolution. Native fits the sheet long edge
- *  to the loaded photo long edge. */
-export type ExportResolution = 150 | 300 | 600 | 'native';
+/** Sheet PNG and PDF raster resolution in DPI. */
+export type ExportResolution = 300 | 600;
 
 export interface Settings {
   lang: Lang;

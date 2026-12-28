@@ -20,7 +20,6 @@ import type {
 const STORAGE_KEY = 'photoSheetMaker.v1';
 /** Pseudo size id holding the shared crop box when no photo sizes exist. */
 const SHARED_CROP_ID = '__shared__';
-const DPI = 300;
 const MAX_COUNT = 99;
 /** Vercel Analytics loads /_vercel/insights/script.js, which only exists on Vercel deploys. Skip it on local hosts so local preview stays error free. */
 const ANALYTICS_ENABLED = typeof window !== 'undefined'
@@ -236,7 +235,7 @@ function loadInitialSettings(): Settings {
     }
     if (!LANGUAGES.some((l) => l.value === merged.lang)) merged.lang = 'en';
     if (merged.colorMode !== 'color' && merged.colorMode !== 'grayscale') merged.colorMode = 'color';
-    if (![150, 300, 600, 'native'].includes(merged.exportResolution)) merged.exportResolution = 300;
+    if (![300, 600].includes(merged.exportResolution)) merged.exportResolution = 300;
     merged.gapGuides = !!merged.gapGuides;
     merged.optimizePacking = merged.optimizePacking !== false;
     if (!Array.isArray(merged.userPresets)) merged.userPresets = [];
@@ -1667,24 +1666,13 @@ export default function App() {
 
   /* ---------------- export ---------------- */
 
-  /** Numeric DPI for the sheet raster. Native sets the sheet long edge
-   *  to the loaded photo long edge in pixels, so the canvas is never
-   *  larger than the source photo. Falls back to 300 with no photo. */
-  const effectiveExportDpi = useCallback((): number => {
-    if (typeof exportResolution === 'number') return exportResolution;
-    if (!loadedImage) return DPI;
-    const longPx = Math.max(loadedImage.img.naturalWidth, loadedImage.img.naturalHeight);
-    const longIn = Math.max(dims.wMM, dims.hMM) / 25.4;
-    return longIn > 0 && longPx > 0 ? longPx / longIn : DPI;
-  }, [exportResolution, loadedImage, dims]);
-
-  const exportDpiLabel = exportResolution === 'native' ? t('ratioNative') : `${exportResolution} DPI`;
+  const exportDpiLabel = `${exportResolution} DPI`;
 
   const sheetBaseName = (ext: string) =>
-    `photo-sheet_${paperPreset}_${trimNum(dims.wMM)}x${trimNum(dims.hMM)}mm_${exportResolution === 'native' ? 'native' : `${exportResolution}dpi`}.${ext}`;
+    `photo-sheet_${paperPreset}_${trimNum(dims.wMM)}x${trimNum(dims.hMM)}mm_${exportResolution}dpi.${ext}`;
 
   const buildExportCanvas = useCallback((): HTMLCanvasElement => {
-    const dpi = effectiveExportDpi();
+    const dpi = exportResolution;
     const pxPerMm = pxPerMmAtDpi(dpi);
     const W = Math.round(mmToPxAtDpi(dims.wMM, dpi));
     const H = Math.round(mmToPxAtDpi(dims.hMM, dpi));
@@ -1755,7 +1743,7 @@ export default function App() {
       ctx.restore();
     }
     return canvas;
-  }, [dims, layout, sizeById, loadedImage, globalCrop, whiteBg, backgroundColor, guides, gapGuides, gapMM, colorMode, effectiveExportDpi]);
+  }, [dims, layout, sizeById, loadedImage, globalCrop, whiteBg, backgroundColor, guides, gapGuides, gapMM, colorMode, exportResolution]);
 
   /**
    * Export the single edited photo as a PNG at full source resolution.
@@ -2573,15 +2561,12 @@ export default function App() {
               aria-label={t('exportResolution')}
               value={String(exportResolution)}
               onChange={(e) => {
-                const v = e.target.value;
-                const next: ExportResolution = v === 'native' ? 'native' : (Number(v) as 150 | 300 | 600);
+                const next = (Number(e.target.value) === 600 ? 600 : 300) as ExportResolution;
                 update({ exportResolution: next });
               }}
             >
-              <option value="150">150 DPI</option>
               <option value="300">300 DPI</option>
               <option value="600">600 DPI</option>
-              <option value="native">{t('ratioNative')}</option>
             </select>
             <p className="hint">{t('exportResolutionHint')}</p>
             <p className="hint">{t('footerNote')}</p>

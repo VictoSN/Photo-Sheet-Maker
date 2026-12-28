@@ -465,3 +465,9 @@
 - [x] Remove the resolution wording from the Download menu PNG item so it just says PNG in all 15 languages, since the choice itself lives in Other
 - [x] Remove the now unused mobile short and full PNG label spans and their CSS rules
 - [x] E2E covers the plain PNG label at the 600 DPI and Native resolutions while the exported dimensions and filenames still follow the Other choice, version bumped to v1.75
+
+## Phase 76 - Export resolution is 300 or 600 DPI only
+- [x] Remove the 150 DPI and Native options from the Other export resolution select, leaving 300 and 600 DPI
+- [x] Old saved settings with 150 DPI or Native fall back to 300 DPI on load, and the hint text no longer mentions Native in all 15 languages
+- [x] Sheet exports keep drawing from the uncapped photo, and the crop Export button stays at full photo resolution as the true native export
+- [x] E2E covers the two remaining options, the 600 DPI sheet, and version bumped to v1.76

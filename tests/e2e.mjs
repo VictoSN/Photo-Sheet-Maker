@@ -777,20 +777,9 @@ try {
   const png600W = png600Buf.readUInt32BE(16), png600H = png600Buf.readUInt32BE(20);
   ok('PNG is A4 @600DPI (4961x7016)', png600W === 4961 && png600H === 7016, `got ${png600W}x${png600H}`);
 
-  // Sample photo is 1200x1600, so Native on A4 fits the long edge to 1600px
-  await page.selectOption('#exportResolutionSelect', 'native');
-  await openDownloadMenu(page);
-  ok('PNG menu label is just PNG at Native', (await page.locator('#pngBtn').innerText()).trim() === 'PNG');
-  const [pngNativeDownload] = await Promise.all([
-    page.waitForEvent('download', { timeout: 30000 }),
-    page.click('#pngBtn'),
-  ]);
-  ok('PNG filename carries native', pngNativeDownload.suggestedFilename().includes('_native.'));
-  const pngNativePath = path.join(downloadsDir, 'sheetNative.png');
-  await pngNativeDownload.saveAs(pngNativePath);
-  const pngNativeBuf = fs.readFileSync(pngNativePath);
-  const pngNativeW = pngNativeBuf.readUInt32BE(16), pngNativeH = pngNativeBuf.readUInt32BE(20);
-  ok('PNG Native A4 long edge = photo long edge (1131x1600)', pngNativeW === 1131 && pngNativeH === 1600, `got ${pngNativeW}x${pngNativeH}`);
+  // Phase 76: only 300 and 600 DPI remain, no 150 DPI and no Native sheet mode
+  ok('export resolution offers only 300 and 600 DPI', await page.evaluate(() =>
+    JSON.stringify([...document.getElementById('exportResolutionSelect').options].map((o) => o.value)) === JSON.stringify(['300', '600'])));
   await page.selectOption('#exportResolutionSelect', '300');
 
   // PDF export: page MediaBox must be 595.28 x 841.89 pt (210x297mm)
@@ -1468,7 +1457,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.75'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.76'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

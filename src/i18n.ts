@@ -138,7 +138,7 @@ const BASE_STRINGS = {
     "ratioFree": "Free",
     "ratioNative": "Native",
     "exportResolution": "Export resolution",
-    "exportResolutionHint": "Sheet PNG and PDF use this resolution. Native matches the sheet long edge to the loaded photo long edge. The crop Export button always uses the full photo resolution."
+    "exportResolutionHint": "Sheet PNG and PDF use this resolution. The crop Export button always uses the full photo resolution."
   },
   "id": {
     "appTitle": "Pembuat Lembar Foto",
@@ -258,7 +258,7 @@ const BASE_STRINGS = {
     "ratioFree": "Bebas",
     "ratioNative": "Asli",
     "exportResolution": "Resolusi ekspor",
-    "exportResolutionHint": "PNG dan PDF lembar memakai resolusi ini. Asli menyelaraskan sisi panjang lembar dengan sisi panjang foto yang dimuat. Tombol Ekspor di pangkasan selalu memakai resolusi penuh foto."
+    "exportResolutionHint": "PNG dan PDF lembar memakai resolusi ini. Tombol Ekspor di pangkasan selalu memakai resolusi penuh foto."
   }
 } as const;
 
