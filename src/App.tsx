@@ -1724,8 +1724,8 @@ export default function App() {
       }
       if (guides) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(120,135,160,0.9)';
-        ctx.lineWidth = Math.max(2, pxPerMm * 0.18);
+        ctx.strokeStyle = 'rgba(82,98,124,0.95)';
+        ctx.lineWidth = Math.max(2, pxPerMm * 0.3);
         ctx.setLineDash([pxPerMm * 0.9, pxPerMm * 0.7]);
         ctx.strokeRect(x, y, w, h);
         ctx.restore();
@@ -1733,8 +1733,8 @@ export default function App() {
     }
     if (gapGuides) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(120,135,160,0.9)';
-      ctx.lineWidth = Math.max(2, pxPerMm * 0.18);
+      ctx.strokeStyle = 'rgba(82,98,124,0.95)';
+      ctx.lineWidth = Math.max(2, pxPerMm * 0.3);
       ctx.setLineDash([pxPerMm * 0.9, pxPerMm * 0.7]);
       ctx.beginPath();
       for (const seg of computeGapGuides(layout.items, gapMM)) {

@@ -848,6 +848,22 @@ try {
   }));
   ok('gap guides still printed', await page.evaluate(() =>
     [...document.querySelectorAll('.gap-guide')].some(el => getComputedStyle(el).display !== 'none')));
+  // Phase 78 regressions: the preview pane border must not push the sheet
+  // down in print (that spilled a blank second page), and print guides
+  // must use the stronger print border, not the faint screen one.
+  ok('print sheet starts at the page top (no blank second page)', await page.evaluate(() => {
+    const r = document.getElementById('page').getBoundingClientRect();
+    return Math.abs(r.top) < 0.5 && Math.abs(r.bottom - r.height) < 0.5;
+  }));
+  ok('print guides use the stronger print border', await page.evaluate(() => {
+    const tile = document.querySelector('.tile.guides');
+    const cs = getComputedStyle(tile, '::after');
+    return cs.borderTopColor === 'rgb(82, 98, 124)' && cs.borderTopStyle === 'dashed';
+  }));
+  const printPdf = await page.pdf({ printBackground: true, preferCSSPageSize: true });
+  const printPdfText = printPdf.toString('latin1');
+  ok('browser print output is one page', (printPdfText.match(/\/Type\s*\/Page[^s]/g) || []).length === 1,
+    `pages=${(printPdfText.match(/\/Type\s*\/Page[^s]/g) || []).length}`);
   await page.emulateMedia({ media: 'screen' });
   await page.uncheck('#gapGuidesToggle');
 
@@ -1481,7 +1497,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.77'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.78'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));

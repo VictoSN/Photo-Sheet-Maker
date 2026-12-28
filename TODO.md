@@ -476,3 +476,8 @@
 - [x] Rename the Other Export resolution label to Resolution in all 15 languages, with the hint now covering print as well
 - [x] Browser Print swaps in tiles rendered at the chosen 300 or 600 DPI from the uncapped photo and restores the preview tiles after printing, keeping the original print prompt and exact mm page box
 - [x] E2E covers the Resolution label, a 4cm tile at 945px wide in the print tiles at 600 DPI, and preview tiles restored after, version bumped to v1.77
+
+## Phase 78 - Fix blank second printed page and faint print guides
+- [x] Remove the preview pane border, shadow, and background in print so the sheet starts at the very top of the page instead of 1px down spilling onto a blank second page
+- [x] Strengthen the print guide borders to a darker .35mm dash, and the PNG and PDF export guide stroke to match, so cut guides survive on paper
+- [x] E2E covers the sheet top position in print, the stronger print guide border, and single page browser print output, version bumped to v1.78

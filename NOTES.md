@@ -1,5 +1,29 @@
 # NOTES - autonomous build log
 
+## Update - Phase 78: blank second printed page and faint print guides
+
+Two print bugs reported together. The blank second page came
+from the screen styling of the preview pane. Its 1.5px border
+still applied in print, which pushed the sheet down by 1px.
+The sheet is exactly one page tall, so that pixel spilled onto
+a second, blank page in print engines that fragment strictly.
+A headless probe confirmed the sheet top at 1.00px and the
+document 1px taller than the page before the fix, and exactly
+at the top after it. The print rules now remove the preview
+pane border, shadow, and background.
+
+The cut guides were present in print but effectively invisible.
+The screen guide border is .22mm in light blue-grey, which
+computes to 1px and vanishes on paper. Print now uses a .35mm
+dashed border in a darker blue-grey, and the PNG and PDF export
+guide stroke was widened and darkened to match. Screen guide
+appearance is unchanged.
+
+Verified with a full test run, plus a headless print probe that
+measured the sheet position directly. E2E covers the sheet
+starting at the page top in print, the stronger print guide
+border, and browser print output holding exactly one page.
+
 ## Update - Phase 77: print follows the Resolution choice
 
 The Other label is now just Resolution, and the browser Print
