@@ -1,5 +1,19 @@
 # NOTES - autonomous build log
 
+## Update - Phase 75: PNG menu label is just PNG
+
+The Download menu PNG item no longer carries the resolution
+wording. It just says PNG in all 15 languages. The resolution
+choice itself stays in Other from Phase 74, and the exported
+notice, the filename suffix, and the actual raster size still
+follow that choice. The mobile full and short label spans and
+their CSS rules are gone because both now rendered the same
+short word.
+
+Verified with a full test run. E2E covers the plain PNG label
+while 600 DPI and Native exports still produce the chosen
+dimensions and filenames.
+
 ## Update - Phase 74: export resolution choice in Other
 
 The Other section gains an Export resolution select with 150, 300,

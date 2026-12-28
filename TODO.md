@@ -460,3 +460,8 @@
 - [x] Sheet PNG, PDF, and App share all use the chosen resolution, with the PNG menu label, notice, and filename suffix following it, and strings in all 15 languages
 - [x] Native fits the sheet long edge to the loaded photo long edge, and sheet exports now draw from the uncapped photo instead of the 2400 px preview canvas, while the crop Export button stays at full photo resolution
 - [x] E2E covers the default 300 DPI sheet, a 600 DPI sheet at 4961 by 7016 px, and a Native sheet whose long edge equals the sample photo long edge, version bumped to v1.74
+
+## Phase 75 - PNG menu label is just PNG
+- [x] Remove the resolution wording from the Download menu PNG item so it just says PNG in all 15 languages, since the choice itself lives in Other
+- [x] Remove the now unused mobile short and full PNG label spans and their CSS rules
+- [x] E2E covers the plain PNG label at the 600 DPI and Native resolutions while the exported dimensions and filenames still follow the Other choice, version bumped to v1.75

@@ -1908,10 +1908,7 @@ export default function App() {
   }
   const dedupWarnings = warningMessages.filter((m, i) => warningMessages.indexOf(m) === i);
 
-  const pngLabel = exportResolution === 'native'
-    ? `PNG · ${t('ratioNative')}`
-    : t('downloadPng', { dpi: exportResolution });
-  const pngLabelShort = pngLabel.replace(/\s*·.*$/, '');
+
 
   /* Used strip height bracket outside the left edge of the paper
      (Phases 54 and 55). It spans the top margin, the stacked content, and
@@ -2704,8 +2701,7 @@ export default function App() {
                       onClick={() => { setDownloadOpen(false); void onDownloadPng(); }}
                     >
                       <IconDownload size={16} />
-                      <span className="png-label-full">{pngLabel}</span>
-                      <span className="png-label-short">{pngLabelShort}</span>
+                      <span>{t('downloadPng')}</span>
                     </button>
                   </div>
                 )}

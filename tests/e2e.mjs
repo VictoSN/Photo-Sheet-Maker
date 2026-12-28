@@ -765,7 +765,7 @@ try {
   // Phase 74: export resolution in Other drives the sheet PNG and PDF raster
   await page.selectOption('#exportResolutionSelect', '600');
   await openDownloadMenu(page);
-  ok('PNG menu shows chosen 600 DPI', (await page.locator('#pngBtn').innerText()).includes('600 DPI'));
+  ok('PNG menu label is just PNG at 600 DPI', (await page.locator('#pngBtn').innerText()).trim() === 'PNG');
   const [png600Download] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     page.click('#pngBtn'),
@@ -780,7 +780,7 @@ try {
   // Sample photo is 1200x1600, so Native on A4 fits the long edge to 1600px
   await page.selectOption('#exportResolutionSelect', 'native');
   await openDownloadMenu(page);
-  ok('PNG menu shows Native', (await page.locator('#pngBtn').innerText()).includes('Native'));
+  ok('PNG menu label is just PNG at Native', (await page.locator('#pngBtn').innerText()).trim() === 'PNG');
   const [pngNativeDownload] = await Promise.all([
     page.waitForEvent('download', { timeout: 30000 }),
     page.click('#pngBtn'),
@@ -1468,7 +1468,7 @@ try {
     return { name: data.name, display: data.display, has192: data.icons.some((i) => i.sizes === '192x192'), has512: data.icons.some((i) => i.sizes === '512x512') };
   });
   ok('PWA manifest with standalone display and icons', manifest.name === 'Photo Sheet Maker' && manifest.display === 'standalone' && manifest.has192 && manifest.has512, JSON.stringify(manifest));
-  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.74'));
+  ok('version label shown in Other section', (await page.locator('#otherCard').innerText()).includes('v1.75'));
 
   const fatal = consoleErrors.filter(e => !/favicon|ERR_/i.test(e));
   ok('no console errors', fatal.length === 0, fatal.join(' | '));
